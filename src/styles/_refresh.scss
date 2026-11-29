@@ -22,6 +22,7 @@
     background:transparent;
     box-shadow:none;
     &::before { content:none; }
+    .app-header__inner { transform:translateY(12px); }
   }
   .page-container--home { max-width:none; padding:0 0 calc(var(--nav-height) + env(safe-area-inset-bottom,0px) + 1rem); }
   .home-page { max-width:none; margin:0; }
@@ -33,9 +34,9 @@
     // O masthead termina em uma divisão limpa; não cria uma faixa clara sob a busca.
     &::after { content:none; }
     &__inner { max-width:62rem; margin-inline:auto; padding-inline:max(1rem,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)); }
-    h1 { margin:0 0 1rem; max-width:38rem; font-size:clamp(1.625rem,7vw,2.125rem); line-height:1.12; letter-spacing:-.035em; font-weight:800; overflow-wrap:anywhere; }
+    h1 { margin:0 0 1rem; max-width:38rem; font-size:clamp(1.625rem,7vw,2.125rem); line-height:1.12; letter-spacing:-.035em; font-weight:800; overflow-wrap:anywhere; transform:translateY(16px); }
     h1 span { display:block; font-size:1.08em; color:var(--color-accent); font-style:italic; }
-    .search-field { background:linear-gradient(135deg,#fff,#f3f6fd); border:1px solid #fff; border-radius:1.125rem; padding:.3125rem; box-shadow:0 5px 16px #000e271a; }
+    .search-field { background:linear-gradient(135deg,#fff,#f3f6fd); border:1px solid #fff; border-radius:1.125rem; padding:.3125rem; box-shadow:0 5px 16px #000e271a; transform:translateY(20px); }
     .search-field:focus-within { outline:3px solid var(--color-primary); outline-offset:4px; }
     .search-field input { min-height:3rem; font-size:1rem; padding-inline:.375rem; }
     .search-field__leading { margin-left:.625rem; color:#4e6380; flex-shrink:0; }
