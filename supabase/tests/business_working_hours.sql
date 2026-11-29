@@ -15,6 +15,13 @@ select updated_at as revision from public.business_working_hours where business_
 select test.assert_true((select accepts_outside_hours and enabled from public.business_working_hours where business_id=:'bid'),'hours: owner saves draft schedule');
 select public.save_business_working_hours(:'company',true,'America/Sao_Paulo','[[{"start":"22:00","end":"06:00"}],[],[],[],[],[],[]]',false);
 select test.assert_true((select count(*)=2 from public.business_working_hours),'hours: company and autonomo supported independently');
+select test.assert_true(private.valid_working_schedule('[[{"start":"00:00","end":"00:00"}],[],[],[],[],[],[]]'),'hours: full 24 hour day accepted');
+select test.assert_true(private.valid_working_schedule('[[{"start":"08:00","end":"08:00"}],[],[],[],[],[],[]]'),'hours: rolling 24 hours accepted');
+select test.assert_true(not private.valid_working_schedule('[[],[{"start":"08:00","end":"10:00"},{"start":"11:00","end":"12:00"},{"start":"13:00","end":"14:00"}],[],[],[],[],[]]'),'hours: server enforces two intervals');
+select test.assert_true(not private.valid_working_schedule('{}'),'hours: malformed root rejected');
+select test.assert_true(not private.valid_working_schedule('[{},[],[],[],[],[],[]]'),'hours: malformed day rejected');
+select test.assert_true(not private.valid_working_schedule('[[{"start":"08:00","end":"10:00","private":"extra"}],[],[],[],[],[],[]]'),'hours: unexpected fields rejected');
+
 select test.expect_error(format('select public.save_business_working_hours(%L,true,%L,%L,false)',:'bid','America/Sao_Paulo','[[],[{"start":"09:00","end":"17:00"}],[],[],[],[],[]]'),'40001','hours: stale tab cannot overwrite');
 select test.assert_true((select timezone='America/Campo_Grande' from public.business_working_hours where business_id=:'bid'),'hours: conflict preserves prior record');
 select test.expect_error(format('update public.business_working_hours set schedule=%L where business_id=%L','[[],[{"start":"08:00","end":"12:00"},{"start":"11:00","end":"18:00"}],[],[],[],[],[]]',:'bid'),'23514','hours: overlaps rejected');

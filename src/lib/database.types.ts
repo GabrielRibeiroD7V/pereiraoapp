@@ -195,6 +195,14 @@ export interface Database {
     Views: Record<string, never>;
     Functions: {
       save_business_working_hours:{Args:{target_business:string;p_enabled:boolean;p_timezone:string;p_schedule:Json;p_accepts_outside_hours:boolean;p_expected_updated_at?:string|null};Returns:undefined};
+      admin_monetization_status: { Args: Record<string, never>; Returns: Json };
+      admin_set_new_contracts: { Args: { enabled: boolean; expected_revision: number; confirmation: string; reason: string }; Returns: Json };
+      set_post_offer:{Args:{post_kind:string;target_post:string;target_offer?:string;offer_source?:string};Returns:undefined};
+      get_post_offer:{Args:{post_kind:string;target_post:string};Returns:Json};
+      offers_catalog: {Args: Record<string,never>;Returns:Json};
+      offers_query: {Args:{target_business?:string;target_offer?:string;include_private?:boolean};Returns:Json};
+      offer_command: {Args:{target_business:string;target_offer:string;command:string;data?:Json};Returns:Json};
+      search_unified: {Args:{p_query?:string;p_city?:string;p_area?:string;p_kind?:string;p_page?:number;p_provider_type?:string};Returns:Json};
       open_account_conversation: {
         Args: {
           message_body: string;

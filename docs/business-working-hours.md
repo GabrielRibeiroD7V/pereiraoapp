@@ -1,46 +1,57 @@
-# Horários opcionais — preflight e implantação
+# Horários opcionais — finalização do PR #87
 
-Projeto exclusivo: `yazdjiwaksamizrbqewq`. Branch `feat/business-working-hours` sobre main #86 (`338f588`). Nenhuma aplicação remota nesta entrega.
+Revisão em 29/11/2026. Projeto exclusivo `yazdjiwaksamizrbqewq` (pereiraoapp, ACTIVE_HEALTHY). Branch `feat/business-working-hours` sincronizada por merge normal com main `b80eae2589de489a134a44658fbb45bc235ae7f0`, preservando #112 e os ajustes publicados até #119. #111 permanece separado, sem alterações financeiras.
 
-## Interface
+## Comportamento
 
-Empresas e autônomos: cadastro inicial, etapa Contatos → Horários de atendimento (opcional); depois Perfil → Editar perfil → Atendimento → Salvar horários. O salvamento de horários é próprio, com cancelamento e proteção de alterações não salvas. Sobre e Ver como cliente mostram somente dados persistidos. Sem cadastro: “Horário não informado”. Não confunde horário com disponibilidade manual, presença online ou publicação.
+Empresas e autônomos: cadastro, etapa Contatos → Horários de atendimento (opcional). Negócios existentes: central → Editar perfil → Atendimento → Salvar horários. Salvamento próprio, cancelamento, aviso de alterações não salvas, proteção de revisão contra sobrescrita concorrente. Sobre e Prévia mostram dados persistidos. Sem cadastro: “Horário não informado”. Salvar horários não publica nem muda a disponibilidade manual do negócio.
 
-Até dois intervalos por dia; suporte a almoço, madrugada e 24 horas (início=fim, explicitado). Fusos disponíveis correspondem às cidades atuais MS e PR: America/Campo_Grande e America/Sao_Paulo. Aberto agora usa o dia e a hora nesse fuso, com fechamento exclusivo; é atualizado a cada minuto e no retorno à aba. Depende do relógio do aparelho. Feriados e exceções ainda não são um calendário específico. A preferência por contatos fora do horário é informativa, sem bloquear mensagens.
+Até dois intervalos por dia, almoço, madrugada e 24 horas (início=fim). Sobreposição é rejeitada inclusive entre dias e na virada da semana. Fusos IANA America/Campo_Grande (MS) e America/Sao_Paulo (PR). Aberto agora usa o fuso escolhido, fechamento exclusivo, atualização por minuto e retorno à aba; depende do relógio do dispositivo. Contato fora do horário é preferência informativa, sem bloquear mensagens. Calendário especial de feriados não está implementado; a interface avisa que podem variar.
 
-## SQL exato proposto
+## Migração aplicada exclusivamente
 
-`supabase/migrations/20261125181733_business_working_hours.sql`
-SHA-256 `59594c6d455149ebc8a436daa460dbb5a29c50a8b46dfbc0c7f27cfb7525ee34`.
+Arquivo `supabase/migrations/20261125181733_business_working_hours.sql`.
+SHA-256 `59594c6d455149ebc8a436daa460dbb5a29c50a8b46dfbc0c7f27cfb7525ee34` (inalterado).
+Versão efetivamente registrada: `20261125181733`, nome `business_working_hours`.
 
-Cria business_working_hours, uma linha por negócio (FK), com enabled, timezone, schedule, accepts_outside_hours e updated_at. Nenhum backfill. Validador de intervalos no servidor, incluindo sobreposição na virada do dia e da semana. Timestamp gerado no servidor; RPC invoker save_business_working_hours com revisão esperada para impedir sobrescrita por aba desatualizada. Campo business_id imutável pelo cliente. Sem DELETE concedido; desativar preserva o registro.
+Cria tabela própria, uma linha por negócio, FK, CHECKs para fuso e intervalos, trigger de timestamp e RPC SECURITY INVOKER com revisão esperada. Sem backfill ou UPDATE de negócios. RLS: proprietário habilitado e não suspenso pode editar seu negócio; outros usuários e moderador sem propriedade não podem editar. Público vê somente horários habilitados de negócio público, respeitando suspensão. Administrador conserva leitura de inspeção. Business_id e updated_at não podem ser atualizados pelo cliente; não há DELETE concedido. Nenhuma informação residencial ou fiscal é copiada para a tabela.
 
-RLS: proprietário habilitado edita o próprio negócio usando o helper existente, respeitando suspensão; moderador lê para inspeção, mas não recebe escrita. Público lê somente horário habilitado de negócio realmente público, respeitando a moderação. Nenhuma mudança em status, assinaturas, serviços, mídia, Asaas, regras financeiras ou funções de publicação.
+## Preflight remoto
 
-## Reconciliação e dry-run
+CLI 3.4.0: ajuda consultada antes da execução; alvo explícito e Vault/seed/roles excluídos.
 
-O arquivo de notificações de #85 estava localmente como 20261125125926, mas o histórico remoto registra 20261125131147. Comparei integralmente o SQL local e o SQL do histórico: iguais, desconsiderando somente whitespace externo. Este PR renomeia apenas o arquivo para o ID registrado, sem alterar seu conteúdo nem o histórico remoto.
+O dry-run direto parou por ausência local das duas migrações já aplicadas do #111 (`20261128052010`, `20261128054927`). Não houve reparo do histórico, renomeação, reaplicação ou inclusão desses arquivos no PR. As 35 migrações remotas foram comparadas com seus arquivos (incluindo os dois arquivos obtidos em leitura da branch financeira); equivalência confirmada desconsiderando comentários/formatação e os separadores de statements do histórico.
 
-Dry-run remoto da CLI 3.4, projeto de produção confirmado, executado sem seed, roles ou Vault:
-`supabase db push --remote=yazdjiwaksamizrbqewq --dry-run --skip-vault`
-Resultado: exclusivamente `20261125181733_business_working_hours.sql`; nenhuma migração antiga reaplicada. Repetir e conferir hash imediatamente antes de eventual aplicação autorizada.
+Uma pasta temporária fora do repositório reuniu o histórico aplicado e o SQL exato de horários. Por ter timestamp anterior ao último remoto, a CLI exigiu `--include-all`; seu uso foi restrito a essa pasta auditada. Novo dry-run:
 
-Leitura inicial: projeto ACTIVE_HEALTHY, horários inexistentes, 3 negócios draft e 1 publicado. A migração é aditiva e não altera nenhum deles.
+```text
+supabase db push --dry-run --skip-vault --include-all --remote=yazdjiwaksamizrbqewq --workdir /tmp/pereirao87-preflight
+Would push these migrations:
+ • 20261125181733_business_working_hours.sql
+migrations=["20261125181733_business_working_hours.sql"], seeds=[], roles=[]
+```
 
-## Testes e limitações
+Aplicação autorizada pelo responsável no pedido de finalização, com as mesmas opções, sem `--dry-run` e com `--yes`. Resultado: exatamente uma migração aplicada. Não havia tabela, RPC, validador ou versão duplicada antes da aplicação.
 
-PostgreSQL 17 nativo descartável, sem Docker: edição própria, isolamento de duas contas, anon sem rascunhos/escrita, moderador sem edição, conflito de revisão, validações e fronteiras de semana, visibilidade apenas publicada e bloqueio por suspensão. As publicações desse teste são somente fixtures locais, com rollback. Typecheck/build e testes de UI/repositório: persistência simulada, cancelamento, falha e preservação, formulário de empresa e autônomo, ida/volta entre etapas, prévia salva e fuso.
+Pós-aplicação remoto: tabela vazia, RLS ativo, quatro policies corretas, FK/PK/CHECKs corretos, RPC invoker, anon sem EXECUTE nem escrita, authenticated com colunas de escrita limitadas. Os quatro negócios conservaram exatamente seu conteúdo e status (checksum agregado idêntico antes/depois); dois usuários preservados. Nenhum horário fictício gravado remotamente.
 
-O runner histórico agora adia horários até os helpers de publicação aberta. A migração de notificações já aplicada depende de Vault/pg_net/Realtime e fica explicitamente fora do teste PostgreSQL nativo: não simulamos esses serviços nem declaramos entrega de push validada. A migração de horários não depende dessas extensões. Nenhum teste local equivale a gravar horários no Supabase operacional ou testar Safari físico.
+Finanças antes/depois: initial_free, checkout_enabled=false, enforcement_enabled=false, zero assinaturas, zero pagamentos Production, zero janelas avulsas abertas. Duas solicitações Sandbox preexistentes preservadas. Nenhuma operação financeira executada.
 
-## Ordem depois da autorização específica
+## Validação
 
-1. Conferir projeto, SHA do PR, hash do SQL, histórico e novo dry-run exclusivo; parar se divergir.
-2. Aplicar somente a migração de horários com seu ID versionado. Não reaplicar notificações.
-3. Validar em leitura histórico, tabela vazia, CHECKs, RPC/trigger, grants/RLS e preservação de negócios/conteúdo e finanças. Não publicar negócio para testar.
-4. Com CI aprovado e sem novas pendências, integrar o PR e confirmar Vercel READY, domínio e SHA do squash. Não integrar frontend antes do banco.
-5. Titular testa horários reais consentidos: cadastrar/editar, salvar, Sobre/Ver como cliente, recarregar e novo login. Conferir dados em leitura. Esse ensaio não foi executado ainda.
+- 1.087 testes unitários/integração aprovados, incluindo cadastro para empresas/autônomos, edição, cancelamento, persistência simulada, falha/conflito, prévia, cliente público separado e fusos.
+- Typecheck, build e verificação local do snapshot inicial de migrações aprovados. Não há script lint no projeto. Avisos preexistentes de imports estáticos/dinâmicos no build, sem erro.
+- SQL/RLS em PostgreSQL 17 nativo descartável: criação própria, isolamento, leitura pública, suspensão, revisão concorrente, imutabilidade, validação de intervalos e ausência de alteração de publicação. Nenhum teste cria usuários/negócios no projeto remoto.
+- Conferência visual local com fixtures identificadas: 320, 360, 393, 430, 768, 1024 e 1440 px; scrollWidth igual à largura em todas. Campos de hora dentro da tela. Salvamento, reabertura, prévia e perfil público conferidos com dois intervalos, madrugada e 24h. Capturas e medidas em `docs/screenshots/working-hours/`.
+- Teste da marca atualizado para o recorte oficial já publicado pela main (338), sem modificar a logo ou o painel financeiro.
+- CI, Preview e produção são conferidos no GitHub/Vercel após push/merge; identificadores finais constam na entrega do PR.
+
+Limitação: fixtures locais e SQL descartável não equivalem a ensaio físico em Safari/Android. O titular pode conferir seus horários reais no site oficial; não foram inventados horários de negócios operacionais para testar persistência.
+
+## Segurança de senhas
+
+Security Advisor continua indicando proteção contra senhas vazadas desabilitada. Organização pereirao está no plano Free; a documentação oficial limita o recurso nativo ao Pro ou superior: https://supabase.com/docs/guides/auth/password-security . Não houve upgrade, alteração de autenticação ou expiração de sessões. Pendência: quando houver decisão de plano, habilitar a proteção nas configurações de Auth e validar cadastro/troca de senha. O risco remanescente é aceitar senhas presentes em vazamentos conhecidos; o recurso não substitui proteção contra abuso ou MFA.
 
 ## Contenção
 
-Clientes antigos ignoram a tabela e continuam operando. Reverter somente o código mantém os horários salvos; não executar DROP nem apagar linhas. Se houver defeito de segurança, propor revogação restrita do RPC/escrita/leitura afetada e pedir autorização para esse SQL de contenção. Não ligar pagamentos nem alterar publicação como forma de conter horários.
+Clientes antigos ignoram a nova tabela. Reverter código preserva horários; não apagar tabela ou dados para rollback. A migração não modifica regras de publicação, mensagens, cobrança, contratos, assinaturas ou gratuidade indefinida. Noventa dias presentes em configurações legadas de extensão não estabelecem prazo para initial_free.

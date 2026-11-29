@@ -1,7 +1,7 @@
 import {testFreeContainment} from './test-free-containment.mjs';
 import { testSpecialtyConcurrency } from './test-specialty-concurrency.mjs';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, mkdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -28,7 +28,12 @@ try {
   run(executable('psql'), [...args, '-f', resolve('supabase/tests/bootstrap.sql')], true);
   for (const file of readdirSync('supabase/migrations').filter((file) => file.endsWith('.sql')).sort()) {
     if (file.endsWith('_business_working_hours.sql')) continue; // Depende dos helpers de publicação aberta, aplicados abaixo.
-    if (file.endsWith('_realtime_messaging_and_notifications.sql')) continue; // Vault/pg_net/Realtime hospedados: não simulamos entrega no PostgreSQL nativo. Horários não dependem deles.
+    if(file.endsWith('_business_team_location.sql'))continue;
+    if(file.endsWith('_admin_oneoff_payment_tests.sql'))continue;
+    if(file.endsWith('_marketplace_sixteen_categories.sql'))continue; // Depende de offers_unified_search, aplicada abaixo.
+    if (file.endsWith('_admin_monetization_policy.sql')) continue;
+    if (file.endsWith('_sandbox_monthly_1990.sql')) continue;
+    if (file.endsWith('_offers_unified_search.sql') || file.endsWith('_realtime_messaging_and_notifications.sql')) continue;
     if (file.endsWith('_owner_publication.sql') || file.endsWith('_personal_posts.sql') || file.endsWith('_account_conversations.sql')) continue;
     if (file === '20261124163000_initial_free_phase.sql') continue; // Testa atualização após a arquitetura anterior, abaixo.
     const storageGuard = file === '20261123000107_fix_profile_storage_guard.sql';
@@ -67,6 +72,35 @@ try {
   }
   run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261125181733_business_working_hours.sql')],true);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/business_working_hours.sql')]);
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261125183249_offers_unified_search.sql')],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/offers_unified_search.sql')]);
+  // A migração depende de account_conversations. Antes ela era pulada e nunca aplicada.
+  // Infraestrutura de transporte é simulada explicitamente, sem rede ou segredos reais.
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/notifications_bootstrap.sql')],true);
+  const notificationSql=readFileSync('supabase/migrations/20261125131147_realtime_messaging_and_notifications.sql','utf8');
+  const extensionLine='create extension if not exists pg_net with schema extensions;';
+  if(notificationSql.split(extensionLine).length!==2)throw new Error('Revisar preparação local da extensão pg_net.');
+  const localNotificationSql=join(root,'notifications.sql');
+  writeFileSync(localNotificationSql,notificationSql.replace(extensionLine,'-- pg_net simulado no bootstrap local, sem HTTP.'));
+  run(executable('psql'), [...args,'-f',localNotificationSql],true);
+  // Revalidar os dois canais porque a migração substitui funções de ambos.
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/internal_messages.sql')]);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/account_conversations.sql')]);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/notifications.sql')]);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/categories_before.sql')],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261127192706_marketplace_sixteen_categories.sql')],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261127192706_marketplace_sixteen_categories.sql')],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/categories_sixteen.sql')]);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/registration_matrix.sql')]);
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261127200456_admin_monetization_policy.sql')],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/admin_monetization.sql')]);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/sandbox_monthly_before.sql')],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261127200512_sandbox_monthly_1990.sql')],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/sandbox_monthly_1990.sql')]);
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261127223630_business_team_location.sql')],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/business_team_location.sql')]);
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261127230000_admin_oneoff_payment_tests.sql')],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/admin_oneoff.sql')]);
   console.log('SQL e RLS: testes concluídos em PostgreSQL isolado; nenhum projeto remoto foi acessado.');
 } finally {
   if (started) run(executable('pg_ctl'), ['-D', join(root, 'data'), '-m', 'immediate', '-w', 'stop'], true);

@@ -8,7 +8,10 @@ export type AdminSection =
   | "audit"
   | "detail"
   | "subscriptions"
-  | "sandbox";
+  | "sandbox"
+  | "oneoff"
+  | "monetization"
+  | "finance";
 export type SandboxState =
   | "connected"
   | "missing"

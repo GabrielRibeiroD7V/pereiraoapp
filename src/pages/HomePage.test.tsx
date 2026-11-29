@@ -6,6 +6,7 @@ import { categories } from '../config/categories';
 import { CategoryTile } from '../components/CategoryTile';
 import { ProviderList } from '../components/ProviderList';
 import type { PublicProvider } from '../marketplace/types';
+import { marketplaceFixture } from '../test/marketplaceFixtures';
 
 function CurrentLocation() {
   const { pathname, search } = useLocation();
@@ -13,14 +14,16 @@ function CurrentLocation() {
 }
 
 function open(path = '/') {
-  render(<MemoryRouter initialEntries={[path]}><App /><CurrentLocation /></MemoryRouter>);
+  const market=marketplaceFixture();
+  market.search=async(_filters,page)=>({items:[],page,hasNext:false});
+  render(<MemoryRouter initialEntries={[path]}><App marketplaceRepository={market} /><CurrentLocation /></MemoryRouter>);
 }
 
 describe('Início', () => {
   it('mostra a logo oficial proporcional e uma única busca acessível', () => {
     open();
     const logo = screen.getByRole('img', { name: 'PEREIRÃO' });
-    expect(logo).toHaveAttribute('viewBox', '20 151 345 87');
+    expect(logo).toHaveAttribute('viewBox', '20 151 338 87');
     expect(logo.querySelectorAll('image')).toHaveLength(2);
     for (const layer of logo.querySelectorAll('image')) {
       expect(layer).toHaveAttribute('href', '/images/brand/pereirao-384.png');
@@ -46,12 +49,13 @@ describe('Início', () => {
     expect(screen.getByLabelText('URL atual')).toHaveTextContent(/^\/buscar$/);
   });
 
-  it.each(categories)('navega para a categoria $name', ({ id, name }) => {
+  it.each(categories)('navega para a categoria $name', async ({ id, name }) => {
     open();
-    expect(within(screen.getByRole('region', { name: 'Categorias populares' })).getAllByRole('link')).toHaveLength(6);
-    fireEvent.click(screen.getByRole('link', { name }));
+    const grid=screen.getByRole('region', { name: 'Categorias populares' }).querySelector('.category-grid')!;
+    expect(within(grid as HTMLElement).getAllByRole('link')).toHaveLength(6);
+    fireEvent.click(within(grid as HTMLElement).getByRole('link', { name }));
     expect(screen.getByLabelText('URL atual')).toHaveTextContent(`/buscar?categoria=${id}`);
-    expect(screen.getByLabelText('Sua busca')).toHaveTextContent(`Categoria: ${name}`);
+    expect(await screen.findByText(name,{selector:'strong'})).toBeInTheDocument();
   });
 
   it('mantém estado vazio sem fotos ou avaliações fictícias e convite com destino real', () => {
@@ -59,10 +63,10 @@ describe('Início', () => {
     const featured = screen.getByRole('region', { name: 'Profissionais cadastrados' });
     expect(within(featured).getByText('Novos profissionais em breve')).toBeInTheDocument();
     expect(within(featured).queryByRole('link')).not.toBeInTheDocument();
-    const invite = screen.getByRole('region', { name: 'É profissional ou tem uma empresa?' });
-    expect(within(invite).queryByRole('button')).not.toBeInTheDocument();
-    expect(within(invite).getByRole('link', { name: 'Anunciar meus serviços' })).toHaveAttribute('href', '/conta/profissional/cadastro');
-    expect(screen.getAllByRole('img')).toHaveLength(1); // Ilustrações decorativas têm alt vazio.
+    const invite = screen.getByRole('region', { name: 'Destaques do PEREIRÃO' });
+    fireEvent.click(within(invite).getByRole('button',{name:/Mostrar banner 2/}));
+    expect(within(invite).getByRole('link', { name: /Profissional, divulgue seu trabalho/ })).toHaveAttribute('href', '/conta/profissional');
+    expect(screen.getAllByRole('img')).toHaveLength(2); // Logo e banner ativo; ilustrações decorativas têm alt vazio.
   });
 
   it('reconhece parâmetros em acesso direto e ignora categoria desconhecida', () => {
