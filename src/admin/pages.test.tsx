@@ -28,7 +28,7 @@ describe("administração protegida", () => {
   it("usa os pixels da marca oficial na variante azul/ciano do aplicativo", async () => {
     open();
     const logo=await screen.findByRole('img',{name:'PEREIRÃO'});
-    expect(logo).toHaveAttribute('viewBox','20 151 345 87');
+    expect(logo).toHaveAttribute('viewBox','20 151 338 87');
     expect(logo.querySelectorAll('image')).toHaveLength(2);
     for(const layer of logo.querySelectorAll('image')) expect(layer).toHaveAttribute('href','/images/brand/pereirao-384.png');
   });

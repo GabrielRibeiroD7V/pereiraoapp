@@ -27,6 +27,7 @@ try {
   const args = ['-X', '-qAt', '-h', socket, '-p', '54329', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1'];
   run(executable('psql'), [...args, '-f', resolve('supabase/tests/bootstrap.sql')], true);
   for (const file of readdirSync('supabase/migrations').filter((file) => file.endsWith('.sql')).sort()) {
+    if (file.endsWith('_business_working_hours.sql')) continue; // Depende dos helpers de publicação aberta, aplicados abaixo.
     if(file.endsWith('_business_team_location.sql'))continue;
     if(file.endsWith('_admin_oneoff_payment_tests.sql'))continue;
     if(file.endsWith('_marketplace_sixteen_categories.sql'))continue; // Depende de offers_unified_search, aplicada abaixo.
@@ -69,6 +70,8 @@ try {
     run(executable('psql'), [...args,'-f',resolve('supabase/migrations',file)],true);
     run(executable('psql'), [...args,'-f',resolve('supabase/tests',file.endsWith('_owner_publication.sql')?'owner_publication.sql':file.endsWith('_personal_posts.sql')?'personal_posts.sql':'account_conversations.sql')]);
   }
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261125181733_business_working_hours.sql')],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/business_working_hours.sql')]);
   run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261125183249_offers_unified_search.sql')],true);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/offers_unified_search.sql')]);
   // A migração depende de account_conversations. Antes ela era pulada e nunca aplicada.
