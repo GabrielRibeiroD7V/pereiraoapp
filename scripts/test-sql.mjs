@@ -1,3 +1,4 @@
+import {testCrmConcurrency} from './test-crm-concurrency.mjs';
 import {testFreeContainment} from './test-free-containment.mjs';
 import { testSpecialtyConcurrency } from './test-specialty-concurrency.mjs';
 import { spawnSync } from 'node:child_process';
@@ -27,6 +28,7 @@ try {
   const args = ['-X', '-qAt', '-h', socket, '-p', '54329', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1'];
   run(executable('psql'), [...args, '-f', resolve('supabase/tests/bootstrap.sql')], true);
   for (const file of readdirSync('supabase/migrations').filter((file) => file.endsWith('.sql')).sort()) {
+    if (file.endsWith('_mini_crm_phase1.sql')) continue;
     if (file.endsWith('_message_push_session_isolation.sql')) continue;
     if (file.endsWith('_message_push_confirmation.sql')) continue; // Depende da infraestrutura de notificações.
     if (file.endsWith('_business_working_hours.sql')) continue; // Depende dos helpers de publicação aberta, aplicados abaixo.
@@ -113,6 +115,9 @@ try {
   run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261130034713_message_push_session_isolation.sql')],true);
   run(executable('psql'), [...args,'-v','before=false','-f',resolve('supabase/tests/message_push_legacy.sql')]);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/message_push_session_isolation.sql')]);
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261130161722_mini_crm_phase1.sql')],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/mini_crm_phase1.sql')]);
+  await testCrmConcurrency(executable('psql'),args);
   console.log('SQL e RLS: testes concluídos em PostgreSQL isolado; nenhum projeto remoto foi acessado.');
 } finally {
   if (started) run(executable('pg_ctl'), ['-D', join(root, 'data'), '-m', 'immediate', '-w', 'stop'], true);

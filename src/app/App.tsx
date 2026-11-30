@@ -1,3 +1,6 @@
+import {CrmProvider} from '../crm/CrmProvider';
+import type {CrmRepository} from '../crm/model';
+const CrmPage=lazy(()=>import('../crm/CrmPage').then(m=>({default:m.CrmPage})));
 import {PushProvider} from '../push/PushProvider';
 import {AccountSettingsPage,NotificationSettingsPage} from '../push/PushViews';
 import{HoursProvider}from'../hours/HoursProvider';
@@ -230,6 +233,7 @@ export function App({
   presentationRepository,
   hoursRepository,
   offersRepository,
+  crmRepository,
 }: {
   authGateway?: AuthGateway | null;
   professionalRepository?: ProfessionalRepository | null;
@@ -244,6 +248,7 @@ export function App({
   presentationRepository?: PresentationRepository | null;
   hoursRepository?: HoursRepository | null;
   offersRepository?: OffersRepository;
+  crmRepository?: CrmRepository | null;
 }) {
   return (
     <AuthProvider gateway={authGateway}>
@@ -256,7 +261,7 @@ export function App({
                   <BillingProvider repository={billingRepository}>
                     <PresentationProvider value={presentationRepository}>
                       <HoursProvider repository={hoursRepository}><MessagesProvider repository={messageRepository}>
-                        <PushProvider><OffersProvider repository={offersRepository}><AppRoutes /></OffersProvider></PushProvider>
+                        <PushProvider><OffersProvider repository={offersRepository}><CrmProvider value={crmRepository}><AppRoutes /></CrmProvider></OffersProvider></PushProvider>
                       </MessagesProvider></HoursProvider>
                     </PresentationProvider>
                   </BillingProvider>
@@ -273,7 +278,7 @@ export function App({
 function AppRoutes() {
   const { pathname } = useLocation();
   useEffect(() => {
-    document.title = `${titles[pathname] ?? (pathname.startsWith("/trabalhos/") ? "Trabalho realizado" : pathname.endsWith("/publicacoes") ? "Publicações" : pathname.startsWith("/prestadores/") ? "Perfil profissional" : pathname.endsWith("/servicos") ? "Meus serviços" : pathname.endsWith("/trabalhos") ? "Fotos e trabalhos" : pathname.startsWith("/conta/profissional") ? "Meu perfil profissional" : "Página não encontrada")} | PEREIRÃO`;
+    document.title = `${pathname.startsWith("/conta/gestao") ? "Minha Gestão" : titles[pathname] ?? (pathname.startsWith("/trabalhos/") ? "Trabalho realizado" : pathname.endsWith("/publicacoes") ? "Publicações" : pathname.startsWith("/prestadores/") ? "Perfil profissional" : pathname.endsWith("/servicos") ? "Meus serviços" : pathname.endsWith("/trabalhos") ? "Fotos e trabalhos" : pathname.startsWith("/conta/profissional") ? "Meu perfil profissional" : "Página não encontrada")} | PEREIRÃO`;
   }, [pathname]);
 
   return (
@@ -322,6 +327,8 @@ function AppRoutes() {
           <Route path="/conta/profissional/:businessId/perfil/ofertas/:source/:offerId" element={<OfferPage key={pathname} privateView/>}/>
           <Route path="/conta/profissional/:businessId/previa/ofertas/:source/:offerId" element={<OfferPage key={pathname} privateView readOnly/>}/>
           <Route path="/conta/profissional/:businessId/ofertas" element={<OffersPage key={pathname}/>} />
+          <Route path="/conta/gestao" element={<Suspense fallback={<LoadingState>Carregando gestão…</LoadingState>}><CrmPage /></Suspense>}/>
+          <Route path="/conta/gestao/:businessId/:section?" element={<Suspense fallback={<LoadingState>Carregando gestão…</LoadingState>}><CrmPage /></Suspense>}/>
           <Route path="/conta/publicacoes" element={<PersonalPostsPage />} />
           <Route path="/mensagens" element={<MessagesInboxPage />} />
           <Route
