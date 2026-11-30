@@ -1,3 +1,5 @@
+import {AgendaProvider} from '../crm/agenda/AgendaProvider';
+import type {AgendaRepository} from '../crm/agenda/model';
 import {CrmProvider} from '../crm/CrmProvider';
 import type {CrmRepository} from '../crm/model';
 const CrmPage=lazy(()=>import('../crm/CrmPage').then(m=>({default:m.CrmPage})));
@@ -234,6 +236,7 @@ export function App({
   hoursRepository,
   offersRepository,
   crmRepository,
+  agendaRepository,
 }: {
   authGateway?: AuthGateway | null;
   professionalRepository?: ProfessionalRepository | null;
@@ -249,6 +252,7 @@ export function App({
   hoursRepository?: HoursRepository | null;
   offersRepository?: OffersRepository;
   crmRepository?: CrmRepository | null;
+  agendaRepository?: AgendaRepository | null;
 }) {
   return (
     <AuthProvider gateway={authGateway}>
@@ -261,7 +265,7 @@ export function App({
                   <BillingProvider repository={billingRepository}>
                     <PresentationProvider value={presentationRepository}>
                       <HoursProvider repository={hoursRepository}><MessagesProvider repository={messageRepository}>
-                        <PushProvider><OffersProvider repository={offersRepository}><CrmProvider value={crmRepository}><AppRoutes /></CrmProvider></OffersProvider></PushProvider>
+                        <PushProvider><OffersProvider repository={offersRepository}><CrmProvider value={crmRepository}><AgendaProvider value={agendaRepository}><AppRoutes /></AgendaProvider></CrmProvider></OffersProvider></PushProvider>
                       </MessagesProvider></HoursProvider>
                     </PresentationProvider>
                   </BillingProvider>
