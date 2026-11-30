@@ -6,6 +6,12 @@ set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000ca01';set local
 select public.create_business('CRM A','crm-a','empresa','mundo-novo-ms') as a \gset
 set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000ca02';set local request.jwt.claim.session_id='00000000-0000-4000-8000-00000000cb02';
 select public.create_business('CRM B','crm-b','autonomo','mundo-novo-ms') as b \gset
+select test.assert_true(public.crm_businesses()->0->>'id'=:'b' and public.crm_businesses()->0->>'role'='owner','crm: independent second owner is eligible before any admin invitation');
+select test.assert_true(public.crm_businesses()->0->>'type'='autonomo','crm: autonomous business uses the same eligibility');
+reset role;
+select test.assert_true((select status='draft' from public.businesses where id=:'b'),'crm: registration draft remains unpublished while CRM is available');
+set local role authenticated;
+select test.assert_true((public.crm_query(:'b')->>'clients')::int=0,'crm: second draft owner opens own real empty dashboard');
 reset role;
 insert into public.business_members(business_id,user_id,role) values(:'a','00000000-0000-4000-8000-00000000ca02','admin'),(:'a','00000000-0000-4000-8000-00000000ca03','viewer');
 set local role anon;
@@ -35,6 +41,13 @@ select test.assert_true(jsonb_array_length(public.crm_query(:'a','client','',fal
 set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000ca02';set local request.jwt.claim.session_id='00000000-0000-4000-8000-00000000cb02';
 select test.assert_true(jsonb_array_length(public.crm_businesses())=2,'crm: operational admin sees authorized tenant');
 select test.assert_true((public.crm_query(:'b','clients')->>'total')::int=0,'crm: other tenant has no leaked clients');
+select public.crm_command(:'b','client_save','00000000-0000-4000-8000-00000000cc03',0,gen_random_uuid(),'{"name":"Cliente privado B"}');
+select test.assert_true((public.crm_query(:'b','clients')->>'total')::int=1,'crm: second autonomous owner writes only own tenant');
+select test.expect_error(format('select public.crm_query(%L,''client'','''',false,1,''00000000-0000-4000-8000-00000000cc03'')',:'a'),'P0002','crm: even manager of both tenants cannot resolve B client through A');
+set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000ca01';set local request.jwt.claim.session_id='00000000-0000-4000-8000-00000000cb01';
+select test.assert_true((public.crm_query(:'a','clients','Cliente privado B')->>'total')::int=0,'crm: company owner cannot see second owner private client');
+select test.expect_error(format('select public.crm_query(%L,''client'','''',false,1,''00000000-0000-4000-8000-00000000cc03'')',:'b'),'42501','crm: independent second business remains inaccessible to first owner');
+set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000ca02';set local request.jwt.claim.session_id='00000000-0000-4000-8000-00000000cb02';
 select test.expect_error(format('select public.crm_command(%L,''estimate_save'',gen_random_uuid(),0,gen_random_uuid(),''{"client_id":"00000000-0000-4000-8000-00000000cc01","title":"Cross tenant","items":[{"description":"X","quantity":1,"unit_cents":1}]}'')',:'b'),'23514','crm: cross tenant client rejected');
 reset role;
 select test.assert_true((select count(*)=1 from private.crm_orders where business_id=:'a'),'crm: no duplicate order persisted');
