@@ -1,6 +1,6 @@
 # Ativação contextual de notificações Push
 
-**Atualização de segurança:** o estado atual da correção de logout está em [session-isolation.md](session-isolation.md). As evidências Chrome abaixo pertencem à referência `c986e13` e não homologam o protocolo novo. A migração original está aplicada e a Edge remota continua v40; a migração adicional ainda é proposta.
+**Atualização de segurança:** o estado atual da correção de logout está em [session-isolation.md](session-isolation.md). As evidências Chrome abaixo pertencem à referência `c986e13` e não homologam o protocolo novo. A migração original está aplicada e a Edge remota agora é v41 e a migração adicional foi aplicada após autorização específica. Ver o relatório atualizado para separar implantação técnica de homologação física.
 
 Base main `78cda8dc39b940a22de2b55619a22377220c59a3` (#87, #111, #112). Branch `feat/contextual-push-activation`.
 
