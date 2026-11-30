@@ -1,0 +1,332 @@
+{
+  "auditedDate": "2026-11-29",
+  "project": "yazdjiwaksamizrbqewq",
+  "main": "f343e2fe6c739473940b0e415ff520050528d5c7",
+  "readOnlyRemote": true,
+  "phase": "initial_free",
+  "policy": {
+    "revision": 0,
+    "singleton": true,
+    "updated_at": "2026-11-27T20:04:56.51977+00:00",
+    "monthly_cents": 1990,
+    "contracting_ready": false,
+    "new_contracts_enabled": false
+  },
+  "schema": [
+    {
+      "rls": true,
+      "table": "admin_oneoff_audit",
+      "anon_write": false,
+      "authenticated_write": false
+    },
+    {
+      "rls": true,
+      "table": "admin_oneoff_events",
+      "anon_write": false,
+      "authenticated_write": false
+    },
+    {
+      "rls": true,
+      "table": "admin_oneoff_requests",
+      "anon_write": false,
+      "authenticated_write": false
+    }
+  ],
+  "requests": [
+    {
+      "id": "dd279b98-de7c-4eeb-8253-fd95e2564bc4",
+      "net": 1891,
+      "state": "paid",
+      "amount": 1990,
+      "method": "PIX",
+      "payment": "pay_0_ck5fnu7x0d6xzc",
+      "checkout": "762247f6-3aab-4ce3-b903-a7994bc9bceb",
+      "consent_at": "2026-11-28T05:00:25.466981+00:00",
+      "created_at": "2026-11-28T05:00:25.467633+00:00",
+      "diagnostic": null,
+      "environment": "sandbox",
+      "last_checked_at": "2026-11-28T06:10:46.092119+00:00",
+      "provider_status": "RECEIVED"
+    },
+    {
+      "id": "8b78f3e7-5b26-4a7e-b485-611788cb5045",
+      "net": 1902,
+      "state": "paid",
+      "amount": 1990,
+      "method": "CREDIT_CARD",
+      "payment": "pay_0_5s86jb2zaip13u",
+      "checkout": "41911adf-e534-4d84-ae86-d5307bcad897",
+      "consent_at": "2026-11-28T06:17:58.584053+00:00",
+      "created_at": "2026-11-28T06:17:58.584652+00:00",
+      "diagnostic": null,
+      "environment": "sandbox",
+      "last_checked_at": "2026-11-28T06:24:28.292269+00:00",
+      "provider_status": "CONFIRMED"
+    }
+  ],
+  "settings": {
+    "singleton": true,
+    "checkout_enabled": false,
+    "extensions_enabled": false,
+    "max_extension_days": 90,
+    "enforcement_enabled": false,
+    "max_total_extension_days": 365
+  },
+  "migrations": [
+    {
+      "name": "backend_auth_foundation",
+      "version": "20261120214652"
+    },
+    {
+      "name": "business_primary_category",
+      "version": "20261120215116"
+    },
+    {
+      "name": "restrict_business_status_update",
+      "version": "20261120223813"
+    },
+    {
+      "name": "business_portfolio_storage",
+      "version": "20261120225759"
+    },
+    {
+      "name": "work_posts",
+      "version": "20261121001632"
+    },
+    {
+      "name": "platform_admin",
+      "version": "20261121004916"
+    },
+    {
+      "name": "admin_work_moderation",
+      "version": "20261121004917"
+    },
+    {
+      "name": "business_subscriptions_trial",
+      "version": "20261121013857"
+    },
+    {
+      "name": "sandbox_billing",
+      "version": "20261121031038"
+    },
+    {
+      "name": "fix_sandbox_owner_overview",
+      "version": "20261121162242"
+    },
+    {
+      "name": "regional_service_cities",
+      "version": "20261121190525"
+    },
+    {
+      "name": "business_specialties",
+      "version": "20261121193603"
+    },
+    {
+      "name": "billing_owner_exemption",
+      "version": "20261122153802"
+    },
+    {
+      "name": "internal_messages",
+      "version": "20261122164501"
+    },
+    {
+      "name": "business_profile_images",
+      "version": "20261122184357"
+    },
+    {
+      "name": "business_presentation",
+      "version": "20261122232908"
+    },
+    {
+      "name": "fix_profile_storage_guard",
+      "version": "20261123000107"
+    },
+    {
+      "name": "admin_review_catalog",
+      "version": "20261123014433"
+    },
+    {
+      "name": "business_profession_linkedin",
+      "version": "20261123041029"
+    },
+    {
+      "name": "post_direct_photos",
+      "version": "20261124022206"
+    },
+    {
+      "name": "initial_free_phase",
+      "version": "20261124163000"
+    },
+    {
+      "name": "production_billing_foundation",
+      "version": "20261124182023"
+    },
+    {
+      "name": "production_webhook_isolation",
+      "version": "20261124230953"
+    },
+    {
+      "name": "owner_publication",
+      "version": "20261125004446"
+    },
+    {
+      "name": "personal_posts",
+      "version": "20261125005220"
+    },
+    {
+      "name": "account_conversations",
+      "version": "20261125013057"
+    },
+    {
+      "name": "realtime_messaging_and_notifications",
+      "version": "20261125131147"
+    },
+    {
+      "name": "offers_unified_search",
+      "version": "20261125183249"
+    },
+    {
+      "name": "marketplace_sixteen_categories",
+      "version": "20261127192706"
+    },
+    {
+      "name": "admin_monetization_policy",
+      "version": "20261127200456"
+    },
+    {
+      "name": "sandbox_monthly_1990",
+      "version": "20261127200512"
+    },
+    {
+      "name": "business_team_location",
+      "version": "20261127223630"
+    },
+    {
+      "name": "admin_oneoff_payment_tests",
+      "version": "20261127230000"
+    },
+    {
+      "name": "admin_oneoff_rejected_checkout_recovery",
+      "version": "20261128052010"
+    },
+    {
+      "name": "admin_oneoff_payer_rejection_recovery",
+      "version": "20261128054927"
+    },
+    {
+      "name": "business_working_hours",
+      "version": "20261125181733"
+    }
+  ],
+  "recoveries": [
+    {
+      "action": "name_rejection_recovered",
+      "created_at": "2026-11-28T05:34:15.900892+00:00",
+      "request_id": "dd279b98-de7c-4eeb-8253-fd95e2564bc4"
+    },
+    {
+      "action": "payer_rejection_recovered",
+      "created_at": "2026-11-28T05:55:57.625736+00:00",
+      "request_id": "dd279b98-de7c-4eeb-8253-fd95e2564bc4"
+    },
+    {
+      "action": "payment_reconciled",
+      "created_at": "2026-11-28T06:06:33.875316+00:00",
+      "request_id": "dd279b98-de7c-4eeb-8253-fd95e2564bc4"
+    },
+    {
+      "action": "payment_reconciled",
+      "created_at": "2026-11-28T06:19:21.250525+00:00",
+      "request_id": "8b78f3e7-5b26-4a7e-b485-611788cb5045"
+    }
+  ],
+  "event_summary": [
+    {
+      "rows": 4,
+      "request_id": "8b78f3e7-5b26-4a7e-b485-611788cb5045",
+      "environment": "sandbox",
+      "all_processed": true,
+      "unique_events": 4
+    },
+    {
+      "rows": 4,
+      "request_id": "dd279b98-de7c-4eeb-8253-fd95e2564bc4",
+      "environment": "sandbox",
+      "all_processed": true,
+      "unique_events": 4
+    }
+  ],
+  "subscriptions": 0,
+  "oneoff_windows": [
+    {
+      "changed_at": "2026-11-27T23:17:00.459063+00:00",
+      "environment": "production",
+      "enabled_until": null
+    },
+    {
+      "changed_at": "2026-11-28T06:18:30.815546+00:00",
+      "environment": "sandbox",
+      "enabled_until": null
+    }
+  ],
+  "production_payments": 0,
+  "recoveryDefinitions": [
+    {
+      "version": "20261128052010",
+      "migrationMatches": true,
+      "rpcBodyMatches": true,
+      "rpcSecurityDefiner": true,
+      "searchPath": [
+        "search_path=\"\""
+      ],
+      "anonExecute": true,
+      "authExecute": true
+    },
+    {
+      "version": "20261128054927",
+      "migrationMatches": true,
+      "rpcBodyMatches": true,
+      "rpcSecurityDefiner": true,
+      "searchPath": [
+        "search_path=\"\""
+      ],
+      "anonExecute": true,
+      "authExecute": true
+    }
+  ],
+  "flags": {
+    "productionFinancialEnableFlags": [],
+    "oneoffPreviewFinancialEnableFlags": [],
+    "receiverEnabled": false,
+    "legacySandboxFlagOutsideBranch": {
+      "branch": "feat/asaas-sandbox",
+      "configured": true,
+      "changed": false
+    }
+  },
+  "webhook": {
+    "version": 54,
+    "status": "ACTIVE",
+    "historicalHttp200": 10,
+    "eventRows": 8,
+    "windowUtc": {
+      "start": "2026-11-28T05:55:00Z",
+      "end": "2026-11-28T06:30:00Z"
+    },
+    "noNewRequestsSent": true
+  },
+  "providerRead": {
+    "freshApiQuery": false,
+    "reason": "Sensitive API key not retrievable through Vercel read tools",
+    "uiRead": true,
+    "uiObservations": [
+      "Existing Sandbox payer has exactly one Pix and one card charge of BRL 19.90",
+      "Card invoice 23201602 displays Confirmada, BRL 19.90",
+      "Payer has no subscriptions/installments; notifications disabled"
+    ],
+    "limitations": [
+      "No fresh GET of Asaas payment JSON; net values are stored API reconciliation snapshots",
+      "No duplicate webhook replay sent during this audit"
+    ]
+  }
+}
