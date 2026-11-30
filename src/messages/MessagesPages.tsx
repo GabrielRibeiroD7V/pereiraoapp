@@ -16,6 +16,11 @@ function nameOf(item: Conversation) {
   return item.side === "account" ? item.peerName || "Conta PEREIRÃO" : item.side === "customer" ? item.businessName : item.customerName;
 }
 
+function mergeMessages(previous: ChatMessage[], next: ChatMessage[]) {
+  return [...new Map([...previous,...next].map(item=>[item.id,item])).values()]
+    .sort((a,b)=>a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id));
+}
+
 function Avatar({ item, target }: { item?: Conversation; target?: MessageTarget | null }) {
   const business = target?.kind === "business" || (!!item && item.side === "customer");
   const businessId = target?.id || item?.businessId || "";
@@ -85,6 +90,8 @@ function Conversation() {
   const resume = useReturnRevision();
   const [conversation, setConversation] = useState<Conversation | null>(null), [items, setItems] = useState<ChatMessage[]>([]), [older, setOlder] = useState(false), [loading, setLoading] = useState(true), [pending, setPending] = useState(false), [body, setBody] = useState(""), [error, setError] = useState("");
   const busy = useRef(false), request = useRef<{body:string;id:string}|null>(null), bottom = useRef<HTMLDivElement>(null), loadRevision = useRef(0);
+  // Only confirmed pages enter this cache; optimistic request IDs never survive reconciliation.
+  const history=useRef<{items:ChatMessage[];hasMore:boolean}>({items:[],hasMore:false}),paging=useRef(false);
   const load = useCallback(async () => {
     if (!repository) { setLoading(false); return; }
     const rev = ++loadRevision.current;
@@ -93,7 +100,14 @@ function Conversation() {
       if (rev !== loadRevision.current) return;
       const current = conversations.find(item => item.id === conversationId);
       if (!current) throw { code: "42501" };
-      setConversation(current); setItems(page.items); setOlder(page.hasMore); setError("");
+      const known=new Set(history.current.items.map(item=>item.id));
+      const connected=page.items.some(item=>known.has(item.id));
+      // A disjoint latest window may contain a gap after a long absence. Restart its cursor
+      // rather than stitch non-contiguous history and falsely mark it complete.
+      history.current=connected
+        ? {...history.current,items:mergeMessages(history.current.items,page.items)}
+        : {items:mergeMessages([],page.items),hasMore:page.hasMore};
+      setConversation(current); setItems(history.current.items); setOlder(history.current.hasMore); setError("");
       if (document.visibilityState !== 'hidden') {
         await repository.markRead?.(conversationId);
         if(rev === loadRevision.current)refresh();
@@ -106,13 +120,20 @@ function Conversation() {
     const timer = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 12000);
     return () => { loadRevision.current++; window.clearInterval(timer); };
   }, [load, session?.user.id, revision, resume]);
-  useEffect(() => { if (typeof bottom.current?.scrollIntoView === "function") bottom.current.scrollIntoView({ block: "end" }); }, [items.length]);
+  const lastMessageId=items.at(-1)?.id;
+  useEffect(() => { if (typeof bottom.current?.scrollIntoView === "function") bottom.current.scrollIntoView({ block: "end" }); }, [lastMessageId]);
   async function loadOlder() {
-    if (!repository || !items[0] || pending) return;
-    setPending(true);
-    try { const page = await repository.messages(conversationId, items[0].id); setItems(previous => [...page.items, ...previous]); setOlder(page.hasMore); }
+    const cursor=history.current.items[0]?.id;
+    if (!repository || !cursor || pending || paging.current) return;
+    paging.current=true;setPending(true);
+    try {
+      const page = await repository.messages(conversationId, cursor);
+      if(history.current.items[0]?.id!==cursor)return;
+      history.current={items:mergeMessages(history.current.items,page.items),hasMore:page.hasMore};
+      setItems(history.current.items);setOlder(page.hasMore);setError('');
+    }
     catch (cause) { setError(messageError(cause)); }
-    finally { setPending(false); }
+    finally { paging.current=false;setPending(false); }
   }
   async function submit(event: FormEvent) {
     event.preventDefault(); if (!repository || !body.trim() || busy.current) return;
