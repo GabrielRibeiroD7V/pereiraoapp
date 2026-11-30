@@ -19,13 +19,16 @@ async function setup(){
  const gateway:AuthGateway={getSession:async()=>({user:{id:'owner',email:null,displayName:'Conta'}}),subscribe:()=>()=>{},signIn:vi.fn(),signUp:vi.fn(),requestReset:vi.fn(),updatePassword:vi.fn(),signOut:vi.fn(),completeCallback:vi.fn()};
  const repo:MessageRepository={list:vi.fn(async()=>[{id,businessId:'business',businessName:'Empresa',businessSlug:'empresa',customerName:'Conta',side:'customer' as const,updatedAt:'2026-11-30T12:00:04Z',lastMessage:'Histórico 4'}]),messages:vi.fn(async()=>page([3,4],true)),open:vi.fn(),send:vi.fn()};
  render(<MemoryRouter initialEntries={[`/mensagens/${id}`]}><AuthProvider gateway={gateway}><MessagesProvider repository={repo}><Routes><Route element={<RequireAuth/>}><Route path="/mensagens/:conversationId" element={<ConversationPage/>}/></Route></Routes></MessagesProvider></AuthProvider></MemoryRouter>);
- await screen.findByText('Histórico 4');return{repo,poll};
+ await screen.findByText('Histórico 4');
+ // DOM publication can precede passive scroll effects on a busy runner.
+ await act(async()=>{});return{repo,poll};
 }
 it('keeps loaded history and the oldest cursor after refresh without jumping to the bottom on prepend',async()=>{
  const {repo,poll}=await setup();
  vi.mocked(Element.prototype.scrollIntoView).mockClear();
  vi.mocked(repo.messages).mockResolvedValueOnce(page([1,2]));
  fireEvent.click(screen.getByRole('button',{name:'Carregar mensagens anteriores'}));await screen.findByText('Histórico 1');
+ await act(async()=>{});
  expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
  fireEvent.change(screen.getByLabelText('Responder'),{target:{value:'Rascunho preservado'}});
  vi.mocked(repo.messages).mockResolvedValueOnce(page([3,4,5],true));await act(async()=>poll());await screen.findByText('Histórico 5');
