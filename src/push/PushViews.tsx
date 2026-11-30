@@ -1,4 +1,5 @@
-import {useState} from 'react';
+import {deviceTransaction} from './device';
+import {useEffect,useState} from 'react';
 import {Bell,X} from 'lucide-react';
 import {Link,useLocation} from 'react-router-dom';
 import {usePush} from './PushProvider';
@@ -13,7 +14,7 @@ export function PushInvitation(){
   const push=usePush(),{state:pwa}=usePwa(),{pathname}=useLocation(),opportunity=useInstallOpportunity(pathname);
   const [dismissed,setDismissed]=useState<string|null>(null);
   const installing=!pwa.installed&&(pwa.canInstall||pwa.ios||pwa.installing||pwa.installError);
-  if(!opportunity||!pwa.online||installing||dismissed===push.userId||postponed(push.userId)||['enabled','unsupported','install-required','loading'].includes(push.state))return null;
+  if(!opportunity||!pwa.online||installing||dismissed===push.userId||postponed(push.userId)||['enabled','unsupported','install-required','setup-required','loading'].includes(push.state))return null;
   return <section className="pwa-install push-invitation" aria-label="Ativar notificações do PEREIRÃO">
     <button type="button" className="pwa-install-close icon-button" aria-label="Adiar convite de notificações" disabled={push.pending} onClick={()=>{try{localStorage.setItem(`pereirao.push.dismissed.v1.${push.userId||'visitor'}`,String(Date.now()));}catch{}setDismissed(push.userId);}}><X size={17} aria-hidden="true"/></button>
     <Bell className="push-invitation__icon" size={28} aria-hidden="true"/>
@@ -23,6 +24,7 @@ export function PushInvitation(){
 export function PushControl({compact=false}:{compact?:boolean}){
   const push=usePush();
   if(push.state==='loading')return compact?null:<p role="status">Verificando notificações…</p>;
+  if(push.state==='setup-required')return compact?null:<><p>A ativação está temporariamente indisponível enquanto a atualização de segurança é concluída.</p><button type="button" className="text-link" onClick={push.refresh}>Verificar disponibilidade</button></>;
   if(push.state==='unsupported')return compact?null:<p>Este navegador não oferece notificações Push. Use um navegador compatível.</p>;
   if(push.state==='install-required')return compact?null:<><p>No iPhone ou iPad, abra o PEREIRÃO pelo ícone adicionado à Tela de Início para ativar as notificações.</p><InstallAppAccess/></>;
   if(!push.userId)return <Link className="button button--secondary" to={login}>Entrar para ativar notificações</Link>;
@@ -37,3 +39,15 @@ export function PushControl({compact=false}:{compact?:boolean}){
 }
 export function AccountSettingsPage(){return <><PageHeader title="Configurações"/><Link className="button button--secondary" to={settings}><Bell size={18} aria-hidden="true"/>Notificações</Link></>;}
 export function NotificationSettingsPage(){return <div className="notification-settings"><Link className="back-link" to="/conta/configuracoes">Voltar às configurações</Link><PageHeader title="Notificações"/><p>Gerencie as mensagens Push deste dispositivo. A permissão do navegador e a inscrição vinculada à sua conta precisam estar confirmadas.</p><PushControl/><p className="field-help">A tela bloqueada mostra um aviso de nova mensagem, sem o nome ou o texto privado. Abra o PEREIRÃO para ler a conversa. Alterar esta preferência não afeta seus outros dispositivos.</p></div>;}
+
+export function PushSafetyNotice(){
+ const [pending,setPending]=useState(false);
+ useEffect(()=>{
+  let live=true;
+  const refresh=()=>{if(typeof indexedDB!=='undefined')void deviceTransaction().then(state=>{if(live)setPending(state?.status==='blocked'&&!state.serverDetached&&state.reason!=='disabled');}).catch(()=>{});};
+  refresh();window.addEventListener('pereirao-push-safety',refresh);
+  const channel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('pereirao-push-safety'):null;if(channel)channel.onmessage=refresh;
+  return()=>{live=false;window.removeEventListener('pereirao-push-safety',refresh);channel?.close();};
+ },[]);
+ return pending?<p role="status" className="page-container">A desvinculação das notificações no servidor ainda não foi confirmada. Revise a permissão de notificações deste site e conecte-se novamente para concluir.</p>:null;
+}

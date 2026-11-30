@@ -37,3 +37,7 @@ create table storage.objects(id uuid primary key default gen_random_uuid(),bucke
 alter table storage.objects enable row level security;
 grant usage on schema storage to anon,authenticated;
 grant select,insert,update,delete on storage.objects to anon,authenticated;
+
+-- Fixture local de sessões para o vínculo Push; nunca provisionada no projeto remoto.
+create table auth.sessions(id uuid primary key,user_id uuid references auth.users(id),not_after timestamptz);
+create function auth.jwt() returns jsonb language sql stable as $$select jsonb_build_object('session_id',nullif(current_setting('request.jwt.claim.session_id',true),''));$$;

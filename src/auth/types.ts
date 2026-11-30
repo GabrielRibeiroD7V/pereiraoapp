@@ -1,4 +1,5 @@
 export interface AuthSession {
+  pushSessionId?: string;
   user: { id: string; email: string | null; displayName: string };
 }
 export interface PersonalProfile { displayName: string; avatarUrl: string | null }

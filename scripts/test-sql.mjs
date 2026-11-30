@@ -27,6 +27,7 @@ try {
   const args = ['-X', '-qAt', '-h', socket, '-p', '54329', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1'];
   run(executable('psql'), [...args, '-f', resolve('supabase/tests/bootstrap.sql')], true);
   for (const file of readdirSync('supabase/migrations').filter((file) => file.endsWith('.sql')).sort()) {
+    if (file.endsWith('_message_push_session_isolation.sql')) continue;
     if (file.endsWith('_message_push_confirmation.sql')) continue; // Depende da infraestrutura de notificações.
     if (file.endsWith('_business_working_hours.sql')) continue; // Depende dos helpers de publicação aberta, aplicados abaixo.
     if(file.endsWith('_business_team_location.sql'))continue;
@@ -108,6 +109,10 @@ try {
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/admin_oneoff_payer_recovery.sql')]);
   run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261130031355_message_push_confirmation.sql')],true);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/message_push_confirmation.sql')]);
+  run(executable('psql'), [...args,'-v','before=true','-f',resolve('supabase/tests/message_push_legacy.sql')]);
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261130034713_message_push_session_isolation.sql')],true);
+  run(executable('psql'), [...args,'-v','before=false','-f',resolve('supabase/tests/message_push_legacy.sql')]);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/message_push_session_isolation.sql')]);
   console.log('SQL e RLS: testes concluídos em PostgreSQL isolado; nenhum projeto remoto foi acessado.');
 } finally {
   if (started) run(executable('pg_ctl'), ['-D', join(root, 'data'), '-m', 'immediate', '-w', 'stop'], true);

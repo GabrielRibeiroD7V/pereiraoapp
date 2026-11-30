@@ -1,5 +1,7 @@
 # Ativação contextual de notificações Push
 
+**Atualização de segurança:** o estado atual da correção de logout está em [session-isolation.md](session-isolation.md). As evidências Chrome abaixo pertencem à referência `c986e13` e não homologam o protocolo novo. A migração original está aplicada e a Edge remota continua v40; a migração adicional ainda é proposta.
+
 Base main `78cda8dc39b940a22de2b55619a22377220c59a3` (#87, #111, #112). Branch `feat/contextual-push-activation`.
 
 ## Infraestrutura reutilizada e auditoria em leitura
@@ -74,7 +76,7 @@ Desativação real pelo botão: a tela voltou a “Ativar notificações” e a 
 
 Isso comprova o caminho autenticado real save/check/remove no backend e a persistência após recarregar e navegar. Não comprova entrega de notificação, reabertura após encerrar o navegador ou troca de conta. Nenhum JWT, endpoint ou chave de inscrição foi copiado para relatórios.
 
-Os testes de propriedade entre duas contas são automatizados em PostgreSQL descartável. A validação remota com duas sessões legítimas e o ciclo completo de troca de contas ainda precisam ser executados; não se substitui isso por SET ROLE ou JWT fictício remoto. A operação existente de logout não desvincula automaticamente uma inscrição antiga: a ativação explícita pode transferir o endpoint para a conta atual. Em dispositivo compartilhado, verificar logout/troca antes do merge; não declarar ausência de notificações da conta anterior sem essa comprovação. Este PR não adiciona uma promessa de desvinculação no logout.
+Os testes de propriedade entre duas contas são automatizados em PostgreSQL descartável. A validação remota com duas sessões legítimas e o ciclo completo de troca de contas ainda precisam ser executados; não se substitui isso por SET ROLE ou JWT fictício remoto. Na referência `c986e13`, o logout não desvinculava automaticamente uma inscrição antiga: a ativação explícita pode transferir o endpoint para a conta atual. Em dispositivo compartilhado, verificar logout/troca antes do merge; não declarar ausência de notificações da conta anterior sem essa comprovação. Este PR não adiciona uma promessa de desvinculação no logout.
 
 Roteiro físico, somente com duas contas legítimas consentidas e sem publicar conteúdo:
 

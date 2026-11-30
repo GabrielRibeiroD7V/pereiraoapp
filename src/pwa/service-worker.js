@@ -70,6 +70,7 @@ function publicClient(source) {
     || target.pathname.startsWith('/prestadores/') || target.pathname.startsWith('/trabalhos/'));
 }
 self.addEventListener('message', event => {
+  if(event.data?.type==='PEREIRAO_PUSH_PROTOCOL'&&event.ports?.[0])event.ports[0].postMessage({pushProtocol:self.navigator?.locks?.request&&typeof indexedDB!=='undefined'?2:0});
   if (event.data?.type === 'PEREIRAO_GET_VERSION' && event.ports?.[0]) {
     event.ports[0].postMessage({ version: VERSION });
   }
@@ -128,6 +129,19 @@ self.addEventListener('fetch', event => {
     })());
   }
 });
+// Shared with src/push/device.ts. Missing/corrupt storage fails closed, including closed-app Push.
+async function pushDevice(){
+ try{return await new Promise((resolve,reject)=>{
+  const open=indexedDB.open('pereirao-push-device-v1',1);
+  open.onupgradeneeded=()=>open.result.createObjectStore('device');
+  open.onerror=()=>reject(Error('Unavailable'));
+  open.onsuccess=()=>{const db=open.result,tx=db.transaction('device','readonly'),get=tx.objectStore('device').get('current');let state=null;get.onsuccess=()=>{state=get.result??null;};tx.oncomplete=()=>{db.close();resolve(state);};tx.onerror=()=>{db.close();reject(Error('Unavailable'));};};
+ });}catch{return null;}
+}
+async function authorizedPush(payload){
+ const state=await pushDevice();
+ return !!(state?.status==='active'&&typeof payload.bindingId==='string'&&payload.bindingId===state.bindingId&&payload.recipientId===state.userId);
+}
 const messagePath = value => typeof value === 'string' && /^\/mensagens\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value) ? value : '/mensagens';
 self.addEventListener('push', event => {
   let payload = {};
@@ -138,19 +152,27 @@ self.addEventListener('push', event => {
     icon: '/images/pwa/pereirao-v2-192.png',
     badge: '/images/pwa/pereirao-v2-192.png',
     tag: typeof payload.tag === 'string' ? payload.tag : 'pereirao-message',
-    data: { url: messagePath(payload.url) },
+    data: { url: messagePath(payload.url),recipientId:payload.recipientId,bindingId:payload.bindingId },
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil((async()=>{
+    // Same origin lock as logout: no in-flight display can race past logout cleanup.
+    if(!self.navigator?.locks?.request)return;
+    await self.navigator.locks.request('pereirao-push-device',async()=>{if(await authorizedPush(payload))await self.registration.showNotification(title,options);});
+  })());
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   const target = new URL(messagePath(event.notification.data?.url), self.location.origin).href;
   event.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const sameConversation = windows.find(client => client.url === target);
-    if (sameConversation) return sameConversation.focus(); // Preserve a reply in progress.
-    const existing = windows.find(publicClient);
-    if (existing) { await existing.navigate(target); return existing.focus(); }
-    return self.clients.openWindow(target);
+    if(!self.navigator?.locks?.request)return;
+    return self.navigator.locks.request('pereirao-push-device',async()=>{
+      if(!await authorizedPush(event.notification.data??{}))return;
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const sameConversation = windows.find(client => client.url === target);
+      if (sameConversation) return sameConversation.focus();
+      const existing = windows.find(publicClient);
+      if (existing) { await existing.navigate(target); return existing.focus(); }
+      return self.clients.openWindow(target);
+    });
   })());
 });

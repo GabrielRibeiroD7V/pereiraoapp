@@ -1,3 +1,4 @@
+import {reconcilePushIdentity} from './device';
 import {createContext,useCallback,useContext,useEffect,useRef,useState} from 'react';
 import type {ReactNode} from 'react';
 import {useAuth} from '../auth/AuthProvider';
@@ -7,10 +8,11 @@ import {useReturnRevision} from '../hooks/useReturnRevision';
 type State=PushState|'loading'|'error';
 const Context=createContext({state:'unsupported' as State,pending:false,userId:'',failedAction:null as 'enable'|'disable'|null,enable:async()=>{},disable:async()=>{},refresh:()=>{}});
 export function PushProvider({children}:{children:ReactNode}) {
-  const repository=useMessages(),{session}=useAuth(),userId=session?.user.id??'',owner=useRef(userId),version=useRef(0),lock=useRef(false);
+  const repository=useMessages(),{session,loading:authLoading}=useAuth(),userId=session?.user.id??'',owner=useRef(userId),version=useRef(0),lock=useRef(false);
   owner.current=userId;
   const [result,setResult]=useState<{owner:string;state:State;failedAction?:'enable'|'disable'}>({owner:userId,state:'loading'}),[pending,setPending]=useState(false);
   const resume=useReturnRevision();
+  useEffect(()=>{if(authLoading)return;void reconcilePushIdentity(userId,session?.pushSessionId??'').catch(()=>{});},[userId,session?.pushSessionId,authLoading]);
   const refresh=useCallback(()=>{
     const epoch=++version.current;
     if(!repository?.pushState){setResult({owner:userId,state:'unsupported'});return;}

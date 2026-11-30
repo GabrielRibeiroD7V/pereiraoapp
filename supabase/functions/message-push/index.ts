@@ -11,7 +11,7 @@ type PushRequest = {
   senderName: string;
   body: string;
 };
-type Subscription = { endpoint: string; p256dh: string; auth: string };
+type Subscription = { endpoint: string; p256dh: string; auth: string; bindingId?:string };
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -62,7 +62,6 @@ Deno.serve(async (request: Request) => {
     config.publicKey,
     config.privateKey,
   );
-  const notification = JSON.stringify(notificationPayload);
   let delivered = 0;
   await Promise.all(
     subscriptions.map(async (subscription) => {
@@ -72,7 +71,7 @@ Deno.serve(async (request: Request) => {
             endpoint: target.endpoint,
             keys: { p256dh: target.p256dh, auth: target.auth },
           },
-          notification,
+          JSON.stringify({...notificationPayload,recipientId:payload.recipientId,bindingId:target.bindingId??null}),
           { timeout: 10_000 },
         ));
         if (sent) delivered++;

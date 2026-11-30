@@ -1,3 +1,4 @@
+import {sessionIdentity} from '../push/device';
 import {createPushAccess} from '../push/repository';
 import { supabase } from "../lib/supabase";
 
@@ -45,7 +46,7 @@ export interface MessageEvent {
   body: string;
   createdAt: string;
 }
-export type PushState = "unsupported" | "available" | "denied" | "enabled" | "install-required";
+export type PushState = "unsupported" | "available" | "denied" | "enabled" | "install-required" | "setup-required";
 export interface MessageRepository {
   list(): Promise<Conversation[]>;
   messages(id: string, before?: string): Promise<MessagePage>;
@@ -158,7 +159,7 @@ export const messagesRepository: MessageRepository | null = client
         if (error) throw error;
         return data as MessageTarget | null;
       },
-      ...createPushAccess(rpc!),
+      ...createPushAccess(rpc!,async()=>sessionIdentity((await client.auth.getSession()).data.session?.access_token)),
     }
   : null;
 
