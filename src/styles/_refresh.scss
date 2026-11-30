@@ -12,22 +12,31 @@
     .brand { border-radius:.5rem; }
     .brand:focus-visible { outline-color:var(--color-accent); }
     // Mesmos pixels/contorno do arquivo oficial, tratados no SVG para fundo escuro.
-    .brand__inverse-image { display:block; width:calc(9.5rem * var(--lettering-scale,1)); height:auto; overflow:visible; }
+    .brand__inverse-image { display:block; width:calc(9.5rem * var(--lettering-scale,1)); height:auto; overflow:hidden; }
 
   }
-  .app-header--home { background:#061a3c; }
+  .home-masthead {
+    background:linear-gradient(150deg,#061a3c 0%,#123b67 100%);
+  }
+  .app-header--home {
+    background:transparent;
+    box-shadow:none;
+    &::before { content:none; }
+    .app-header__inner { transform:translateY(12px); }
+  }
   .page-container--home { max-width:none; padding:0 0 calc(var(--nav-height) + env(safe-area-inset-bottom,0px) + 1rem); }
   .home-page { max-width:none; margin:0; }
   .home-hero {
     position:relative; isolation:isolate; overflow:hidden;
-    background:linear-gradient(150deg,#061a3c 15%,#123b67 100%); color:#fff;
+    background:transparent; color:#fff;
     padding:.75rem 0 2.5rem;
     &::before { content:''; position:absolute; z-index:-1; pointer-events:none; width:24rem; height:11rem; right:-12rem; top:1rem; border-top:2px solid #00cfde9c; border-radius:50%; transform:rotate(-25deg); background:linear-gradient(180deg,#00cfde0c,transparent 32%); }
-    &::after { content:''; position:absolute; z-index:-1; pointer-events:none; inset:auto 0 0; height:4rem; background:linear-gradient(transparent,#f6f9fe); }
+    // O masthead termina em uma divisão limpa; não cria uma faixa clara sob a busca.
+    &::after { content:none; }
     &__inner { max-width:62rem; margin-inline:auto; padding-inline:max(1rem,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)); }
-    h1 { margin:0 0 1rem; max-width:38rem; font-size:clamp(1.625rem,7vw,2.125rem); line-height:1.12; letter-spacing:-.035em; font-weight:800; overflow-wrap:anywhere; }
+    h1 { margin:0 0 1rem; max-width:38rem; font-size:clamp(1.625rem,7vw,2.125rem); line-height:1.12; letter-spacing:-.035em; font-weight:800; overflow-wrap:anywhere; transform:translateY(16px); }
     h1 span { display:block; font-size:1.08em; color:var(--color-accent); font-style:italic; }
-    .search-field { background:linear-gradient(135deg,#fff,#f3f6fd); border:1px solid #fff; border-radius:1.125rem; padding:.3125rem; box-shadow:0 5px 16px #000e271a; }
+    .search-field { background:linear-gradient(135deg,#fff,#f3f6fd); border:1px solid #fff; border-radius:1.125rem; padding:.3125rem; box-shadow:0 5px 16px #000e271a; transform:translateY(20px); }
     .search-field:focus-within { outline:3px solid var(--color-primary); outline-offset:4px; }
     .search-field input { min-height:3rem; font-size:1rem; padding-inline:.375rem; }
     .search-field__leading { margin-left:.625rem; color:#4e6380; flex-shrink:0; }
@@ -65,7 +74,7 @@
   .home-content .category-grid--twelve .category-tile__visual {height:2.65rem;width:100%;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
   .home-content .category-grid--twelve .category-tile__visual img {display:block;width:auto;height:100%;max-width:100%;max-height:100%;min-width:0;min-height:0;object-fit:contain;}
   .home-content .category-grid--twelve .category-tile>span:last-child {overflow-wrap:anywhere;hyphens:auto;max-width:100%;}
-  @media(min-width:768px){.home-content .category-grid--twelve {max-width:42rem;gap:.65rem;}.home-content .category-grid--twelve .category-tile {font-size:.8125rem;min-height:5rem;}.home-content .category-grid--twelve .category-tile__visual {height:2.75rem;}}
+  @media(min-width:768px){.home-content .category-grid--twelve {grid-template-columns:repeat(6,minmax(0,1fr));gap:.65rem;}.home-content .category-grid--twelve .category-tile {font-size:.8125rem;min-height:5rem;}.home-content .category-grid--twelve .category-tile__visual {height:2.75rem;}}
   .home-content .category-tile:hover { border-color:#748caf; box-shadow:0 5px 12px #18365c16; }
   .home-content .content-state { position:relative; overflow:hidden; isolation:isolate; margin:0; padding:1rem; gap:.75rem; background:linear-gradient(145deg,#fff,#edf2fb); border:1px solid #d9e3f1; border-radius:1.25rem; box-shadow:0 6px 18px #18365c0a; }
   .home-content .content-state::after { content:''; position:absolute; z-index:-1; pointer-events:none; width:9rem; height:6rem; right:-5rem; bottom:-5rem; border-radius:50%; background:#d2e1f4; transform:rotate(-20deg); }

@@ -1,3 +1,5 @@
+import{HoursProvider}from'../hours/HoursProvider';
+import type{HoursRepository}from'../hours/model';
 import '../offers/offers.scss';
 import {OffersProvider} from '../offers/OffersProvider';
 import type {OffersRepository} from '../offers/model';
@@ -222,6 +224,7 @@ export function App({
   billingRepository,
   messageRepository,
   presentationRepository,
+  hoursRepository,
   offersRepository,
 }: {
   authGateway?: AuthGateway | null;
@@ -235,6 +238,7 @@ export function App({
   billingRepository?: SandboxBillingRepository | null;
   messageRepository?: MessageRepository | null;
   presentationRepository?: PresentationRepository | null;
+  hoursRepository?: HoursRepository | null;
   offersRepository?: OffersRepository;
 }) {
   return (
@@ -247,9 +251,9 @@ export function App({
                 <SubscriptionProvider repository={subscriptionRepository}>
                   <BillingProvider repository={billingRepository}>
                     <PresentationProvider value={presentationRepository}>
-                      <MessagesProvider repository={messageRepository}>
+                      <HoursProvider repository={hoursRepository}><MessagesProvider repository={messageRepository}>
                         <OffersProvider repository={offersRepository}><AppRoutes /></OffersProvider>
-                      </MessagesProvider>
+                      </MessagesProvider></HoursProvider>
                     </PresentationProvider>
                   </BillingProvider>
                 </SubscriptionProvider>
