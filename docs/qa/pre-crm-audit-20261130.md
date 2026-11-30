@@ -140,3 +140,7 @@ Mensagens podem abrir a conversa autorizada existente, mas CRM não deve concede
 - Preview com fixtures e testes locais antes de qualquer SQL remoto; revisão/autorização da migration necessária.
 
 A aplicação está preparada para iniciar essa próxima tarefa com esses critérios. Isso não autoriza criar o CRM, migrar dados comerciais ou cobrar usuários nesta auditoria.
+
+## Ajuste da verificação de scroll após integração
+
+O primeiro CI da main com a paginação (`450adf8`, execução 46458181105) expôs uma corrida no teste novo: o DOM inicial podia estar visível antes da conclusão do efeito passivo de scroll, e o teste limpava o contador cedo demais. A sincronização explícita com `act` antes de limpar o contador e após carregar anteriores mantém a asserção negativa integral, sem retries ou espera arbitrária. Não houve alteração funcional adicional. O resultado do CI da revisão final consta na entrega, separado desse registro histórico de falha.
