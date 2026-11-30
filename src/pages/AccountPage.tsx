@@ -32,6 +32,11 @@ function accountBusinessCache(repository: object | null) {
 }
 
 export function AccountPage() {
+  const {session}=useAuth();
+  return <Account key={session?.user.id ?? 'visitor'} />;
+}
+
+function Account() {
   const { session, gateway, loading, error: sessionError } = useAuth();
   const { profile, error: profileError } = usePersonalProfile();
   const professional = useProfessionalRepository();

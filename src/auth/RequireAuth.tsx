@@ -10,5 +10,6 @@ export function RequireAuth() {
   if (loading) return <p role="status">Verificando sua sessão…</p>;
   if (error) return <p role="alert">{error} Recarregue a página para tentar novamente.</p>;
   if (!session) return <Navigate to={`/entrar?${new URLSearchParams({ next: safeReturnPath(pathname) })}`} replace />;
-  return <Outlet />;
+  // Drop private component state on account changes; keep forms on same-user refresh.
+  return <Outlet key={session.user.id} />;
 }
