@@ -1,3 +1,4 @@
+import {CrmEntry} from '../crm/CrmEntry';
 import { PersonalPublishingEntry, PersonalPostsPage } from "../social/PersonalPages";
 import { profileBusinessSelections } from "../posts/postReturn";
 import { useEffect, useState } from "react";
@@ -172,6 +173,7 @@ function Account() {
               {error || sessionError}
             </p>
           )}
+          <CrmEntry businessId={selected?.id}/>
           {businessesLoading && <p role="status">Carregando seu perfil…</p>}
           {businessesError && (
             <p role="alert" className="form-error">

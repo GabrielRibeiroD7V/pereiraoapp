@@ -1,0 +1,657 @@
+{
+  "environment": "Local Chromium emulation, synthetic data only; no physical device, session or remote writes",
+  "widths": [
+    320,
+    360,
+    375,
+    393,
+    430,
+    768,
+    1024,
+    1440,
+    1920
+  ],
+  "results": [
+    {
+      "name": "entry",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "overview",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "clients",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "services",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "client-form",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": {
+        "left": 8,
+        "right": 312,
+        "width": 304
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "estimate-form",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": {
+        "left": 8,
+        "right": 312,
+        "width": 304
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "estimate",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "entry",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "overview",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "clients",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "services",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "client-form",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": {
+        "left": 8,
+        "right": 352,
+        "width": 344
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "estimate-form",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": {
+        "left": 8,
+        "right": 352,
+        "width": 344
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "estimate",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "entry",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "overview",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "clients",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "services",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "client-form",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": {
+        "left": 8,
+        "right": 367,
+        "width": 359
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "estimate-form",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": {
+        "left": 8,
+        "right": 367,
+        "width": 359
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "estimate",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "entry",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "overview",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "clients",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "services",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "client-form",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": {
+        "left": 8,
+        "right": 385,
+        "width": 377
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "estimate-form",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": {
+        "left": 8,
+        "right": 385,
+        "width": 377
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "estimate",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "entry",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "overview",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "clients",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "services",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "client-form",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": {
+        "left": 8,
+        "right": 422,
+        "width": 414
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "estimate-form",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": {
+        "left": 8,
+        "right": 422,
+        "width": 414
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "estimate",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "entry",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "overview",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "clients",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "services",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "client-form",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": {
+        "left": 96,
+        "right": 672,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "estimate-form",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": {
+        "left": 96,
+        "right": 672,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "estimate",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "entry",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "overview",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "clients",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "services",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "client-form",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": {
+        "left": 224,
+        "right": 800,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "estimate-form",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": {
+        "left": 224,
+        "right": 800,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "estimate",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "entry",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "overview",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "clients",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "services",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "client-form",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": {
+        "left": 432,
+        "right": 1008,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "estimate-form",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": {
+        "left": 432,
+        "right": 1008,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "estimate",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "entry",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "overview",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "clients",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "services",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "client-form",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": {
+        "left": 672,
+        "right": 1248,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "estimate-form",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": {
+        "left": 672,
+        "right": 1248,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "estimate",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    }
+  ],
+  "errors": [],
+  "blocked": []
+}
