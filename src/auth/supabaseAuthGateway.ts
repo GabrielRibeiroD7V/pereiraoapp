@@ -1,3 +1,5 @@
+import {detachPushOnLogout,pushTimeout} from '../push/logout';
+import {sessionIdentity} from '../push/device';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../lib/database.types';
 import type { AuthGateway, AuthSession } from './types';
@@ -6,7 +8,7 @@ import { rememberAuthReturn } from './flowState';
 function mapSession(session: Session | null): AuthSession | null {
   if (!session) return null;
   const name: unknown = session.user.user_metadata.display_name;
-  return { user: { id: session.user.id, email: session.user.email ?? null,
+  return { pushSessionId:sessionIdentity(session.access_token), user: { id: session.user.id, email: session.user.email ?? null,
     displayName: typeof name === 'string' ? name : '' } };
 }
 
@@ -19,6 +21,7 @@ export function callbackUrl(origin: string, recovery = false) {
 }
 
 export function createAuthGateway(client: SupabaseClient<Database>, origin: () => string): AuthGateway {
+  let sessionSnapshot:Session|null=null;
   let callback: { code: string; pending: Promise<void> } | null = null;
   return {
     async getProfile() {
@@ -39,10 +42,11 @@ export function createAuthGateway(client: SupabaseClient<Database>, origin: () =
     async getSession() {
       const { data, error } = await client.auth.getSession();
       if (error) throw error;
+      sessionSnapshot=data.session;
       return mapSession(data.session);
     },
     subscribe(listener) {
-      const { data } = client.auth.onAuthStateChange((_event, session) => listener(mapSession(session)));
+      const { data } = client.auth.onAuthStateChange((_event, session) => {sessionSnapshot=session;listener(mapSession(session));});
       // Callback síncrono: não executar chamadas Supabase dentro do lock de Auth.
       return () => data.subscription.unsubscribe();
     },
@@ -68,8 +72,12 @@ export function createAuthGateway(client: SupabaseClient<Database>, origin: () =
       if (error) throw error;
     },
     async signOut() {
-      const { error } = await client.auth.signOut();
-      if (error) throw error;
+      let current=sessionSnapshot;
+      try{const {data}=await pushTimeout(client.auth.getSession());current=data.session??current;}catch{}
+      await detachPushOnLogout(current?.user.id??'',current?.access_token,client.rpc.bind(client) as unknown as Parameters<typeof detachPushOnLogout>[2]).catch(()=>{});
+      // Local scope clears this browser even offline and preserves other devices.
+      const {error}=await client.auth.signOut({scope:'local'});
+      if(error && (await client.auth.getSession()).data.session)throw error;
     },
     completeCallback(code) {
       // Uma troca por código, inclusive com efeitos duplicados do StrictMode.

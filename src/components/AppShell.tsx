@@ -1,3 +1,4 @@
+import {PushInvitation,PushSafetyNotice} from '../push/PushViews';
 import {usePostScrollReturn} from '../posts/postReturn';
 import { Suspense, useEffect, useRef } from 'react';
 import { MapPin } from 'lucide-react';
@@ -47,9 +48,9 @@ export function AppShell() {
         </header>
         {home && <HomeHero />}
       </div>
-      <MainNavigation />
+      <MainNavigation /><PushSafetyNotice />
       <main id="main-content" className={`page-container${home ? ' page-container--home' : ''}`} tabIndex={-1}><RouteBoundary key={pathname}><Suspense fallback={<LoadingState>Carregando página…</LoadingState>}><Outlet /></Suspense></RouteBoundary></main>
-      <InstallInvitation />
+      <InstallInvitation /><PushInvitation />
       {new URLSearchParams(search).get('pwa-diagnostico') === '1' && <VersionDiagnostics />}
     </>
   );

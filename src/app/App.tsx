@@ -1,3 +1,5 @@
+import {PushProvider} from '../push/PushProvider';
+import {AccountSettingsPage,NotificationSettingsPage} from '../push/PushViews';
 import{HoursProvider}from'../hours/HoursProvider';
 import type{HoursRepository}from'../hours/model';
 import '../offers/offers.scss';
@@ -192,6 +194,8 @@ const titles: Record<string, string> = {
   "/auth/retorno": "Confirmar acesso",
   "/conta/dados": "Dados da conta",
   "/conta/seguranca": "Segurança e acesso",
+  "/conta/configuracoes": "Configurações",
+  "/conta/configuracoes/notificacoes": "Notificações",
   "/admin": "Administração",
   "/conta/assinaturas": "Assinaturas",
   "/mensagens": "Mensagens",
@@ -252,7 +256,7 @@ export function App({
                   <BillingProvider repository={billingRepository}>
                     <PresentationProvider value={presentationRepository}>
                       <HoursProvider repository={hoursRepository}><MessagesProvider repository={messageRepository}>
-                        <OffersProvider repository={offersRepository}><AppRoutes /></OffersProvider>
+                        <PushProvider><OffersProvider repository={offersRepository}><AppRoutes /></OffersProvider></PushProvider>
                       </MessagesProvider></HoursProvider>
                     </PresentationProvider>
                   </BillingProvider>
@@ -342,6 +346,8 @@ function AppRoutes() {
             element={<SandboxBillingPage key={pathname} />}
           />
           <Route path="/conta/dados" element={<PersonalDataPage />} />
+          <Route path="/conta/configuracoes" element={<AccountSettingsPage />} />
+          <Route path="/conta/configuracoes/notificacoes" element={<NotificationSettingsPage />} />
           <Route path="/conta/seguranca" element={<AccountSecurityPage />} />
           <Route
             path="/redefinir-senha"

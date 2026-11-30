@@ -1,6 +1,7 @@
+import {PushControl} from '../push/PushViews';
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowLeft, Bell, Send } from "lucide-react";
+import { ArrowLeft, Send } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ProfileAvatar } from "../components/ProfileAvatar";
 import { useAuth } from "../auth/AuthProvider";
@@ -8,7 +9,7 @@ import { useReturnRevision } from "../hooks/useReturnRevision";
 import { PublicImage } from "../marketplace/PublicImage";
 import { useMessages, useMessageStatus } from "./MessagesProvider";
 import { messageError } from "./repository";
-import type { ChatMessage, Conversation, MessageTarget, PushState } from "./repository";
+import type { ChatMessage, Conversation, MessageTarget } from "./repository";
 import "./messages.scss";
 
 function nameOf(item: Conversation) {
@@ -31,15 +32,6 @@ function Composer({ value, setValue, onSubmit, pending, disabled, first = false 
   </form>;
 }
 
-function PushControl() {
-  const repository = useMessages();
-  const [state, setState] = useState<PushState | "loading">("loading");
-  useEffect(() => { let live = true; void repository?.pushState?.().then(value => { if (live) setState(value); }).catch(() => { if (live) setState("unsupported"); }); return () => { live = false; }; }, [repository]);
-  if (!repository?.enablePush || state === "loading" || state === "unsupported") return null;
-  if (state === "enabled") return <p className="notification-state"><Bell size={17} aria-hidden="true" /> Notificações ativadas</p>;
-  return <div className="notification-control"><button type="button" onClick={() => { setState("loading"); void repository.enablePush!().then(setState).catch(() => setState("available")); }}><Bell size={18} aria-hidden="true" /> Ativar notificações</button>{state === "denied" && <small>Permita as notificações nos ajustes do aparelho.</small>}</div>;
-}
-
 export function MessagesInboxPage() {
   const { session } = useAuth();
   return <MessagesInbox key={session?.user.id ?? 'signed-out'} />;
@@ -53,7 +45,7 @@ function MessagesInbox() {
   const load = useCallback(async () => { if (!repository) { setLoading(false); return; } const request = ++loadRevision.current; try { const next = await repository.list(); if(request !== loadRevision.current)return; setItems(next); setError(""); } catch (cause) { if(request === loadRevision.current)setError(messageError(cause)); } finally { if(request === loadRevision.current)setLoading(false); } }, [repository]);
   useEffect(() => { void load(); const timer = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 30000); return () => { loadRevision.current++; window.clearInterval(timer); }; }, [load, session?.user.id, revision, resume]);
   return <div className="messages-page inbox-page">
-    <header className="inbox-header"><div><h1>Mensagens</h1><p>Conversas no PEREIRÃO</p></div><PushControl /></header>
+    <header className="inbox-header"><div><h1>Mensagens</h1><p>Conversas no PEREIRÃO</p></div><PushControl compact /></header>
     {!repository && <p role="status">Mensagens indisponíveis neste momento.</p>}
     {loading && <p role="status">Carregando conversas…</p>}
     {error && <div role="alert" className="form-error"><p>{error}</p><button type="button" className="text-link" onClick={() => void load()}>Tentar novamente</button></div>}

@@ -6,6 +6,7 @@ import {
   Ellipsis,
   LogOut,
   ShieldCheck,
+  Settings,
   UserRound,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
@@ -136,6 +137,7 @@ export function AccountPage() {
                     <ShieldCheck size={18} />
                     Segurança e acesso
                   </Link>
+                  <Link to="/conta/configuracoes"><Settings size={18} />Configurações</Link>
                   <AdminEntry />
                   <button
                     type="button"

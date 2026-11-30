@@ -1,3 +1,4 @@
+import {messagePushPayload} from './payload.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.87.1";
 import webpush from "npm:web-push@3.6.7";
@@ -10,7 +11,7 @@ type PushRequest = {
   senderName: string;
   body: string;
 };
-type Subscription = { endpoint: string; p256dh: string; auth: string };
+type Subscription = { endpoint: string; p256dh: string; auth: string; bindingId?:string };
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -45,7 +46,8 @@ Deno.serve(async (request: Request) => {
   } catch {
     return json(400, { error: "invalid_json" });
   }
-  if (!payload.recipientId || !payload.conversationId || !payload.senderName)
+  const notificationPayload=messagePushPayload(payload);
+  if (!notificationPayload)
     return json(400, { error: "invalid_payload" });
 
   const { data, error } = await admin.rpc("message_push_targets", {
@@ -60,12 +62,6 @@ Deno.serve(async (request: Request) => {
     config.publicKey,
     config.privateKey,
   );
-  const notification = JSON.stringify({
-    title: payload.senderName,
-    body: payload.body || "Nova mensagem no PEREIRÃO",
-    url: `/mensagens/${payload.conversationId}`,
-    tag: `conversation-${payload.conversationId}`,
-  });
   let delivered = 0;
   await Promise.all(
     subscriptions.map(async (subscription) => {
@@ -75,7 +71,7 @@ Deno.serve(async (request: Request) => {
             endpoint: target.endpoint,
             keys: { p256dh: target.p256dh, auth: target.auth },
           },
-          notification,
+          JSON.stringify({...notificationPayload,recipientId:payload.recipientId,bindingId:target.bindingId??null}),
           { timeout: 10_000 },
         ));
         if (sent) delivered++;

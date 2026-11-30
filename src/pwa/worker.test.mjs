@@ -1,3 +1,4 @@
+import {IDBFactory} from 'fake-indexeddb';
 // @vitest-environment node
 import { readFile, mkdtemp, mkdir, writeFile, cp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -24,7 +25,10 @@ function mime(path) {
         ? "image/png"
         : "text/javascript";
 }
-function worker() {
+function worker(initialDevice={status:'active',userId:'recipient',bindingId:'binding'}) {
+  const indexedDB=new IDBFactory();
+  async function setDevice(state){return new Promise((resolve,reject)=>{const open=indexedDB.open('pereirao-push-device-v1',1);open.onupgradeneeded=()=>open.result.createObjectStore('device');open.onerror=()=>reject(open.error);open.onsuccess=()=>{const db=open.result,tx=db.transaction('device','readwrite');if(state)tx.objectStore('device').put(state,'current');else tx.objectStore('device').delete('current');tx.oncomplete=()=>{db.close();resolve();};};});}
+  const seed=setDevice(initialDevice);
   const stores = new Map(),
     listeners = new Map();
   const caches = {
@@ -54,6 +58,7 @@ function worker() {
       ),
   );
   const self = {
+    navigator:{locks:{request:async(_name,action)=>action()}},
     location: { origin: "https://pereirao.example" },
     clients: { claim: vi.fn(async () => {}), matchAll: vi.fn(async () => [{id:"tab-a"},{id:"tab-b"}]) },
     skipWaiting: vi.fn(async () => {}),
@@ -63,9 +68,10 @@ function worker() {
     template
       .replace("__PWA_VERSION__", "aaaaaaaaaaaaaaaaaaaa")
       .replace("__STATIC_ASSETS__", JSON.stringify(paths)),
-    { self, caches, Request, Response, URL, Set, MessageChannel, setTimeout, clearTimeout, fetch: request },
+    { indexedDB, self, caches, Request, Response, URL, Set, MessageChannel, setTimeout, clearTimeout, fetch: request },
   );
   async function dispatch(name, event = {}) {
+    await seed;
     const jobs = [];
     let response;
     listeners.get(name)({
@@ -78,7 +84,7 @@ function worker() {
     await Promise.all(jobs);
     return response ? await response : undefined;
   }
-  return { stores, caches, self, request, dispatch };
+  return { stores, caches, self, request, dispatch, setDevice };
 }
 function request(path, options = {}, navigation = false) {
   const r = new Request(new URL(path, "https://pereirao.example"), options);
@@ -373,3 +379,21 @@ it('adia ativação também com rota privada legada em maiúsculas',async()=>{
  await f.dispatch('message',{data:{type:'PEREIRAO_ACTIVATE_UPDATE',protocol:1},source});
  expect(f.self.skipWaiting).not.toHaveBeenCalled();expect(source.postMessage).toHaveBeenCalledWith({type:'PEREIRAO_UPDATE_DEFERRED'});
 });
+
+describe('Push privacy and safe conversation navigation',()=>{
+ const id='00000000-0000-4000-8000-000000000123',path='/mensagens/'+id;
+ it('shows a generic notification exactly once, hiding legacy private payloads',async()=>{const f=worker();f.self.registration={showNotification:vi.fn(async()=>{})};await f.dispatch('push',{data:{json:()=>({recipientId:'recipient',bindingId:'binding',title:'Nome privado',body:'Texto privado',url:path})}});expect(f.self.registration.showNotification).toHaveBeenCalledOnce();const [title,options]=f.self.registration.showNotification.mock.calls[0];expect(title).toBe('PEREIRÃO');expect(options.body).not.toContain('Texto privado');expect(options.data.url).toBe(path);});
+ it('opens a new window without replacing a private form',async()=>{const f=worker(),tab={url:'https://pereirao.example/conta/profissional/editar',navigate:vi.fn(),focus:vi.fn()};f.self.clients.matchAll.mockResolvedValue([tab]);f.self.clients.openWindow=vi.fn(async()=>{});await f.dispatch('notificationclick',{notification:{close:vi.fn(),data:{url:path,recipientId:'recipient',bindingId:'binding'}}});expect(tab.navigate).not.toHaveBeenCalled();expect(f.self.clients.openWindow).toHaveBeenCalledWith('https://pereirao.example'+path);});
+ it('focuses the same conversation without discarding a reply',async()=>{const f=worker(),tab={url:'https://pereirao.example'+path,navigate:vi.fn(),focus:vi.fn(async()=>{})};f.self.clients.matchAll.mockResolvedValue([tab]);await f.dispatch('notificationclick',{notification:{close:vi.fn(),data:{url:path,recipientId:'recipient',bindingId:'binding'}}});expect(tab.focus).toHaveBeenCalledOnce();expect(tab.navigate).not.toHaveBeenCalled();});
+ it('rejects off-origin paths even when provided directly to notificationclick',async()=>{const f=worker();f.self.clients.matchAll.mockResolvedValue([]);f.self.clients.openWindow=vi.fn(async()=>{});await f.dispatch('notificationclick',{notification:{close:vi.fn(),data:{url:'https://evil.invalid',recipientId:'recipient',bindingId:'binding'}}});expect(f.self.clients.openWindow).toHaveBeenCalledWith('https://pereirao.example/mensagens');});
+});
+
+describe('persistent Push logout containment',()=>{
+ const payload={recipientId:'recipient',bindingId:'binding',url:'/mensagens/00000000-0000-4000-8000-000000000123'};
+ it.each([null,{status:'blocked',userId:'recipient',bindingId:'binding'},{status:'active',userId:'other',bindingId:'other-binding'}])('never shows stale Push after logout/account change: %j',async state=>{const f=worker(state);f.self.registration={showNotification:vi.fn()};await f.dispatch('push',{data:{json:()=>payload}});expect(f.self.registration.showNotification).not.toHaveBeenCalled();});
+ it('blocks legacy payload without a binding, even with active identity',async()=>{const f=worker();f.self.registration={showNotification:vi.fn()};await f.dispatch('push',{data:{json:()=>({url:payload.url})}});expect(f.self.registration.showNotification).not.toHaveBeenCalled();});
+ it('rechecks binding on click after logout, without opening the old conversation',async()=>{const f=worker();f.self.clients.openWindow=vi.fn();await f.setDevice({status:'blocked',userId:'recipient',bindingId:'binding'});await f.dispatch('notificationclick',{notification:{close:vi.fn(),data:payload}});expect(f.self.clients.openWindow).not.toHaveBeenCalled();});
+ it('rejects an old in-flight binding after reactivation of the same account',async()=>{const f=worker({status:'active',userId:'recipient',bindingId:'new-binding'});f.self.registration={showNotification:vi.fn()};await f.dispatch('push',{data:{json:()=>payload}});expect(f.self.registration.showNotification).not.toHaveBeenCalled();});
+});
+it('advertises Push isolation protocol without exposing identity or activating a waiting worker',async()=>{const f=worker(),port={postMessage:vi.fn()};await f.dispatch('message',{data:{type:'PEREIRAO_PUSH_PROTOCOL'},ports:[port]});expect(port.postMessage).toHaveBeenCalledWith({pushProtocol:2});expect(f.self.skipWaiting).not.toHaveBeenCalled();});
+it('does not advertise safe Push when worker Web Locks are unavailable',async()=>{const f=worker(),port={postMessage:vi.fn()};f.self.navigator={};await f.dispatch('message',{data:{type:'PEREIRAO_PUSH_PROTOCOL'},ports:[port]});expect(port.postMessage).toHaveBeenCalledWith({pushProtocol:0});});
