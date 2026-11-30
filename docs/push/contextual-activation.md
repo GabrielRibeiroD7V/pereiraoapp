@@ -27,7 +27,7 @@ A permissão nativa é solicitada no início do clique, antes dos awaits de rede
 
 Rotas: Conta → Opções da conta → Configurações (`/conta/configuracoes`) → Notificações (`/conta/configuracoes/notificacoes`). Conversas reutiliza o mesmo controle.
 
-## Migração proposta — NÃO aplicada
+## Migração aplicada e conferida
 
 `supabase/migrations/20261130031355_message_push_confirmation.sql`
 
@@ -39,13 +39,22 @@ Uma única RPC `message_push_subscription_control`: valida auth.uid, expected_us
 
 SECURITY DEFINER com search_path vazio, EXECUTE somente authenticated, sem novos grants na tabela, backfill, alteração de negócios, mensagens, contratos ou assinaturas. Clientes antigos continuam usando as RPCs existentes. Migração atômica com lock_timeout de cinco segundos.
 
-Preflight remoto somente em leitura: 36 migrações existentes reconhecidas, RPC nova ausente, nenhuma colisão. Dry-run com projeto explícito e skip-vault listou exclusivamente este arquivo. SQL/RLS local passou. A aplicação remota depende de revisão/autorização controlada; não foi executada. Não integrar frontend antes de validar a RPC remotamente.
+Preflight remoto: 36 migrações anteriores reconhecidas, dependências conferidas e RPC nova ausente, sem colisão. Hash integral confirmado. Dry-run com projeto explícito e skip-vault listou exclusivamente este arquivo:
+
+```text
+Would push these migrations:
+ • 20261130031355_message_push_confirmation.sql
+```
+
+Aplicação autorizada executada exclusivamente pela CLI versionada no projeto `yazdjiwaksamizrbqewq`. Histórico registra `20261130031355 / message_push_confirmation`. Read-back confirmou conteúdo, SECURITY DEFINER, search_path vazio, anon sem EXECUTE e authenticated com EXECUTE. Três inscrições preservadas após o SQL. Novo dry-run: `upToDate: true`, `migrations: []`. Sem reparo de histórico, backfill ou reaplicação de migrations antigas. Testes SQL/RLS isolados novamente aprovados; não foram usadas sessões inventadas no banco remoto.
 
 ## Privacidade e clique
 
 Edge e SW propostos mostram “PEREIRÃO” e aviso genérico de nova mensagem, sem nome/texto privado na tela bloqueada. Edge não transmite esses campos ao serviço Push. Helper rejeita destino inválido e envio ao próprio remetente; filtro egress anterior preservado. Worker também oculta conteúdo de payloads legados e só abre caminhos de conversa UUID da própria origem. Clique foca conversa já aberta sem apagar resposta em edição; se houver formulário privado, abre outra janela. Nada muda na persistência/envio das mensagens ou na contagem real de não lidas.
 
-A Edge modificada NÃO foi implantada nesta rodada. Assim, a proteção adicional de privacidade proposta ainda não é uma alegação sobre a versão pública atual. Não são alterados VAPID, Secrets ou webhook financeiro.
+Comparação com a versão implantada v39: autenticação própria pelo header interno, VAPID, RPCs service_role, filtro de destinos e limpeza 404/410 preservados. Implantada exclusivamente `message-push`, ACTIVE **v40**, com `verify_jwt=false` preservado (a função autentica pelo segredo interno existente). Read-back dos três arquivos coincide integralmente com o repositório. Não foram alterados Secrets, VAPID ou outras funções.
+
+HTTP real, sem envio de mensagem: GET → **405 method_not_allowed**; POST sem segredo → **401 unauthorized**; POST com segredo deliberadamente inválido → **401 unauthorized**. Logs internos confirmaram uma chamada GET/405 e duas POST/401 na v40. Não foi usada autenticação interna legítima para enviar um payload de mensagem, nem foi enviada notificação de teste. Payload genérico compatível com workers anteriores; nenhum conteúdo privado é transmitido ao provedor Push por esta versão.
 
 ## Verificações executadas
 
@@ -55,17 +64,26 @@ A Edge modificada NÃO foi implantada nesta rodada. Assim, a proteção adiciona
 - Layout real renderizado com dados e permissões simulados em 320/360/393/430/768/1024/1440 px: scrollWidth igual à largura, banner inteiramente dentro da tela e 14 px acima da navegação. Capturas/medidas: `docs/screenshots/push-activation/`.
 - Fixture local identificada (`node scripts/push-preview.mjs`) não solicita autorização nativa, registra endpoint ou envia Push. Ativar/reabrir/configurações e prioridade iPhone foram conferidos nela. Não equivalem a iPhone/Android físicos.
 
-## Pendências e sequência segura
+## Homologação real e pendências antes do merge
 
-1. Revisar o SQL/hash e repetir o dry-run exclusivo. Aplicar somente a migração após aprovação; conferir RPC/grants, sem inventar inscrições ou publicar conteúdo.
-2. Validar a RPC por sessão legítima num fluxo consentido; confirmar que inscrição só é salva para a conta atual e que enabled depende do read-back. Não expor endpoint/chaves nas evidências.
-3. Após revisão dos testes, implantar exclusivamente message-push com o helper payload e destination existentes; não alterar VAPID/segredos ou outras funções. O payload genérico é compatível com workers antigos. Não criar outro projeto/ambiente financeiro.
-4. Usar o Preview protegido, sem retirar a proteção. No iPhone real, abrir pelo ícone PWA (iOS 16.4+); comprovar convite, prompt por toque, inscrição confirmada e ocultação após recarga. Android/desktop: testar recursos realmente disponíveis, não só user-agent emulado. Usar duas contas legítimas e consentidas para mensagens.
-5. Registrar separadamente: app aberto, segundo plano/fechado, banner do sistema, destinatário, clique/conversa, ausência de duplicação, unread real, opt-out, permissão negada e revogação. Nenhum recebimento em segundo plano foi testado ou declarado nesta rodada.
-6. Só integrar após as verificações e a homologação física necessárias; manter PR aberto enquanto pendentes. Depois confirmar Production READY e versão HTML/SW, preservando formulários/cache/sessões.
+Preview protegido de referência: `https://pereirao-h6dfij23s-77badblock-5101s-projects.vercel.app`, READY no commit `3d09e60c68648d6a696268c819d60856647eded9`. CI verify/sql-rls e Vercel aprovados. O acesso Vercel não foi tornado público. A infraestrutura SQL/Edge é compartilhada com o aplicativo oficial; apenas o frontend continua no Preview.
+
+No Chrome real, o acesso protegido às configurações redirecionou para `/entrar?next=%2Fconta%2Fconfiguracoes%2Fnotificacoes`. O titular entrou pessoalmente e retornou à rota correta. A tela mostrou “Ativar notificações”; nenhum prompt automático ocorreu ao entrar. O clique explícito abriu o prompt nativo “Mostrar notificações”. Confirmação e persistência serão registradas abaixo conforme o resultado observado, sem copiar JWT, endpoint ou chaves de assinatura.
+
+Os testes de propriedade entre duas contas são automatizados em PostgreSQL descartável. A validação remota com duas sessões legítimas e o ciclo completo de troca de contas ainda precisam ser executados; não se substitui isso por SET ROLE ou JWT fictício remoto. A operação existente de logout não desvincula automaticamente uma inscrição antiga: a ativação explícita pode transferir o endpoint para a conta atual. Em dispositivo compartilhado, verificar logout/troca antes do merge; não declarar ausência de notificações da conta anterior sem essa comprovação. Este PR não adiciona uma promessa de desvinculação no logout.
+
+Roteiro físico, somente com duas contas legítimas consentidas e sem publicar conteúdo:
+
+1. No iPhone real, abrir o Preview autorizado e instalar pelo Safari; abrir pelo ícone. Confirmar prioridade da instalação e ativação apenas por toque. No Android e desktop, usar navegador com Push disponível; não confundir user-agent emulado com aparelho real.
+2. Em Conta → Configurações → Notificações, ativar, confirmar “Notificações ativadas”, reabrir/recarregar e verificar persistência e ausência do convite. Conferir que a inscrição só confirma a conta atual, sem expor endpoint/chaves.
+3. A conta A envia para B mensagens consentidas, uma por cenário: aplicativo aberto, segundo plano e fechado. Registrar horário, estado do app, aviso do sistema genérico, destinatário correto, contagem de não lidas e uma única entrega por mensagem/dispositivo. Não iniciar esses envios nesta etapa técnica.
+4. Tocar no Push e confirmar a conversa correta, sem apagar formulário ou resposta em edição. Desativar só este dispositivo, verificar ausência de entrega, reativar explicitamente e confirmar persistência.
+5. Testar logout/login, conta diferente no mesmo dispositivo e retorno à anterior. Confirmar que não há entrega indevida; documentar eventual necessidade de desvinculação no logout antes de liberar merge. Permissão negada/revogada deve mostrar orientação e permitir nova consulta, sem prompt automático.
+
+**Pendente:** iPhone, Android, entrega desktop, estados aberto/segundo plano/fechado, clique real, desativação/reativação, destinatário e duplicação. O recebimento antigo de Push no iPhone em outra rodada não homologa este fluxo novo. Manter #120 em rascunho e sem merge até comprovar os cenários necessários.
 
 Compatibilidade/documentação: [WebKit — Web Push em apps de Tela de Início](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/), [Apple](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers), [MDN — PushManager.subscribe](https://developer.mozilla.org/en-US/docs/Web/API/PushManager/subscribe).
 
 ## Produção preservada
 
-Produção continua no merge #111 `78cda8d`. Sem merge/deploy Production deste recurso; sem aplicação de SQL ou deploy Edge. Permanecem três inscrições existentes, initial_free, zero assinaturas/pagamentos Production e janelas financeiras fechadas. Nenhum dado financeiro, Secret ou HMAC foi alterado. Nenhuma mensagem fictícia ou teste físico inventado.
+Frontend Production confirmado READY no merge #111 `78cda8dc39b940a22de2b55619a22377220c59a3`; sem merge do #120 ou redeploy Production. O banco e a Edge compartilhados receberam somente as alterações Push acima autorizadas. Read-back financeiro: `initial_free`, zero vínculos/assinaturas Production, zero pagamentos Production, zero solicitações avulsas Production, oito eventos financeiros anteriores, duas solicitações Sandbox anteriores e zero janelas abertas. Nenhum dado financeiro, Secret ou HMAC alterado. Nenhuma mensagem enviada nem teste físico inventado.
