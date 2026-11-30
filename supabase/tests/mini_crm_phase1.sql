@@ -40,6 +40,21 @@ reset role;
 select test.assert_true((select count(*)=1 from private.crm_orders where business_id=:'a'),'crm: no duplicate order persisted');
 select test.assert_true((select count(*)=1 from private.crm_audit where business_id=:'a' and action='client_save'),'crm: retry did not duplicate audit');
 select test.assert_true((select bool_and(relrowsecurity) from pg_class where oid in('private.crm_clients'::regclass,'private.crm_estimates'::regclass,'private.crm_estimate_items'::regclass,'private.crm_orders'::regclass)),'crm: RLS on every commercial table');
+-- Platform administration and public-team records are not CRM membership.
+insert into private.platform_admins(user_id) values('00000000-0000-4000-8000-00000000ca03');
+insert into public.business_team_members(id,business_id,name,consent_version,consent_by,consent_at) values('00000000-0000-4000-8000-00000000ca04',:'b','Integrante sem acesso','team-public-v1','00000000-0000-4000-8000-00000000ca03',now());
+set local role authenticated;
+set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000ca03';set local request.jwt.claim.session_id='00000000-0000-4000-8000-00000000cb03';
+select test.assert_true(public.crm_businesses()='[]'::jsonb,'crm: platform admin and team consent actor gain no CRM tenants');
+select test.expect_error(format('select public.crm_query(%L)',:'a'),'42501','crm: platform admin cannot bypass viewer membership');
+select test.expect_error(format('select public.crm_query(%L)',:'b'),'42501','crm: team consent actor cannot read another business CRM');
+select test.expect_error(format('select public.crm_command(%L,''client_save'',gen_random_uuid(),0,gen_random_uuid(),''{"name":"Denied platform access"}'')',:'b'),'42501','crm: platform admin cannot write without membership');
+reset role;
+select test.assert_true((select count(*)=6 and bool_and(relrowsecurity) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='private' and c.relkind='r' and c.relname in('crm_clients','crm_estimates','crm_estimate_items','crm_orders','crm_operations','crm_audit')),'crm: six private tables retain RLS');
+select test.assert_true((select count(*)=3 and bool_and(not prosecdef and not has_function_privilege('anon',p.oid,'EXECUTE') and has_function_privilege('authenticated',p.oid,'EXECUTE')) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and proname in('crm_businesses','crm_query','crm_command')),'crm: exposed wrappers invoker authenticated only');
+select test.assert_true(not has_function_privilege('authenticated','private.crm_result(uuid,text,uuid)','EXECUTE') and not has_function_privilege('anon','private.crm_result(uuid,text,uuid)','EXECUTE'),'crm: result helper never grants unscoped reads');
+select test.assert_true((select bool_and(proconfig @> array['search_path=""']) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and proname like 'crm_%' and prosecdef),'crm: definer helpers use empty search path');
+select test.assert_true(not has_table_privilege('authenticated','private.crm_operations','SELECT,INSERT,UPDATE,DELETE') and not has_table_privilege('authenticated','private.crm_audit','SELECT,INSERT,UPDATE,DELETE'),'crm: operation receipts and audits inaccessible directly');
 -- All following fixtures exist only inside this isolated transaction.
 set local role authenticated;
 set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000ca02';set local request.jwt.claim.session_id='00000000-0000-4000-8000-00000000cb02';
