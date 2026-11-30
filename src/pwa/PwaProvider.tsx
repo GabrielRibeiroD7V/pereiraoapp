@@ -53,7 +53,7 @@ export function PwaProvider({
 }) {
   return <Context.Provider value={controller}>{children}</Context.Provider>;
 }
-function usePwa() {
+export function usePwa() {
   const controller = useContext(Context),
     state = useSyncExternalStore(
       controller?.subscribe ?? noop,

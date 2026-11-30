@@ -1,3 +1,4 @@
+import {createPushAccess} from '../push/repository';
 import { supabase } from "../lib/supabase";
 
 export interface Conversation {
@@ -44,7 +45,7 @@ export interface MessageEvent {
   body: string;
   createdAt: string;
 }
-export type PushState = "unsupported" | "available" | "denied" | "enabled";
+export type PushState = "unsupported" | "available" | "denied" | "enabled" | "install-required";
 export interface MessageRepository {
   list(): Promise<Conversation[]>;
   messages(id: string, before?: string): Promise<MessagePage>;
@@ -60,19 +61,14 @@ export interface MessageRepository {
   subscribe?(userId: string, listener: (event: MessageEvent) => void): () => void;
   businessTarget?(businessId: string): Promise<MessageTarget | null>;
   accountTarget?(target: { author?: string; work?: string }): Promise<MessageTarget | null>;
-  pushState?(): Promise<PushState>;
-  enablePush?(): Promise<PushState>;
+  pushState?(userId?: string): Promise<PushState>;
+  enablePush?(userId?: string, stillCurrent?: () => boolean): Promise<PushState>;
+  disablePush?(userId?: string, stillCurrent?: () => boolean): Promise<PushState>;
 }
 const client = supabase;
 const rpc = client?.rpc.bind(client) as unknown as
   | ((name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { code?: string; message?: string } | null }>)
   | undefined;
-
-function applicationServerKey(value: string) {
-  const padding = "=".repeat((4 - (value.length % 4)) % 4);
-  const decoded = atob((value + padding).replace(/-/g, "+").replace(/_/g, "/"));
-  return Uint8Array.from(decoded, (character) => character.charCodeAt(0));
-}
 
 export const messagesRepository: MessageRepository | null = client
   ? {
@@ -162,51 +158,7 @@ export const messagesRepository: MessageRepository | null = client
         if (error) throw error;
         return data as MessageTarget | null;
       },
-      async pushState() {
-        if (
-          typeof Notification === "undefined" ||
-          !("serviceWorker" in navigator) ||
-          !("PushManager" in window)
-        )
-          return "unsupported";
-        if (Notification.permission === "denied") return "denied";
-        const registration = await navigator.serviceWorker.ready;
-        return (await registration.pushManager.getSubscription())
-          ? "enabled"
-          : "available";
-      },
-      async enablePush() {
-        if (
-          typeof Notification === "undefined" ||
-          !("serviceWorker" in navigator) ||
-          !("PushManager" in window)
-        )
-          return "unsupported";
-        const permission = await Notification.requestPermission();
-        if (permission !== "granted") return "denied";
-        const { data: key, error: keyError } = await rpc!(
-          "message_push_public_key",
-        );
-        if (keyError || typeof key !== "string" || !key) throw keyError ?? new Error("Push unavailable");
-        const registration = await navigator.serviceWorker.ready;
-        const existing = await registration.pushManager.getSubscription();
-        const subscription =
-          existing ??
-          (await registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: applicationServerKey(key),
-          }));
-        const serialized = subscription.toJSON();
-        if (!serialized.endpoint || !serialized.keys?.p256dh || !serialized.keys?.auth)
-          throw new Error("Invalid push subscription");
-        const { error } = await rpc!("save_message_push_subscription", {
-          push_endpoint: serialized.endpoint,
-          push_p256dh: serialized.keys.p256dh,
-          push_auth: serialized.keys.auth,
-        });
-        if (error) throw error;
-        return "enabled";
-      },
+      ...createPushAccess(rpc!),
     }
   : null;
 

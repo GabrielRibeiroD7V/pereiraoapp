@@ -13,6 +13,8 @@ export function safeReturnPath(value: string | null) {
       "/conta/assinaturas",
       "/conta/dados",
       "/conta/seguranca",
+      "/conta/configuracoes",
+      "/conta/configuracoes/notificacoes",
       "/conta/profissional",
       "/conta/profissional/cadastro",
       "/mensagens",

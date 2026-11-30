@@ -128,25 +128,28 @@ self.addEventListener('fetch', event => {
     })());
   }
 });
+const messagePath = value => typeof value === 'string' && /^\/mensagens\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value) ? value : '/mensagens';
 self.addEventListener('push', event => {
   let payload = {};
   try { payload = event.data?.json?.() || {}; } catch { payload = { body: event.data?.text?.() || '' }; }
-  const title = typeof payload.title === 'string' ? payload.title : 'Nova mensagem no PEREIRÃO';
+  const title = 'PEREIRÃO';
   const options = {
-    body: typeof payload.body === 'string' ? payload.body : 'Você recebeu uma nova mensagem.',
+    body: 'Você recebeu uma nova mensagem. Abra o PEREIRÃO para ler.',
     icon: '/images/pwa/pereirao-v2-192.png',
     badge: '/images/pwa/pereirao-v2-192.png',
     tag: typeof payload.tag === 'string' ? payload.tag : 'pereirao-message',
-    data: { url: typeof payload.url === 'string' && payload.url.startsWith('/mensagens/') ? payload.url : '/mensagens' },
+    data: { url: messagePath(payload.url) },
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || '/mensagens', self.location.origin).href;
+  const target = new URL(messagePath(event.notification.data?.url), self.location.origin).href;
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const existing = windows.find(client => new URL(client.url).origin === self.location.origin);
+    const sameConversation = windows.find(client => client.url === target);
+    if (sameConversation) return sameConversation.focus(); // Preserve a reply in progress.
+    const existing = windows.find(publicClient);
     if (existing) { await existing.navigate(target); return existing.focus(); }
     return self.clients.openWindow(target);
   })());

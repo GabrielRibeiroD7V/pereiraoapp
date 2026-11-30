@@ -1,0 +1,37 @@
+import {createContext,useCallback,useContext,useEffect,useRef,useState} from 'react';
+import type {ReactNode} from 'react';
+import {useAuth} from '../auth/AuthProvider';
+import {useMessages} from '../messages/MessagesProvider';
+import type {PushState} from '../messages/repository';
+import {useReturnRevision} from '../hooks/useReturnRevision';
+type State=PushState|'loading'|'error';
+const Context=createContext({state:'unsupported' as State,pending:false,userId:'',failedAction:null as 'enable'|'disable'|null,enable:async()=>{},disable:async()=>{},refresh:()=>{}});
+export function PushProvider({children}:{children:ReactNode}) {
+  const repository=useMessages(),{session}=useAuth(),userId=session?.user.id??'',owner=useRef(userId),version=useRef(0),lock=useRef(false);
+  owner.current=userId;
+  const [result,setResult]=useState<{owner:string;state:State;failedAction?:'enable'|'disable'}>({owner:userId,state:'loading'}),[pending,setPending]=useState(false);
+  const resume=useReturnRevision();
+  const refresh=useCallback(()=>{
+    const epoch=++version.current;
+    if(!repository?.pushState){setResult({owner:userId,state:'unsupported'});return;}
+    void repository.pushState(userId||undefined).then(state=>{if(version.current===epoch&&owner.current===userId)setResult({owner:userId,state});}).catch(()=>{if(version.current===epoch&&owner.current===userId)setResult({owner:userId,state:'error'});});
+  },[repository,userId]);
+  useEffect(()=>{lock.current=false;setPending(false);refresh();return()=>{version.current++;};},[refresh]);
+  useEffect(()=>{if(resume&&!lock.current)refresh();},[resume,refresh]);
+  async function change(enabled:boolean) {
+    if(!userId||lock.current||!repository)return;
+    const action=enabled?repository.enablePush:repository.disablePush;if(!action)return;
+    const epoch=++version.current;lock.current=true;setPending(true);
+    if(!enabled)try{localStorage.setItem(`pereirao.push.optout.v1.${userId}`,'true');}catch{}
+    try {
+      const state=await action(userId,()=>owner.current===userId&&version.current===epoch);
+      if(owner.current!==userId||version.current!==epoch)return;
+      setResult({owner:userId,state});
+      if(enabled&&state==='enabled')try{localStorage.removeItem(`pereirao.push.optout.v1.${userId}`);}catch{}
+      if(!enabled&&state!=='enabled')try{localStorage.setItem(`pereirao.push.optout.v1.${userId}`,'true');}catch{}
+    }catch{if(owner.current===userId&&version.current===epoch)setResult({owner:userId,state:'error',failedAction:enabled?'enable':'disable'});}
+    finally{if(owner.current===userId&&version.current===epoch){lock.current=false;setPending(false);}}
+  }
+  return <Context.Provider value={{state:result.owner===userId?result.state:'loading',pending,userId,failedAction:result.owner===userId?result.failedAction??null:null,enable:()=>change(true),disable:()=>change(false),refresh}}>{children}</Context.Provider>;
+}
+export const usePush=()=>useContext(Context);

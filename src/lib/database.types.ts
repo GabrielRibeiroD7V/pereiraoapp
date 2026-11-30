@@ -194,6 +194,7 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      message_push_subscription_control: {Args:{expected_user:string;push_endpoint:string;operation:string;push_p256dh?:string;push_auth?:string};Returns:boolean};
       save_business_working_hours:{Args:{target_business:string;p_enabled:boolean;p_timezone:string;p_schedule:Json;p_accepts_outside_hours:boolean;p_expected_updated_at?:string|null};Returns:undefined};
       admin_monetization_status: { Args: Record<string, never>; Returns: Json };
       admin_set_new_contracts: { Args: { enabled: boolean; expected_revision: number; confirmation: string; reason: string }; Returns: Json };

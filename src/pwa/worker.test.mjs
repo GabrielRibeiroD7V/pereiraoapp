@@ -373,3 +373,11 @@ it('adia ativação também com rota privada legada em maiúsculas',async()=>{
  await f.dispatch('message',{data:{type:'PEREIRAO_ACTIVATE_UPDATE',protocol:1},source});
  expect(f.self.skipWaiting).not.toHaveBeenCalled();expect(source.postMessage).toHaveBeenCalledWith({type:'PEREIRAO_UPDATE_DEFERRED'});
 });
+
+describe('Push privacy and safe conversation navigation',()=>{
+ const id='00000000-0000-4000-8000-000000000123',path='/mensagens/'+id;
+ it('shows a generic notification exactly once, hiding legacy private payloads',async()=>{const f=worker();f.self.registration={showNotification:vi.fn(async()=>{})};await f.dispatch('push',{data:{json:()=>({title:'Nome privado',body:'Texto privado',url:path})}});expect(f.self.registration.showNotification).toHaveBeenCalledOnce();const [title,options]=f.self.registration.showNotification.mock.calls[0];expect(title).toBe('PEREIRÃO');expect(options.body).not.toContain('Texto privado');expect(options.data.url).toBe(path);});
+ it('opens a new window without replacing a private form',async()=>{const f=worker(),tab={url:'https://pereirao.example/conta/profissional/editar',navigate:vi.fn(),focus:vi.fn()};f.self.clients.matchAll.mockResolvedValue([tab]);f.self.clients.openWindow=vi.fn(async()=>{});await f.dispatch('notificationclick',{notification:{close:vi.fn(),data:{url:path}}});expect(tab.navigate).not.toHaveBeenCalled();expect(f.self.clients.openWindow).toHaveBeenCalledWith('https://pereirao.example'+path);});
+ it('focuses the same conversation without discarding a reply',async()=>{const f=worker(),tab={url:'https://pereirao.example'+path,navigate:vi.fn(),focus:vi.fn(async()=>{})};f.self.clients.matchAll.mockResolvedValue([tab]);await f.dispatch('notificationclick',{notification:{close:vi.fn(),data:{url:path}}});expect(tab.focus).toHaveBeenCalledOnce();expect(tab.navigate).not.toHaveBeenCalled();});
+ it('rejects off-origin paths even when provided directly to notificationclick',async()=>{const f=worker();f.self.clients.matchAll.mockResolvedValue([]);f.self.clients.openWindow=vi.fn(async()=>{});await f.dispatch('notificationclick',{notification:{close:vi.fn(),data:{url:'https://evil.invalid'}}});expect(f.self.clients.openWindow).toHaveBeenCalledWith('https://pereirao.example/mensagens');});
+});
