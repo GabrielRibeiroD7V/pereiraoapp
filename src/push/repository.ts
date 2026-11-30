@@ -1,3 +1,4 @@
+import {pushDeadline as bounded} from './timeout';
 import {deviceLock,deviceTransaction,blockDevice} from './device';
 import type { PushState } from '../messages/repository';
 type Rpc = (name: string, args?: Record<string, unknown>) => Promise<{data: unknown; error: unknown}>;
@@ -7,11 +8,6 @@ const currentDevice = () => {
   if (ios && !installed) return 'install-required' as const;
   return window.isSecureContext && typeof Notification!=='undefined' && typeof PushManager!=='undefined' && !!navigator.locks?.request && typeof indexedDB!=='undefined' && 'serviceWorker' in navigator ? null : 'unsupported' as const;
 };
-async function bounded<T>(promise: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try { return await Promise.race([promise, new Promise<never>((_,reject) => {timer=setTimeout(()=>reject(Error('Push timed out')),8000);})]); }
-  finally {clearTimeout(timer);}
-}
 async function registration() {
   const existing = await bounded(navigator.serviceWorker.getRegistration('/'));
   return existing?.active ? existing : bounded(navigator.serviceWorker.ready);
@@ -51,6 +47,7 @@ export function createPushAccess(rpc: Rpc, getSessionId:()=>Promise<string> = as
       if(!userId)return 'available';
       const ready=await bounded(rpc('message_push_device_ready'));
       backendReady=ready.data===true&&!ready.error;
+      if(ready.error){const code=(ready.error as {code?:string}).code;if(code==='PGRST202'||code==='42883')return 'setup-required';throw ready.error;}
       if(!backendReady)return 'setup-required';
       const worker=await registration();
       if(!await secureWorker(worker)){backendReady=false;return 'setup-required';}
@@ -97,28 +94,61 @@ export function createPushAccess(rpc: Rpc, getSessionId:()=>Promise<string> = as
       if(!await control(userId,serialized.endpoint,'check',bindingId,serialized.keys))throw Error('Unconfirmed subscription');
       checkOwner(userId,stillCurrent);
       let committed=false;
-      await deviceTransaction(state=>{if(state?.bindingId!==bindingId||state.status!=='pending')return state;committed=true;return {...state,status:'active'};});
+      await deviceTransaction(state=>{checkOwner(userId,stillCurrent);if(state?.bindingId!==bindingId||state.status!=='pending')return state;committed=true;return {...state,status:'active'};});
       if(!committed)throw Error('Authentication changed');
       return 'enabled' as const;
       });
     },
     async disablePush(userId?: string, stillCurrent: () => boolean = () => true): Promise<PushState> {
+      checkOwner(userId,stillCurrent);
       return deviceLock(async()=>{
-      checkOwner(userId,stillCurrent);
-      const unsupported=currentDevice();if(unsupported)return unsupported;
-      const subscription=await bounded((await registration()).pushManager.getSubscription());
-      checkOwner(userId,stillCurrent);
-      if(subscription){
-        const state=await blockDevice(userId,await bounded(getSessionId()),'disabled');
-        if(!state)throw Error('Unconfirmed device');
-        if(await control(userId,subscription.endpoint,'remove',state.bindingId))throw Error('Unconfirmed removal');
         checkOwner(userId,stillCurrent);
-        if(await control(userId,subscription.endpoint,'check',state.bindingId))throw Error('Unconfirmed removal');
-        await deviceTransaction(current=>current?.bindingId===state.bindingId?{...current,serverDetached:true}:current);
-        // Server preference already disabled; a browser unsubscribe failure is safe.
-        await subscription.unsubscribe().catch(()=>false);
-      }
-      return Notification.permission==='denied'?'denied' as const:'available' as const;
+        const sessionId=await bounded(getSessionId());
+        const original=await deviceTransaction();
+        checkOwner(userId,stillCurrent);
+        if(original&&(original.userId!==userId||original.sessionId!==sessionId))throw Error('Authentication changed');
+        const marker={...(original??{userId,sessionId,bindingId:crypto.randomUUID()}),status:'blocked' as const,serverDetached:original?.serverDetached??false,reason:'disabled' as const};
+        await deviceTransaction(current=>{
+          checkOwner(userId,stillCurrent);
+          if(current?.bindingId!==original?.bindingId)throw Error('Device changed');
+          return marker;
+        });
+        // Containment precedes remote writes; notification enumeration must not hold the action forever.
+        await blockDevice(userId,sessionId,'disabled');
+        checkOwner(userId,stillCurrent);
+        const worker='serviceWorker' in navigator?await bounded(navigator.serviceWorker.getRegistration('/')):undefined;
+        const subscription=worker?await bounded(worker.pushManager.getSubscription()):null;
+        checkOwner(userId,stillCurrent);
+        if(!subscription){
+          if(original&&!original.serverDetached)throw Error('Server removal unconfirmed: browser subscription missing');
+          await deviceTransaction(current=>current?.bindingId===marker.bindingId?{...current,serverDetached:true}:current);
+          return typeof Notification!=='undefined'&&Notification.permission==='denied'?'denied' as const:'available' as const;
+        }
+        // v2 returns existence AFTER the operation: false means this binding is absent.
+        if(original){
+          if(await control(userId,subscription.endpoint,'remove',original.bindingId))throw Error('Unconfirmed removal');
+          checkOwner(userId,stillCurrent);
+          if(await control(userId,subscription.endpoint,'check',original.bindingId))throw Error('Unconfirmed removal');
+        }
+        {
+          const removed=await bounded(rpc('message_push_subscription_control',{expected_user:userId,push_endpoint:subscription.endpoint,operation:'remove'}));
+          if(removed.error||removed.data!==false)throw removed.error??Error('Unconfirmed removal');
+        }
+        checkOwner(userId,stillCurrent);
+        // A stale/missing local binding must not hide an owned legacy or differently bound endpoint.
+        const remaining=await bounded(rpc('message_push_subscription_control',{expected_user:userId,push_endpoint:subscription.endpoint,operation:'check'}));
+        if(remaining.error||remaining.data!==false)throw remaining.error??Error('Unconfirmed endpoint removal');
+        checkOwner(userId,stillCurrent);
+        if(!worker||!await secureWorker(worker))throw Error('Service worker update required');
+        checkOwner(userId,stillCurrent);
+        await deviceTransaction(current=>{
+          checkOwner(userId,stillCurrent);
+          if(current?.bindingId!==marker.bindingId)throw Error('Device changed');
+          return {...current,serverDetached:true};
+        });
+        // No native unsubscribe here: server removal + blocked worker are confirmed.
+        // Retain this browser subscription for explicit reactivation, avoiding a pending iOS unsubscribe race.
+        return Notification.permission==='denied'?'denied' as const:'available' as const;
       });
     },
   };
