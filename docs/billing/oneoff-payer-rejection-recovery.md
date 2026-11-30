@@ -1,5 +1,7 @@
 # Recuperação da rejeição por cadastro incompleto — Sandbox
 
+> Registro histórico anterior à conclusão dos testes. Estado atual auditado: [revisão final do PR #111](pr111-final-review.md). As solicitações Pix e cartão já constam como paid; este documento preserva a etapa que descreve.
+
 ## Evidência e cadastro
 
 O único POST da rodada anterior recebeu HTTP 400 no log Asaas Sandbox `108278750`: faltavam `phone`, `address`, `addressNumber`, `postalCode`, `province` e `city`. A referência externa coincide com a solicitação `dd279b98-de7c-4eeb-8253-fd95e2564bc4`. O nome do item já estava correto. Não houve checkout retornado nem evento; o pagador está sem cobranças.

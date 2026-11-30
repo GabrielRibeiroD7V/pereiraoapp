@@ -1,5 +1,7 @@
 # Recuperação auditada da rejeição Sandbox — PR #111
 
+> Registro histórico anterior à conclusão dos testes. Estado atual auditado: [revisão final do PR #111](pr111-final-review.md). As solicitações Pix e cartão já constam como paid; este documento preserva a etapa que descreve.
+
 ## Evidência e limite da conclusão
 
 - Solicitação única: `dd279b98-de7c-4eeb-8253-fd95e2564bc4`, Pix, R$ 19,90; manter ID, pagador, consentimento, criação e unicidade por ambiente/modalidade.

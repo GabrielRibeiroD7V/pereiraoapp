@@ -48,6 +48,16 @@ describe('Sandbox Preview token compatibility with the direct inbox',()=>{
   expect(()=>oneoffConfig({...env,ASAAS_ADMIN_ONEOFF_SANDBOX_WEBHOOK_TOKEN:'\n'+env.BILLING_RPC_SIGNING_SECRET+'\n'},'sandbox')).toThrow('SETUP_REQUIRED');
   expect(()=>oneoffConfig({...env,ASAAS_ADMIN_ONEOFF_SANDBOX_WEBHOOK_TOKEN:'\n'+token+'\n',ASAAS_SANDBOX_WEBHOOK_TOKEN:' '+token+' '},'sandbox')).toThrow('SETUP_REQUIRED');
  });
+ it.each([
+  {ASAAS_PRODUCTION_WEBHOOK_TOKEN:env.ASAAS_ADMIN_ONEOFF_SANDBOX_WEBHOOK_TOKEN},
+  {BILLING_PRODUCTION_RPC_SIGNING_SECRET:env.BILLING_RPC_SIGNING_SECRET},
+ ])('rejects Sandbox credentials reused from Production (%#)',production=>{
+  expect(()=>oneoffConfig({...env,...production},'sandbox')).toThrow('SETUP_REQUIRED');
+ });
+ it('rejects Production tokens equal to the normalized Sandbox configuration',()=>{
+  const token='V'.repeat(64);
+  expect(()=>oneoffConfig({...env,VERCEL_ENV:'production',ASAAS_API_KEY_PRODUCTION:'$aact_prod_fixture',BILLING_PRODUCTION_RPC_SIGNING_SECRET:'P'.repeat(64),ASAAS_PRODUCTION_WEBHOOK_TOKEN:token,ASAAS_ADMIN_ONEOFF_SANDBOX_WEBHOOK_TOKEN:'\r\n'+token+'\n'},'production')).toThrow('SETUP_REQUIRED');
+ });
  it('does not normalize or widen Production token validation',()=>{
   const production={...env,VERCEL_ENV:'production',ASAAS_API_KEY_PRODUCTION:'$aact_prod_fixture',BILLING_PRODUCTION_RPC_SIGNING_SECRET:'P'.repeat(64)};
   for(const value of ['\n'+'V'.repeat(64)+'\n','+'.repeat(64),'V'.repeat(255)]){

@@ -1,5 +1,7 @@
 # Homologação Sandbox — 28/11/2026
 
+> Registro histórico anterior à conclusão dos testes. Estado atual auditado: [revisão final do PR #111](pr111-final-review.md). As solicitações Pix e cartão já constam como paid; este documento preserva a etapa que descreve.
+
 O Preview com o gate corrigido pelo #111 reconheceu as flags temporárias e a sessão administrativa legítima. Foi registrada uma única autorização Pix de R$ 19,90 para o pagador Sandbox existente e consentido.
 
 Uma única tentativa de criação chegou ao Asaas. O log oficial de requisições comprovou `POST /api/v3/checkouts`, HTTP 400, `invalid_object`: “O campo name só pode conter no máximo 30 caracteres.” O nome enviado era “PEREIRÃO — teste administrativo avulso”. A resposta não forneceu checkout. Nenhum segundo POST foi executado.
