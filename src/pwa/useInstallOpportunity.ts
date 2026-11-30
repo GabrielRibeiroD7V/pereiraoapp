@@ -3,16 +3,16 @@ import { useEffect, useState } from 'react';
 import { INSTALL_DELAY_MS } from './installPolicy';
 
 /** Apenas uma preferência local de interface; não lê sessão, tokens ou dados pessoais. */
-export function useInstallOpportunity(pathname: string) {
-  const publicPage = pathname === "/conta" || /^\/conta\/profissional\/[^/]+\/perfil$/.test(pathname) || pathname === '/' || pathname === '/buscar' || pathname.startsWith('/prestadores/') || pathname.startsWith('/trabalhos/');
-  const [ready, setReady] = useState(false);
+export function useInstallOpportunity(pathname: string, visit = 0) {
+  const publicPage = pathname === "/conta" || pathname === '/mensagens' || /^\/conta\/profissional\/[^/]+\/perfil$/.test(pathname) || pathname === '/' || pathname === '/buscar' || pathname.startsWith('/prestadores/') || pathname.startsWith('/trabalhos/');
+  const [readyVisit, setReadyVisit] = useState<number|null>(null);
   const [obstructed, setObstructed] = useState(false);
   useEffect(() => {
-    setReady(false);
+    setReadyVisit(null);
     if (!publicPage) return;
-    const timer = window.setTimeout(() => setReady(true), INSTALL_DELAY_MS);
+    const timer = window.setTimeout(() => setReadyVisit(visit), INSTALL_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [publicPage]);
+  }, [publicPage, visit]);
   useEffect(() => {
     let importantUntil=0, idle: ReturnType<typeof setTimeout> | undefined;
     const check = (event?:Event) => {
@@ -41,5 +41,5 @@ export function useInstallOpportunity(pathname: string) {
       window.visualViewport?.removeEventListener('resize', check);
     };
   }, []);
-  return publicPage && ready && !obstructed;
+  return publicPage && readyVisit === visit && !obstructed;
 }

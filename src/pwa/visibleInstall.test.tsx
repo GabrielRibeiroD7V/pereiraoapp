@@ -18,7 +18,7 @@ it('oferece novamente em cada nova visita enquanto não estiver instalado',()=>{
 it('registros antigos não impedem o convite corrigido',()=>{
  const f=mount('/conta',new Map([[INSTALL_LEGACY_SEEN_KEY,String(Date.now())]]));expect(invitation()).toBeVisible();expect(screen.queryByRole('dialog')).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'Como adicionar no iPhone'}));expect(screen.getByRole('dialog')).toBeVisible();f.controller.dispose();
 });
-it.each(['/entrar','/criar-conta','/conta/profissional/cadastro','/admin','/mensagens'])('não cobre o fluxo %s',path=>{const f=mount(path);expect(invitation()).not.toBeInTheDocument();f.controller.dispose();});
+it.each(['/entrar','/criar-conta','/conta/profissional/cadastro','/admin','/mensagens/00000000-0000-4000-8000-000000000001'])('não cobre o fluxo %s',path=>{const f=mount(path);expect(invitation()).not.toBeInTheDocument();f.controller.dispose();});
 it('oculta convite quando um modal está aberto e quando fica instalado',async()=>{
  const f=mount('/conta');expect(invitation()).toBeVisible();const form=document.createElement('div');form.setAttribute('role','dialog');await act(async()=>document.body.append(form));expect(invitation()).not.toBeInTheDocument();await act(async()=>form.remove());expect(invitation()).toBeVisible();act(()=>f.browser.dispatchEvent(new Event('appinstalled')));expect(invitation()).not.toBeInTheDocument();f.controller.dispose();
 });

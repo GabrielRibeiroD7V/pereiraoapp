@@ -5,18 +5,18 @@ import {Link,useLocation} from 'react-router-dom';
 import {usePush} from './PushProvider';
 import {usePwa,InstallAppAccess,VersionDiagnostics} from '../pwa/PwaProvider';
 import {useInstallOpportunity} from '../pwa/useInstallOpportunity';
+import {usePushVisit} from './usePushVisit';
 import {PageHeader} from '../components/PageHeader';
 const settings='/conta/configuracoes/notificacoes';
 const login=`/entrar?${new URLSearchParams({next:settings})}`;
-const week=7*24*60*60*1000;
-function postponed(userId:string){try{const at=Number(localStorage.getItem(`pereirao.push.dismissed.v1.${userId||'visitor'}`));return localStorage.getItem(`pereirao.push.optout.v1.${userId}`)==='true'||at>0&&at<=Date.now()&&Date.now()-at<week;}catch{return false;}}
 export function PushInvitation(){
-  const push=usePush(),{state:pwa}=usePwa(),{pathname}=useLocation(),opportunity=useInstallOpportunity(pathname);
-  const [dismissed,setDismissed]=useState<string|null>(null);
+  const push=usePush(),{state:pwa}=usePwa(),{pathname}=useLocation(),visit=usePushVisit(),opportunity=useInstallOpportunity(pathname,visit);
+  const [dismissed,setDismissed]=useState<{userId:string;visit:number}|null>(null);
   const installing=!pwa.installed&&(pwa.canInstall||pwa.ios||pwa.installing||pwa.installError);
-  if(!opportunity||!pwa.online||installing||dismissed===push.userId||postponed(push.userId)||['enabled','unsupported','install-required','setup-required','loading'].includes(push.state))return null;
+  const dismissedThisVisit=dismissed?.userId===push.userId&&dismissed.visit===visit;
+  if(!opportunity||!pwa.online||installing||dismissedThisVisit||['enabled','unsupported','install-required','setup-required','loading'].includes(push.state))return null;
   return <section className="pwa-install push-invitation" aria-label="Ativar notificações do PEREIRÃO">
-    <button type="button" className="pwa-install-close icon-button" aria-label="Adiar convite de notificações" disabled={push.pending} onClick={()=>{try{localStorage.setItem(`pereirao.push.dismissed.v1.${push.userId||'visitor'}`,String(Date.now()));}catch{}setDismissed(push.userId);}}><X size={17} aria-hidden="true"/></button>
+    <button type="button" className="pwa-install-close icon-button" aria-label="Adiar convite de notificações" disabled={push.pending} onClick={()=>setDismissed({userId:push.userId,visit})}><X size={17} aria-hidden="true"/></button>
     <Bell className="push-invitation__icon" size={28} aria-hidden="true"/>
     <div><h2>Não perca nenhuma oportunidade!</h2><p>Ative as notificações para receber novas mensagens e atualizações importantes do Pereirão.</p><PushControl compact/></div>
   </section>;
