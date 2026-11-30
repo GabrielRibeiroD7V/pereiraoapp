@@ -93,3 +93,11 @@ Compatibilidade/documentação: [WebKit — Web Push em apps de Tela de Início]
 ## Produção preservada
 
 Frontend Production confirmado READY no merge #111 `78cda8dc39b940a22de2b55619a22377220c59a3`; sem merge do #120 ou redeploy Production. O banco e a Edge compartilhados receberam somente as alterações Push acima autorizadas. Read-back financeiro: `initial_free`, zero vínculos/assinaturas Production, zero pagamentos Production, zero solicitações avulsas Production, oito eventos financeiros anteriores, duas solicitações Sandbox anteriores e zero janelas abertas. Nenhum dado financeiro, Secret ou HMAC alterado. Estado final Push: quatro inscrições (três anteriores e uma legítima deste Chrome), nenhuma duplicação de registro no ciclo de reativação. Nenhuma mensagem enviada nem teste físico inventado.
+
+## Convite em Conversas e por entrada — 30/11/2026
+
+A lista `/mensagens` passou a ser elegível para os convites existentes. No iPhone fora do modo instalado, a instalação continua tendo prioridade; no PWA instalado, aparece somente o convite Push se o vínculo ainda não estiver confirmado. O chat individual, os formulários, os modais e o teclado continuam protegidos contra sobreposição.
+
+Conforme a nova preferência do responsável, o fechamento do convite Push vale apenas para a entrada atual. A próxima abertura/recarregamento, retorno do segundo plano ou restauração por BFCache permite novo convite após 2,5 segundos. Foco, retorno da rede e troca de rota não cancelam uma dispensa na mesma entrada. As preferências antigas de adiamento por sete dias/opt-out não impedem esse lembrete em novas entradas; não são removidas nem alteradas. Isso não reativa inscrições nem pede permissão sozinho: registro e permissão continuam exigindo toque explícito. Quando o servidor confirma `enabled`, o convite não aparece.
+
+Sem alteração de layout, backend, SQL, RLS, Edge, Secrets, mensagens ou financeiro. O recebimento físico no iPhone depende de validação pelo responsável; testes automatizados de instalação/foreground usam navegador simulado, sem alegar teste físico.
