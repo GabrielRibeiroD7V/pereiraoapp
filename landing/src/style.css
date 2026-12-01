@@ -35,7 +35,7 @@ button { font: inherit; }
 .hero { display: grid; grid-template-columns: 1fr 1.05fr; gap: clamp(24px, 5vw, 76px); align-items: center; padding-block: clamp(55px, 8vw, 116px); }
 .hero-copy { animation: enter .65s ease both; }
 .eyebrow { color: var(--cyan); font-size: .75rem; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 16px; display: flex; align-items: center; gap: 9px; }
-.eyebrow span { height: 7px; width: 7px; border: 1px solid currentColor; border-radius: 50%; }
+.eyebrow span { flex: none; height: 7px; width: 7px; border: 1px solid currentColor; border-radius: 50%; }
 h1, h2, h3 { margin: 0; }
 h1, h2 { letter-spacing: -.058em; text-wrap: balance; }
 h1 { font-size: clamp(2.55rem, 5.35vw, 5.28rem); line-height: 1.01; }
@@ -49,6 +49,7 @@ h2 em, .accent { color: var(--cyan); font-style: normal; }
 .text-link { color: var(--cyan); font-size: .9rem; font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; }
 .text-link:hover { text-decoration: underline; }
 .hero-art { position: relative; isolation: isolate; min-width: 0; transform: translateY(var(--depth, 0px)); }
+.photo-note { position: absolute; top: 100%; right: 0; }
 .hero-art::before { content: ''; position: absolute; inset: -8% -2%; background: radial-gradient(ellipse, #176e9a66, transparent 71%); z-index: -1; }
 .photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, clamp(95px, 9vw, 138px)); gap: 9px; }
 .photo-grid figure { position: relative; overflow: hidden; border-radius: 13px; border: 1px solid #42759b; background: #142344; animation: photo-enter .72s ease both; }
@@ -106,6 +107,7 @@ button[aria-pressed="true"] { border-color: var(--cyan); background: #163859; }
   .hero, .split, .install-layout { grid-template-columns: 1fr; }
   .hero { gap: 26px; padding-block: 48px 62px; }
   .hero-art { width: min(100%, 480px); margin: 0 auto; }
+  .photo-note { text-align: right; }
   .hero-phone { width: 39%; }
   .photo-grid figure { --photo-direction: 0px !important; }
   .photo-grid { grid-template-rows: repeat(4, clamp(76px, 15vw, 100px)); }
