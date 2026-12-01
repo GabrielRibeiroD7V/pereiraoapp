@@ -64,5 +64,5 @@ const help = document.querySelector('#installation-help');
 if (help && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
   help.textContent = 'No iPhone ou iPad, abra o Pereirão no Safari e toque em Compartilhar → Adicionar à Tela de Início → Adicionar.';
 } else if (help) {
-  help.textContent = 'Abra o Pereirão. Se seu navegador oferecer instalação, use a opção em Conta ou no menu do navegador. Você também pode usar o app no navegador.';
+  help.textContent = 'Abra o Pereirão. Se seu navegador oferecer instalação, use o convite no Pereirão ou a opção Instalar aplicativo no menu do navegador. Você também pode usar o app no navegador.';
 }
