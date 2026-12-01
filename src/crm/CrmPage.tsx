@@ -1,3 +1,4 @@
+import {AgendaSection} from './agenda/AgendaSection';
 import {BriefcaseBusiness,UsersRound,ClipboardList,CalendarDays,Wallet,LayoutDashboard,ArrowLeft,ArrowUpRight,LockKeyhole} from 'lucide-react';
 import {Link,useNavigate,useParams} from 'react-router-dom';
 import {useAuth} from '../auth/AuthProvider';
@@ -20,13 +21,13 @@ function CrmAccess(){
 }
 function Workspace({business}:{business:CrmBusiness}){
  const {section}=useParams(),active=section??'resumo';
- return <><nav className="crm-tabs" aria-label="Navegação de Minha Gestão"><Link aria-current={active==='resumo'?'page':undefined} to={`/conta/gestao/${business.id}`}><LayoutDashboard size={17}/>Resumo</Link>{modules.map(m=>m.id==='agenda'||m.id==='financeiro'?<span key={m.id} aria-disabled="true"><m.icon size={17}/>{m.title}<small>Em breve</small></span>:<Link key={m.id} aria-current={active===m.id?'page':undefined} to={`/conta/gestao/${business.id}/${m.id}`}><m.icon size={17}/>{m.title}</Link>)}</nav>
- {active==='resumo'?<Overview business={business}/>:active==='clientes'?<ClientsSection business={business.id}/>:active==='servicos'?<ServicesSection business={business.id}/>:<section className="crm-section"><h2>{active==='agenda'?'Agenda':active==='financeiro'?'Financeiro':'Página indisponível'}</h2><p>Este módulo ainda não está disponível. Seus dados não serão alterados.</p><Link className="text-link" to={`/conta/gestao/${business.id}`}>Voltar ao resumo</Link></section>}</>;
+ return <><nav className="crm-tabs" aria-label="Navegação de Minha Gestão"><Link aria-current={active==='resumo'?'page':undefined} to={`/conta/gestao/${business.id}`}><LayoutDashboard size={17}/>Resumo</Link>{modules.map(m=>m.id==='financeiro'?<span key={m.id} aria-disabled="true"><m.icon size={17}/>{m.title}<small>Em breve</small></span>:<Link key={m.id} aria-current={active===m.id?'page':undefined} to={`/conta/gestao/${business.id}/${m.id}`}><m.icon size={17}/>{m.title}</Link>)}</nav>
+ {active==='resumo'?<Overview business={business}/>:active==='clientes'?<ClientsSection business={business.id}/>:active==='servicos'?<ServicesSection business={business.id}/>:active==='agenda'?<AgendaSection business={business.id}/>:<section className="crm-section"><h2>{active==='agenda'?'Agenda':active==='financeiro'?'Financeiro':'Página indisponível'}</h2><p>Este módulo ainda não está disponível. Seus dados não serão alterados.</p><Link className="text-link" to={`/conta/gestao/${business.id}`}>Voltar ao resumo</Link></section>}</>;
 }
 function Overview({business}:{business:CrmBusiness}){
  const read=useCrmRead<Dashboard>(business.id,'dashboard');
  return <><section className="crm-overview"><div><span className="crm-eyebrow">Visão geral</span><h2>Vamos cuidar do seu negócio?</h2><p>Organize seus clientes e acompanhe cada etapa dos trabalhos.</p></div></section><LoadState {...read} retry={read.refresh}/>
  <div className="crm-kpis" aria-label="Indicadores do negócio">{[['Clientes cadastrados',read.data?.clients],['Orçamentos abertos',read.data?.open_estimates],['Serviços em aberto',read.data?.active_orders],['Orçamentos aprovados',read.data?.approved_estimates]].map(([label,value])=><article key={label}><span>{label}</span><strong>{value===undefined?'—':value}</strong></article>)}</div>
- <section className="crm-modules" aria-label="Módulos de gestão">{modules.map(m=><article key={m.id}><span className="crm-module-icon"><m.icon size={24}/></span><h3>{m.title}</h3><p>{m.description}</p>{m.id==='agenda'||m.id==='financeiro'?<span className="crm-coming">Em preparação · próxima fase</span>:<Link className="text-link" to={`/conta/gestao/${business.id}/${m.id}`}>Acessar {m.title.toLowerCase()} <ArrowUpRight size={16}/></Link>}</article>)}</section>
- <p className="crm-footnote">Dados privados de {business.name}. Agenda e Financeiro serão disponibilizados nas próximas fases.</p></>;
+ <section className="crm-modules" aria-label="Módulos de gestão">{modules.map(m=><article key={m.id}><span className="crm-module-icon"><m.icon size={24}/></span><h3>{m.title}</h3><p>{m.description}</p>{m.id==='financeiro'?<span className="crm-coming">Em preparação · próxima fase</span>:<Link className="text-link" to={`/conta/gestao/${business.id}/${m.id}`}>Acessar {m.title.toLowerCase()} <ArrowUpRight size={16}/></Link>}</article>)}</section>
+ <p className="crm-footnote">Dados privados de {business.name}. Financeiro será disponibilizado na próxima fase.</p></>;
 }

@@ -1,0 +1,576 @@
+{
+  "environment": "Local Chromium emulation, synthetic data only; no physical device, session or remote writes",
+  "widths": [
+    320,
+    360,
+    375,
+    393,
+    430,
+    768,
+    1024,
+    1440,
+    1920
+  ],
+  "results": [
+    {
+      "name": "agenda-month",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-week",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-day",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-list",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "appointment-form",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": {
+        "left": 8,
+        "right": 312,
+        "width": 304
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "appointment-detail",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": {
+        "left": 8,
+        "right": 312,
+        "width": 304
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-month",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-week",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-day",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-list",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "appointment-form",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": {
+        "left": 8,
+        "right": 352,
+        "width": 344
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "appointment-detail",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": {
+        "left": 8,
+        "right": 352,
+        "width": 344
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-month",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-week",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-day",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-list",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "appointment-form",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": {
+        "left": 8,
+        "right": 367,
+        "width": 359
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "appointment-detail",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": {
+        "left": 8,
+        "right": 367,
+        "width": 359
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-month",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-week",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-day",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-list",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "appointment-form",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": {
+        "left": 8,
+        "right": 385,
+        "width": 377
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "appointment-detail",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": {
+        "left": 8,
+        "right": 385,
+        "width": 377
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-month",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-week",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-day",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-list",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "appointment-form",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": {
+        "left": 8,
+        "right": 422,
+        "width": 414
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "appointment-detail",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": {
+        "left": 8,
+        "right": 422,
+        "width": 414
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-month",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-week",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-day",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-list",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "appointment-form",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": {
+        "left": 96,
+        "right": 672,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "appointment-detail",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": {
+        "left": 96,
+        "right": 672,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-month",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-week",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-day",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-list",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "appointment-form",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": {
+        "left": 224,
+        "right": 800,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "appointment-detail",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": {
+        "left": 224,
+        "right": 800,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-month",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-week",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-day",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-list",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "appointment-form",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": {
+        "left": 432,
+        "right": 1008,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "appointment-detail",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": {
+        "left": 432,
+        "right": 1008,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-month",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-week",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-day",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "agenda-list",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "appointment-form",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": {
+        "left": 672,
+        "right": 1248,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "appointment-detail",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": {
+        "left": 672,
+        "right": 1248,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    }
+  ],
+  "errors": [],
+  "blocked": []
+}
