@@ -1,0 +1,25 @@
+diff --git a/supabase/migrations/20261201015853_mini_crm_finance.sql b/supabase/migrations/20261201015853_mini_crm_finance.sql
+index 8088a12..1566b4a 100644
+--- a/supabase/migrations/20261201015853_mini_crm_finance.sql
++++ b/supabase/migrations/20261201015853_mini_crm_finance.sql
+@@ -72,7 +72,7 @@ declare d date;begin
+ end;$$;
+ revoke all on function private.crm_finance_date(text) from public,anon,authenticated;
+ create function private.crm_finance_read(business uuid,section text,payload jsonb) returns jsonb language plpgsql stable security definer set search_path='' as $$
+-declare a date;z date;today date;zone text;v_kind text;v_category text;client uuid;q text;v_state text;basis text;pg int;rows jsonb;total bigint;identity uuid;
++declare a date;z date;today date;zone text;v_kind text;v_category text;client uuid;q text;v_state text;basis text;pg int;rows jsonb;monthly jsonb;total bigint;identity uuid;
+ begin
+  if not private.crm_access(business) then raise exception 'CRM access denied' using errcode='42501';end if;
+  if section is null or payload is null or jsonb_typeof(payload)<>'object' or length(payload::text)>65536 then raise exception 'Invalid finance query' using errcode='23514';end if;
+@@ -110,6 +110,11 @@ begin
+  'months',(select coalesce(jsonb_agg(jsonb_build_object('month',to_char(m,'YYYY-MM'),'received_cents',coalesce((select sum(amount_cents) from cash where kind='income' and date_trunc('month',effective_date)=m),0),'spent_cents',coalesce((select sum(amount_cents) from cash where kind='expense' and date_trunc('month',effective_date)=m),0),'expected_income_cents',coalesce((select sum(total_cents) from entries where state='active' and kind='income' and due_date between a and z and date_trunc('month',due_date)=m),0),'expected_expense_cents',coalesce((select sum(total_cents) from entries where state='active' and kind='expense' and due_date between a and z and date_trunc('month',due_date)=m),0)) order by m),'[]') from generate_series(date_trunc('month',a),date_trunc('month',z),interval '1 month')m),
+  'upcoming',(select coalesce(jsonb_agg(to_jsonb(t) order by due_date,id),'[]') from(select * from entries where state='active' and balance_cents>0 order by due_date,id limit 10)t),
+  'today',today,'timezone',zone) into rows;
++ -- Resultado calculado no servidor; transporte textual mantém centavos além do Number seguro.
++ select coalesce(jsonb_agg(m||jsonb_build_object('result_cents',(m->>'received_cents')::numeric-(m->>'spent_cents')::numeric) order by m->>'month'),'[]') into monthly from jsonb_array_elements(rows->'months') m;
++ select coalesce(jsonb_agg(m||(select jsonb_object_agg(k,to_jsonb(v#>>'{}')) from jsonb_each(m) kv(k,v) where right(k,6)='_cents') order by m->>'month'),'[]') into monthly from jsonb_array_elements(monthly) m;
++ rows:=rows||jsonb_build_object('months',monthly,'result_cents',(rows->>'received_cents')::numeric-(rows->>'spent_cents')::numeric);
++ select rows||jsonb_object_agg(k,to_jsonb(v#>>'{}')) into rows from jsonb_each(rows) kv(k,v) where right(k,6)='_cents';
+  return rows;
+ end;$$;
+ revoke all on function private.crm_finance_read(uuid,text,jsonb) from public,anon,authenticated;

@@ -1,0 +1,729 @@
+{
+  "environment": "Local Chromium emulation, synthetic data only; no physical device, session or remote writes",
+  "widths": [
+    320,
+    360,
+    375,
+    393,
+    430,
+    768,
+    1024,
+    1440,
+    1920
+  ],
+  "results": [
+    {
+      "name": "finance-summary",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-entries",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-reports",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-form",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": {
+        "left": 8,
+        "right": 312,
+        "width": 304
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-detail",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": {
+        "left": 8,
+        "right": 312,
+        "width": 304
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-settle",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": {
+        "left": 8,
+        "right": 312,
+        "width": 304
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-reverse",
+      "width": 320,
+      "scrollWidth": 320,
+      "dialog": {
+        "left": 8,
+        "right": 312,
+        "width": 304
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-summary",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-entries",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-reports",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-form",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": {
+        "left": 8,
+        "right": 352,
+        "width": 344
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-detail",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": {
+        "left": 8,
+        "right": 352,
+        "width": 344
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-settle",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": {
+        "left": 8,
+        "right": 352,
+        "width": 344
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-reverse",
+      "width": 360,
+      "scrollWidth": 360,
+      "dialog": {
+        "left": 8,
+        "right": 352,
+        "width": 344
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-summary",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-entries",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-reports",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-form",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": {
+        "left": 8,
+        "right": 367,
+        "width": 359
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-detail",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": {
+        "left": 8,
+        "right": 367,
+        "width": 359
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-settle",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": {
+        "left": 8,
+        "right": 367,
+        "width": 359
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-reverse",
+      "width": 375,
+      "scrollWidth": 375,
+      "dialog": {
+        "left": 8,
+        "right": 367,
+        "width": 359
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-summary",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-entries",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-reports",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-form",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": {
+        "left": 8,
+        "right": 385,
+        "width": 377
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-detail",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": {
+        "left": 8,
+        "right": 385,
+        "width": 377
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-settle",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": {
+        "left": 8,
+        "right": 385,
+        "width": 377
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-reverse",
+      "width": 393,
+      "scrollWidth": 393,
+      "dialog": {
+        "left": 8,
+        "right": 385,
+        "width": 377
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-summary",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-entries",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-reports",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-form",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": {
+        "left": 8,
+        "right": 422,
+        "width": 414
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-detail",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": {
+        "left": 8,
+        "right": 422,
+        "width": 414
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-settle",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": {
+        "left": 8,
+        "right": 422,
+        "width": 414
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-reverse",
+      "width": 430,
+      "scrollWidth": 430,
+      "dialog": {
+        "left": 8,
+        "right": 422,
+        "width": 414
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-summary",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-entries",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-reports",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-form",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": {
+        "left": 96,
+        "right": 672,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-detail",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": {
+        "left": 96,
+        "right": 672,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-settle",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": {
+        "left": 96,
+        "right": 672,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-reverse",
+      "width": 768,
+      "scrollWidth": 768,
+      "dialog": {
+        "left": 96,
+        "right": 672,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-summary",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-entries",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-reports",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-form",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": {
+        "left": 224,
+        "right": 800,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-detail",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": {
+        "left": 224,
+        "right": 800,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-settle",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": {
+        "left": 224,
+        "right": 800,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-reverse",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "dialog": {
+        "left": 224,
+        "right": 800,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-summary",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-entries",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-reports",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-form",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": {
+        "left": 432,
+        "right": 1008,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-detail",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": {
+        "left": 432,
+        "right": 1008,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-settle",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": {
+        "left": 432,
+        "right": 1008,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-reverse",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "dialog": {
+        "left": 432,
+        "right": 1008,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-summary",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-entries",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-reports",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": null,
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-form",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": {
+        "left": 672,
+        "right": 1248,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-detail",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": {
+        "left": 672,
+        "right": 1248,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-settle",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": {
+        "left": 672,
+        "right": 1248,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    },
+    {
+      "name": "finance-reverse",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "dialog": {
+        "left": 672,
+        "right": 1248,
+        "width": 576
+      },
+      "dialogOverflow": false,
+      "mainNavigation": 4,
+      "largeInputs": true
+    }
+  ],
+  "errors": [],
+  "blocked": []
+}

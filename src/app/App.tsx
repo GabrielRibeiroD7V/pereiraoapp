@@ -1,3 +1,5 @@
+import {FinanceProvider} from '../crm/finance/FinanceProvider';
+import type {FinanceRepository} from '../crm/finance/model';
 import {AgendaProvider} from '../crm/agenda/AgendaProvider';
 import type {AgendaRepository} from '../crm/agenda/model';
 import {CrmProvider} from '../crm/CrmProvider';
@@ -237,6 +239,7 @@ export function App({
   offersRepository,
   crmRepository,
   agendaRepository,
+  financeRepository,
 }: {
   authGateway?: AuthGateway | null;
   professionalRepository?: ProfessionalRepository | null;
@@ -253,6 +256,7 @@ export function App({
   offersRepository?: OffersRepository;
   crmRepository?: CrmRepository | null;
   agendaRepository?: AgendaRepository | null;
+  financeRepository?: FinanceRepository | null;
 }) {
   return (
     <AuthProvider gateway={authGateway}>
@@ -265,7 +269,7 @@ export function App({
                   <BillingProvider repository={billingRepository}>
                     <PresentationProvider value={presentationRepository}>
                       <HoursProvider repository={hoursRepository}><MessagesProvider repository={messageRepository}>
-                        <PushProvider><OffersProvider repository={offersRepository}><CrmProvider value={crmRepository}><AgendaProvider value={agendaRepository}><AppRoutes /></AgendaProvider></CrmProvider></OffersProvider></PushProvider>
+                        <PushProvider><OffersProvider repository={offersRepository}><CrmProvider value={crmRepository}><AgendaProvider value={agendaRepository}><FinanceProvider value={financeRepository}><AppRoutes /></FinanceProvider></AgendaProvider></CrmProvider></OffersProvider></PushProvider>
                       </MessagesProvider></HoursProvider>
                     </PresentationProvider>
                   </BillingProvider>
