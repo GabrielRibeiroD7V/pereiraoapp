@@ -2,10 +2,10 @@ import{when}from'../agenda/model';
 import{useState}from'react';
 import{Modal}from'../../components/Modal';
 import{FormDialog,LoadState,Pages}from'../shared';
-import{money,moneyInput}from'../model';
+import{moneyInput}from'../model';
 import{EntryForm}from'./EntryForm';
 import{useFinanceRead,useFinanceWrite}from'./FinanceProvider';
-import{categories,methods,statusLabel,dateLabel,validateCash,validDate,parseMoney}from'./model';
+import{financeMoney as money,categories,methods,statusLabel,dateLabel,validateCash,validDate,parseMoney}from'./model';
 import type{FinanceContext,FinanceEntry,Settlement}from'./model';
 export function EntryDetail({business,id,context,onClose}:{business:string;id:string;context:FinanceContext;onClose:()=>void}){
  const[page,setPage]=useState(1),read=useFinanceRead<FinanceEntry>(business,'get',{id,history_page:page}),[edit,setEdit]=useState(false),[mode,setMode]=useState<'settle'|'reverse'|'cancel'|'restore'|null>(null),[settlement,setSettlement]=useState<Settlement|null>(null),entry=read.data;

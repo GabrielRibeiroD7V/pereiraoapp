@@ -39,6 +39,7 @@ select public.crm_finance_command(:'a','settle','00000000-0000-4000-8000-0000000
 select public.crm_finance_query(:'a','summary','{"from":"2026-01-01","to":"2026-01-31"}') as summary \gset
 select test.assert_true(:'summary'::jsonb->>'received_cents'='5000' and :'summary'::jsonb->>'spent_cents'='2000' and :'summary'::jsonb->>'receivable_cents'='10000' and :'summary'::jsonb->>'payable_cents'='1000' and :'summary'::jsonb->>'expected_income_cents'='15000','finance: cash forecast balance distinct');
 select test.assert_true(:'summary'::jsonb->'months'->0->>'received_cents'='5000','finance: monthly evolution backend');
+select test.assert_true(:'summary'::jsonb->>'result_cents'='3000' and :'summary'::jsonb->'months'->0->>'result_cents'='3000' and jsonb_typeof(:'summary'::jsonb->'received_cents')='string','finance: realized result computed server side and cents transported as text');
 select public.crm_finance_command(:'a','reverse','00000000-0000-4000-8000-00000000f331',2,gen_random_uuid(),jsonb_build_object('settlement_id',:'partial'::jsonb->'settlements'->0->>'id','effective_date','2026-02-01','reason','Estorno manual de teste')) as reversed \gset
 select test.assert_true(:'reversed'::jsonb->>'balance_cents'='15000' and jsonb_array_length(:'reversed'::jsonb->'settlements')=2,'finance: reversal append preserves original');
 select public.crm_finance_command(:'a','cancel','00000000-0000-4000-8000-00000000f331',3,gen_random_uuid(),'{"reason":"Cancelamento de teste"}');
@@ -79,6 +80,47 @@ select test.expect_error(format('update private.crm_finance_entries set business
 set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000f303';set local request.jwt.claim.session_id='00000000-0000-4000-8000-00000000f313';
 select test.assert_true((select count(*)=0 from private.crm_finance_entries),'finance: viewer RLS defense even with accidental grant');
 reset role;
+insert into private.account_restrictions(user_id,suspended)values('00000000-0000-4000-8000-00000000f301',true);
+set local role authenticated;set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000f301';set local request.jwt.claim.session_id='00000000-0000-4000-8000-00000000f311';
+select test.expect_error(format('select public.crm_finance_query(%L,''context'')',:'a'),'42501','finance: suspended account read denied');
+select test.expect_error(format('select public.crm_finance_command(%L,''settle'',''00000000-0000-4000-8000-00000000f331'',5,gen_random_uuid(),''{}'')',:'a'),'42501','finance: suspended account write denied');
+reset role;
+delete from private.account_restrictions where user_id='00000000-0000-4000-8000-00000000f301';
+insert into private.business_moderation(business_id,suspended)values(:'a',true);
+set local role authenticated;
+select test.expect_error(format('select public.crm_finance_query(%L,''context'')',:'a'),'42501','finance: suspended business denied');
+reset role;
+delete from private.business_moderation where business_id=:'a';
+-- Large but valid signed ledger fixture: paired manual receipts/reversals, current balance remains valid.
+-- Isolated PostgreSQL only; proves JSON/format precision beyond Number.MAX_SAFE_INTEGER.
+savepoint isolated_140;
+set local role authenticated;
+select public.crm_finance_command(:'a','save','00000000-0000-4000-8000-00000000f360',0,gen_random_uuid(),'{"kind":"income","description":"Cenário 150 receita","total_cents":15000,"due_date":"2026-01-15"}') as isolated_income \gset
+select test.assert_true(:'isolated_income'::jsonb->>'paid_cents'='0','finance: isolated 150 income initially has zero received');
+select public.crm_finance_command(:'a','settle','00000000-0000-4000-8000-00000000f360',1,gen_random_uuid(),'{"amount_cents":5000,"effective_date":"2026-01-10","method":"pix"}') as isolated_partial \gset
+select test.assert_true(:'isolated_partial'::jsonb->>'balance_cents'='10000','finance: isolated 50 receipt leaves 100 balance');
+select public.crm_finance_command(:'a','settle','00000000-0000-4000-8000-00000000f360',2,gen_random_uuid(),'{"amount_cents":10000,"effective_date":"2026-01-10","method":"pix"}') as isolated_full \gset
+select test.assert_true(:'isolated_full'::jsonb->>'balance_cents'='0' and :'isolated_full'::jsonb->>'status'='settled','finance: isolated second receipt closes balance');
+select public.crm_finance_command(:'a','save','00000000-0000-4000-8000-00000000f361',0,gen_random_uuid(),'{"kind":"expense","description":"Cenário 150 despesa","category":"materials","total_cents":3000,"due_date":"2026-01-15"}');
+select public.crm_finance_command(:'a','settle','00000000-0000-4000-8000-00000000f361',1,gen_random_uuid(),'{"amount_cents":1000,"effective_date":"2026-01-10","method":"cash"}');
+select public.crm_finance_query(:'a','summary','{"from":"2026-01-01","to":"2026-01-31","q":"Cenário 150"}') as isolated_summary \gset
+select test.assert_true(:'isolated_summary'::jsonb->>'result_cents'='14000' and :'isolated_summary'::jsonb->>'payable_cents'='2000' and :'isolated_summary'::jsonb->>'received_cents'='15000','finance: isolated 150 received minus 10 paid equals 140 realized');
+reset role;
+rollback to isolated_140;
+release savepoint isolated_140;
+savepoint precision_fixture;
+insert into private.crm_finance_entries(id,business_id,kind,description,total_cents,due_date)values('00000000-0000-4000-8000-00000000f355',:'a','income','Precisão de centavos',100000000000,'2026-01-15');
+create temporary table precision_payment_ids as select gen_random_uuid() as id from generate_series(1,90100);
+insert into private.crm_finance_settlements(id,business_id,entry_id,amount_cents,effective_date,method)select id,:'a','00000000-0000-4000-8000-00000000f355',100000000000,'2026-01-10','cash' from precision_payment_ids;
+insert into private.crm_finance_settlements(id,business_id,entry_id,amount_cents,effective_date,method,reversal_of,reason)select gen_random_uuid(),:'a','00000000-0000-4000-8000-00000000f355',-100000000000,'2026-02-01','cash',id,'Estorno sintético de precisão' from precision_payment_ids;
+insert into private.crm_finance_settlements(id,business_id,entry_id,amount_cents,effective_date,method)values(gen_random_uuid(),:'a','00000000-0000-4000-8000-00000000f355',1,'2026-01-10','cash');
+set local role authenticated;
+select public.crm_finance_query(:'a','summary','{"from":"2026-01-01","to":"2026-02-28","q":"Precisão de centavos"}') as precision_summary \gset
+select test.assert_true(:'precision_summary'::jsonb->>'received_cents'='1' and :'precision_summary'::jsonb->'months'->0->>'received_cents'='9010000000000001' and jsonb_typeof(:'precision_summary'::jsonb->'months'->0->'received_cents')='string','finance: huge monthly ledger preserves exact cent beyond JS numeric range');
+select test.assert_true(:'precision_summary'::jsonb->'months'->1->>'result_cents'='-9010000000000000','finance: huge later reversal stays in its own month');
+reset role;
+rollback to precision_fixture;
+release savepoint precision_fixture;
 delete from auth.sessions where id='00000000-0000-4000-8000-00000000f312';
 set local role authenticated;set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000f302';set local request.jwt.claim.session_id='00000000-0000-4000-8000-00000000f312';
 select test.expect_error(format('select public.crm_finance_query(%L,''context'')',:'a'),'42501','finance: revoked session denied');

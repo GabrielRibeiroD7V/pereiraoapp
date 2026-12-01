@@ -1,10 +1,10 @@
 import{useState}from'react';
 import{useCrmRead}from'../hooks';
 import type{Client,ClientHistory,Order,Page}from'../model';
-import{moneyInput,money}from'../model';
+import{moneyInput}from'../model';
 import{FormDialog,LoadState,Pages}from'../shared';
 import{useFinanceRead,useFinanceWrite}from'./FinanceProvider';
-import{categories,parseMoney,validDate}from'./model';
+import{financeMoney as money,categories,parseMoney,validDate}from'./model';
 import type{FinanceContext,FinanceEntry,FinanceOrder,Kind}from'./model';
 export function EntryForm({business,context,entry,sourceOrder,onClose,onSaved}:{business:string;context:FinanceContext;entry?:FinanceEntry;sourceOrder?:FinanceOrder;onClose:()=>void;onSaved:(e:FinanceEntry)=>void}){
  const[id]=useState(()=>entry?.id??crypto.randomUUID()),[kind,setKind]=useState<Kind>(entry?.kind??'income'),[description,setDescription]=useState(entry?.description??sourceOrder?.title??''),[category,setCategory]=useState(entry?.category??'other'),[client,setClient]=useState(entry?.client_id??sourceOrder?.client_id??''),[order,setOrder]=useState(entry?.order_id??sourceOrder?.id??''),[amount,setAmount]=useState(entry?moneyInput(entry.total_cents):sourceOrder?moneyInput(sourceOrder.total_cents):''),[due,setDue]=useState(entry?.due_date??context.today),[notes,setNotes]=useState(entry?.notes??''),[q,setQ]=useState(''),[search,setSearch]=useState(''),[clientPage,setClientPage]=useState(1),[orderPage,setOrderPage]=useState(1),[error,setError]=useState('');

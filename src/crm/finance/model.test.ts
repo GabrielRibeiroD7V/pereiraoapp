@@ -1,6 +1,8 @@
 import{expect,it}from'vitest';
-import{parseMoney,validDate,validRange,validateCash,monthRange,statusLabel}from'./model';
+import{financeMoney,parseMoney,validDate,validRange,validateCash,monthRange,statusLabel}from'./model';
 it('uses exact positive integer cents for Brazilian decimal inputs',()=>{expect(parseMoney('1.234,56')).toBe(123456);expect(parseMoney('0,01')).toBe(1);expect(parseMoney('1000000000,00')).toBe(100000000000);for(const s of['','0','-1','1.5','1,001','1e2','NaN','1000000000,01'])expect(parseMoney(s)).toBeNull();});
 it('validates actual calendar days and bounded periods',()=>{expect(validDate('2028-02-29')).toBe(true);expect(validDate('2026-02-29')).toBe(false);expect(validDate('2026-13-01')).toBe(false);expect(validRange('2026-01-01','2026-12-31')).toBe(true);expect(validRange('2026-01-01','2028-01-01')).toBe(false);expect(validRange('2026-02-01','2026-01-01')).toBe(false);expect(monthRange('2028-02-15')).toEqual({from:'2028-02-01',to:'2028-02-29'});});
 it('never accepts future, zero or excessive settlements',()=>{expect(validateCash('50,00','2026-01-10','2026-01-11',10000)).toBe('');expect(validateCash('101,00','2026-01-10','2026-01-11',10000)).not.toBe('');expect(validateCash('50,00','2026-01-12','2026-01-11',10000)).not.toBe('');});
 it('labels recorded facts and pending amounts distinctly',()=>{expect(statusLabel({kind:'income',status:'partial'})).toBe('Recebida parcialmente');expect(statusLabel({kind:'expense',status:'settled'})).toBe('Paga');});
+
+it('formats integer cents exactly without dividing money through floating point',()=>{expect(financeMoney('9010000000000001')).toBe('R$\u00a090.100.000.000.000,01');expect(financeMoney(9007199254740991)).toBe('R$\u00a090.071.992.547.409,91');expect(financeMoney('-1')).toBe('-R$\u00a00,01');expect(financeMoney('0')).toBe('R$\u00a00,00');expect(financeMoney(Number.MAX_SAFE_INTEGER+1)).toBe('Indisponível');});

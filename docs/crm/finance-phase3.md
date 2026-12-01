@@ -37,7 +37,7 @@ Advisory lock por negócio igual ao CRM existente, autorização revalidada apó
 ## Caixa, previsões e relatórios
 
 - Recebido e despesas pagas: somatório das baixas/estornos pela data efetiva no período, sem confundir criação ou vencimento com pagamento.
-- Resultado realizado: recebido menos despesas pagas, líquido de estornos. Pode ser negativo.
+- Resultado realizado: recebido menos despesas pagas, líquido de estornos, calculado no servidor. Pode ser negativo. Agregados do resumo e de cada mês são transportados como strings decimais de centavos e formatados com BigInt, sem divisão monetária em ponto flutuante. Valores individuais continuam limitados a inteiros seguros.
 - A receber/a pagar: saldos atuais de TODOS os vencimentos, para os filtros de descrição/tipo/categoria/cliente; esses cards são rotulados explicitamente.
 - Previsões: valores integrais dos lançamentos ativos pelo vencimento no período, incluindo já baixados; não somar ao caixa. Não é uma reconstrução histórica de previsões posteriormente canceladas/editadas.
 - Evolução mensal: agregados reais retornados pela RPC, recortados no período; caixa e previsões separados. Cancelar não reescreve caixa anterior; estorno posterior entra no mês efetivo posterior.
@@ -49,7 +49,7 @@ Sem fechamento contábil, importação bancária, anexos fiscais, parcelamento a
 ## Migração proposta — NÃO aplicada
 
 Arquivo `supabase/migrations/20261201015853_mini_crm_finance.sql` (nome gerado pela CLI, timestamp UTC).
-SHA-256: `aa81bc514023b7a22c548c2cf00fa30b3c3c8fe6b0331f217e17bc37ac7753fb`.
+SHA-256: `846e522b406ee9e3edbc28b159d2df451527da1991374a45b1e33caf4a493886`.
 
 Transação com lock_timeout=5s. Cria tabelas, view, índices, triggers e funções próprias, sem ALTER/DROP em tabelas existentes ou migração de linhas. A criação de FKs ainda pode adquirir locks breves nas dependências; repetir inspeção imediatamente antes da futura aplicação, e interromper em erro sem reparo automático. Nenhuma migração anterior modificada/reaplicada.
 
@@ -67,9 +67,9 @@ Resultado esperado/observado: uma migração apenas, seeds=[], roles=[]. Não ap
 ## Verificações
 
 - Typecheck, build normal e build Preview aprovados; avisos preexistentes sobre imports estáticos/dinâmicos não impedem o build. Projeto não possui script lint.
-- Suíte completa: 1.305 testes em 113 arquivos; 18 novos testes de Financeiro (modelo, adaptador RPC e fluxos de interface). Testes de Clientes/Serviços/Agenda preservados.
+- Suíte completa: 1.307 testes em 113 arquivos; 20 novos testes de Financeiro (modelo, adaptador RPC e fluxos de interface). Testes de Clientes/Serviços/Agenda preservados.
 - Suíte SQL/RLS em PostgreSQL 17 isolado, sem projeto remoto; owner/admin, viewer/terceiros/anon/sessão revogada e administrador global sem vínculo, FKs, integridade de ordem/cliente, payloads, centavos, datas, parciais, excesso, estorno único, motivos e snapshots, caixa por mês, histórico paginado, cancelamento/restauração, tenant imutável e gratuidade.
-- Quatro cenários de conexões PostgreSQL concorrentes reais com espera de lock observada: retry idêntico de baixa; pagamentos concorrentes/versionamento; estorno concorrente único; duas solicitações diferentes para a mesma ordem. Suite da fase 1 e Agenda repetida depois de instalar o Financeiro localmente.
+- Cinco cenários de conexões PostgreSQL concorrentes reais com espera de lock observada: retry idêntico de baixa; pagamentos concorrentes/versionamento; estorno concorrente único; duas solicitações diferentes para a mesma ordem; revogação do vínculo enquanto uma gravação espera o lock. Suite da fase 1 e Agenda repetida depois de instalar o Financeiro localmente.
 - 63 verificações visuais: sete telas em 320, 360, 375, 393, 430, 768, 1024, 1440 e 1920 px. Sem overflow horizontal da página/diálogo, inputs de ao menos 16px e quatro itens na navegação principal; salvar alcançável após scroll no celular.
 
 Capturas de Chromium local com DADOS SINTÉTICOS: [resumo celular](../screenshots/minha-gestao-financeiro/finance-summary-393.jpg), [lançamentos desktop](../screenshots/minha-gestao-financeiro/finance-entries-1440.jpg), [relatórios](../screenshots/minha-gestao-financeiro/finance-reports-393.jpg), [formulário](../screenshots/minha-gestao-financeiro/finance-form-393.jpg), [baixa parcial](../screenshots/minha-gestao-financeiro/finance-settle-393.jpg), [estorno](../screenshots/minha-gestao-financeiro/finance-reverse-393.jpg), [detalhe/histórico](../screenshots/minha-gestao-financeiro/finance-detail-1440.jpg) e [métricas completas](../screenshots/minha-gestao-financeiro/layout.json). Não são evidência de iPhone físico nem persistência remota.
@@ -90,3 +90,20 @@ Capturas de Chromium local com DADOS SINTÉTICOS: [resumo celular](../screenshot
 8. iPhone/Safari/PWA do Preview: teclado decimal brasileiro, datas, scroll, safe area, botões, modais e reabertura. Teste físico e persistência remota permanecem PENDENTES até aplicação e sessão autorizada. Não conceder permissões Push.
 
 Manter PR em rascunho, sem merge. A publicação depende de revisão do SQL, autorização específica, homologação autenticada e confirmação física. Esta fase não ativa monetização do Pereirão.
+
+
+## Revisão final do PR #127 — 30/11/2026
+
+O hash inicial solicitado `aa81bc514023b7a22c548c2cf00fa30b3c3c8fe6b0331f217e17bc37ac7753fb` foi conferido antes de qualquer edição. Foi encontrado e reproduzido um defeito em valores agregados extremos: Number(JSON de 9010000000000001 centavos) perde um centavo, e a formatação antiga de 9007199254740991 centavos por divisão por 100 exibe final ,90 em vez de ,91.
+
+Correção limitada à fronteira de cálculo/transporte/exibição: resultado realizado calculado no PostgreSQL, agregados serializados como texto decimal de centavos, formatação exata por BigInt. Nenhum limite, tabela, RLS, grant, assinatura de RPC, regra de baixa/estorno, monetização ou dado operacional foi alterado por essa correção. Contrato JSON de summary ganhou result_cents e valores monetários textuais; usar o Preview do commit atualizado com a versão corrigida da proposta. O Financeiro ainda não existe no banco remoto, portanto nenhum contrato já implantado foi substituído.
+
+[Diff integral da migração desde 8affdb5](finance-migration-review.diff). **O hash da proposta mudou; o hash antigo não corresponde mais ao SQL a implantar.** O novo hash acima precisa de revisão e autorização específica antes de qualquer aplicação. Não aplicar nesta rodada.
+
+Regressões acrescentadas: formatação exata acima do limite numérico JS, resultado vindo do servidor, livro-caixa local de grande volume com baixas e estornos em meses diferentes (saldo líquido válido), caso isolado R$150 previsto → baixa R$50 → saldo R$100 → baixa R$100 → saldo zero; despesa R$30 → baixa R$10 → saldo a pagar R$20 e resultado realizado R$140, sem incluir os outros fixtures. Tudo em PostgreSQL descartável, sem gravações remotas.
+
+A segurança foi verificada no código e com SQL/RLS local: owner/admin ligados a sessão válida; viewer e terceiros negados; administrador global sem acesso implícito; conta e negócio suspensos negados; identidade/tenant imutáveis; nenhuma fonte de autorização em equipe pública; APIs privadas fora do marketplace. O teste concorrente revoga a associação depois que o comando passa pela primeira autorização e fica bloqueado no advisory lock; a segunda autorização rejeita a escrita (42501), sem registro criado. Nenhuma suspensão, associação ou sessão real foi alterada.
+
+Preflight remoto desta revisão: projeto ACTIVE_HEALTHY correto, 40 migrações, última Agenda, dependências/chave composta de ordem presentes, zero objetos novos conflitantes, zero ordens órfãs, nenhum lock externo nos alvos nem sessão bloqueada no instante da consulta. Dry-run exclusivamente a migração do Financeiro, seeds=[]/roles=[]. Gratuidade initial_free e financeiro da plataforma desativado preservados. É uma fotografia: repetir imediatamente antes da futura aplicação.
+
+Estado técnico: proposta corrigida apta à revisão/aplicação controlada futura; implantação bloqueada até autorização explícita do NOVO hash. Persistência autenticada e teste físico iPhone não foram executados nem declarados aprovados. O roteiro acima permanece o aceite necessário.
