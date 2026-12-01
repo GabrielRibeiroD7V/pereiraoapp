@@ -11,6 +11,8 @@ import { callbackUrl, createAuthGateway } from './supabaseAuthGateway';
 import { createClient } from '@supabase/supabase-js';
 import type { Session } from '@supabase/supabase-js';
 import type { Database } from '../lib/database.types';
+import { createWorkFixtures, fixtureBusinessId } from '../test/workFixtures';
+import type { ProfessionalRepository } from '../professional/types';
 
 const session: AuthSession = { user: { id: 'test-user', email: 'test@example.invalid', displayName: 'Pessoa de teste' } };
 beforeEach(() => localStorage.clear());
@@ -35,8 +37,8 @@ function CurrentLocation() {
   const { pathname, search } = useLocation();
   return <div aria-label="URL de teste">{pathname}{search}</div>;
 }
-function open(path: string, gateway: AuthGateway | null) {
-  return render(<MemoryRouter initialEntries={[path]}><App authGateway={gateway} /><CurrentLocation /></MemoryRouter>);
+function open(path: string, gateway: AuthGateway | null, professionalRepository?: ProfessionalRepository) {
+  return render(<MemoryRouter initialEntries={[path]}><App authGateway={gateway} professionalRepository={professionalRepository} /><CurrentLocation /></MemoryRouter>);
 }
 async function ready() { await waitFor(() => expect(screen.queryByText('Verificando sua sessão…')).not.toBeInTheDocument()); }
 function credentials() {
@@ -77,6 +79,64 @@ describe('autenticação e rotas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Dados da conta' })).toBeInTheDocument();
     expect(gateway.signIn).toHaveBeenCalledWith('test@example.invalid', 'somente-teste-123');
+  });
+
+  it('explica a intenção profissional ao visitante e abre o cadastro após entrar', async () => {
+    const { gateway } = mockGateway();
+    const { professional } = createWorkFixtures();
+    professional.listMine = vi.fn(async () => []);
+    const createDraft = vi.spyOn(professional, 'createDraft');
+    open('/conta/profissional', gateway, professional);
+
+    expect(await screen.findByText(/Entre ou crie uma conta para cadastrar seu negócio/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Criar conta' })).toHaveAttribute('href', '/criar-conta?next=%2Fconta%2Fprofissional');
+    expect(professional.listMine).not.toHaveBeenCalled();
+    credentials();
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(await screen.findByRole('heading', { name: 'Anunciar meus serviços' })).toBeInTheDocument();
+    expect(screen.getByLabelText('URL de teste')).toHaveTextContent('/conta/profissional/cadastro');
+    expect(createDraft).not.toHaveBeenCalled();
+  });
+
+  it('preserva a intenção entre a criação da conta e a confirmação por e-mail', async () => {
+    const { gateway } = mockGateway();
+    const { professional } = createWorkFixtures();
+    professional.listMine = async () => [];
+    vi.mocked(gateway.signUp).mockImplementation(async (_email, _password, _name, next) => {
+      rememberAuthReturn(next);
+      return { confirmationRequired: true };
+    });
+    const signup = open('/conta/profissional', gateway, professional);
+    fireEvent.click(await screen.findByRole('link', { name: 'Criar conta' }));
+    expect(await screen.findByText('Crie sua conta para continuar com o cadastro do seu negócio.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Já tenho conta. Entrar' })).toHaveAttribute('href', '/entrar?next=%2Fconta%2Fprofissional');
+    credentials();
+    fireEvent.change(screen.getByLabelText('Seu nome'), { target: { value: 'Pessoa de teste' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+    expect(await screen.findByText('Confirme seu e-mail')).toBeInTheDocument();
+    expect(readAuthReturn()).toBe('/conta/profissional');
+
+    // The callback is a new navigation in the browser that initiated signup.
+    signup.unmount();
+    open('/auth/retorno?code=confirmed', gateway, professional);
+    expect(await screen.findByRole('heading', { name: 'Anunciar meus serviços' })).toBeInTheDocument();
+    expect(readAuthReturn()).toBe('/conta');
+  });
+
+  it('abre o negócio já vinculado, inclusive uma segunda vez com a sessão restaurada', async () => {
+    const { gateway } = mockGateway(session);
+    const { professional } = createWorkFixtures();
+    const createDraft = vi.spyOn(professional, 'createDraft');
+    const firstVisit = open('/conta/profissional', gateway, professional);
+    const businessPath = `/conta/profissional/${fixtureBusinessId}/perfil`;
+    await waitFor(() => expect(screen.getByLabelText('URL de teste')).toHaveTextContent(businessPath));
+
+    firstVisit.unmount();
+    open(businessPath, gateway, professional);
+    await waitFor(() => expect(screen.queryByText('Verificando sua sessão…')).not.toBeInTheDocument());
+    expect(screen.getByLabelText('URL de teste')).toHaveTextContent(businessPath);
+    expect(gateway.signIn).not.toHaveBeenCalled();
+    expect(createDraft).not.toHaveBeenCalled();
   });
 
   it('mostra erro de credenciais sem expor resposta técnica', async () => {

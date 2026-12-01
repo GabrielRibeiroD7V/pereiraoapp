@@ -20,6 +20,12 @@ export function AuthPage({ mode }: { mode: Mode }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const next = safeReturnPath(params.get('next'));
+  const registeringBusiness = next === '/conta/profissional';
+  const description = registeringBusiness && mode === 'login'
+    ? 'Entre ou crie uma conta para cadastrar seu negócio. Se você já tem um perfil profissional, vamos abrir a Central do Perfil.'
+    : registeringBusiness && mode === 'signup'
+      ? 'Crie sua conta para continuar com o cadastro do seu negócio.'
+      : mode === 'signup' ? 'Uma conta para você e seus futuros perfis profissionais.' : 'Seu acesso ao PEREIRÃO.';
   if (session && !loading && (mode === 'login' || mode === 'signup')) return <Navigate to={next} replace />;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -66,7 +72,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
   return (
     <div className="auth-page">
       <PageHeader title={titles[mode]}>
-        <p>{mode === 'signup' ? 'Uma conta para você e seus futuros perfis profissionais.' : 'Seu acesso ao PEREIRÃO.'}</p>
+        <p>{description}</p>
       </PageHeader>
       {!gateway && <p className="form-notice" role="status">O acesso à conta ainda está sendo preparado. Você pode continuar explorando os serviços.</p>}
       {loading && <p role="status">Verificando sua sessão…</p>}
