@@ -21,7 +21,17 @@ describe('diagnóstico sob demanda sem dados privados',()=>{
   render(<MemoryRouter><PwaProvider controller={f.controller}><VersionDiagnostics/></PwaProvider></MemoryRouter>);
   expect(f.controller.diagnostics).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('button',{name:'Versão e atualização'}));
   expect(await screen.findByRole('dialog',{name:'Versão do PEREIRÃO'})).toBeInTheDocument();await waitFor(()=>expect(screen.getByText('https://preview.vercel.app')).toBeInTheDocument());
-  expect(screen.getByText(/Um worker antigo pode não informar/)).toBeInTheDocument();expect(screen.getByText(/Esta origem não é o endereço oficial/)).toBeInTheDocument();
+  expect(screen.getByText(/Um worker antigo pode não informar/)).toBeInTheDocument();expect(screen.getByText(/Esta origem não é um endereço oficial/)).toBeInTheDocument();
   expect(f.browser.location.reload).not.toHaveBeenCalled();f.controller.dispose();
+ });
+ it.each(['https://pereirao.vercel.app','https://app.pereirao.app.br'])('reconhece %s como origem do aplicativo',async origin=>{
+  const f=pwaFixture({version:A});
+  const diagnostics=await f.controller.diagnostics();
+  vi.spyOn(f.controller,'diagnostics').mockResolvedValue({...diagnostics,origin});
+  render(<MemoryRouter><PwaProvider controller={f.controller}><VersionDiagnostics/></PwaProvider></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button',{name:'Versão e atualização'}));
+  expect(await screen.findByText(origin)).toBeInTheDocument();
+  expect(screen.queryByText(/Esta origem não é um endereço oficial/)).not.toBeInTheDocument();
+  f.controller.dispose();
  });
 });
