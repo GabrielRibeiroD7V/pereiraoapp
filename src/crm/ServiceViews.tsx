@@ -1,6 +1,6 @@
 import {AppointmentHistory} from './agenda/AgendaSection';
 import {useState} from 'react';
-import {useSearchParams} from 'react-router-dom';
+import {Link,useSearchParams} from 'react-router-dom';
 import {Plus,ClipboardList,ArrowLeft,Search} from 'lucide-react';
 import {Modal} from '../components/Modal';
 import {useCrmRead,useCrmWrite} from './hooks';
@@ -38,6 +38,7 @@ function EstimateDetail({business,id,onBack}:{business:string;id:string;onBack:(
 function OrderCard({business,order,onChanged,onEstimate}:{business:string;order:Order;onChanged:()=>void;onEstimate:(id:string)=>void}){
  const action=useCrmWrite(business),[next,setNext]=useState<OrderStatus|null>(null),[showAgenda,setShowAgenda]=useState(false);
  return <article className="crm-order"><div className="crm-record"><span><strong>{order.title}</strong><small>{order.client_name}</small></span><span><b>{money(order.total_cents)}</b><small className={`crm-status crm-status--${order.status}`}>{orderLabels[order.status]}</small></span></div><div className="crm-actions"><button className="text-link" onClick={()=>onEstimate(order.estimate_id)}>Ver orçamento</button>{orderNext[order.status].map(status=><button className="text-link" key={status} onClick={()=>setNext(status)}>{status==='in_progress'?'Iniciar serviço':status==='completed'?'Concluir serviço':'Cancelar serviço'}</button>)}</div>
+ {order.status==='completed'&&<Link className="text-link" to={`/conta/gestao/${business}/financeiro?ordem=${order.id}`}>Registrar recebimento no Financeiro</Link>}
  <details onToggle={e=>setShowAgenda(e.currentTarget.open)}><summary>Atendimentos deste serviço</summary>{showAgenda&&<AppointmentHistory business={business} clientId={order.client_id} orderId={order.id}/>}</details>
  {next&&<Modal title={`Registrar serviço como ${orderLabels[next].toLowerCase()}?`} locked={action.pending} onClose={()=>setNext(null)}><p>A atualização ficará no histórico deste negócio. Não haverá cobrança automática.</p>{action.error&&<p role="alert" className="form-error">{action.error}</p>}<button className="button button--primary" disabled={action.pending} onClick={async()=>{if(await action.execute('order_status',order.id,order.version,{status:next})){setNext(null);onChanged();}}}>{action.pending?'Salvando…':'Confirmar'}</button></Modal>}
  </article>;
