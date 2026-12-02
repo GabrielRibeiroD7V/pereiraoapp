@@ -5,10 +5,15 @@ export function validateImage(file: Blob) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Formato não aceito. Escolha JPEG, PNG ou WebP. HEIC/HEIF não é suportado; exporte a foto como JPEG.');
   if (!file.size || file.size > MAX_SOURCE_BYTES) throw new Error('Escolha uma imagem de até 10 MB.');
 }
+async function boundedImageTask<T>(task: Promise<T>, ms: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try { return await Promise.race([task, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); })]); }
+  finally { if (timer !== undefined) clearTimeout(timer); }
+}
 export async function optimizeImage(file: File, onFallback?: (reason: ImagePreparationNotice) => void): Promise<Blob> {
   validateImage(file);
   let image: ImageBitmap;
-  try { image = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  try { image = await boundedImageTask(createImageBitmap(file, { imageOrientation: 'from-image' }), 15000, 'Tempo limite ao abrir a foto.'); }
   catch { throw new Error('Não foi possível abrir esta imagem. Escolha outro arquivo JPEG, PNG ou WebP.'); }
   try {
     if (!image.width || !image.height || image.width * image.height > 40_000_000) throw new Error('Esta imagem tem resolução muito alta. Escolha uma versão menor.');
@@ -40,7 +45,7 @@ export async function encodeCanvasWebp(canvas: HTMLCanvasElement, onFallback?: (
       try {
         const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
         const { encodeWebpFallback } = await import('./webpFallback');
-        blob = await encodeWebpFallback(pixels);
+        blob = await boundedImageTask(encodeWebpFallback(pixels), 20000, 'Tempo limite ao converter a foto.');
       } catch { throw new Error('A conversão compatível desta foto não pôde ser concluída. Nenhuma foto foi alterada. Confira a conexão e escolha outra foto JPEG, PNG ou WebP.'); }
     }
     if (!blob || blob.type !== 'image/webp' || !blob.size) throw new Error('A conversão não gerou uma foto WebP válida. Escolha outra imagem.');
