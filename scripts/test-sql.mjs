@@ -90,7 +90,7 @@ try {
   const localNotificationSql=join(root,'notifications.sql');
   writeFileSync(localNotificationSql,notificationSql.replace(extensionLine,'-- pg_net simulado no bootstrap local, sem HTTP.'));
   run(executable('psql'), [...args,'-f',localNotificationSql],true);
-  run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261202182800_direct_publication_and_chat_profiles.sql')],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261202184554_direct_publication_and_chat_profiles.sql')],true);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/direct_publication.sql')]);
   // Revalidar os dois canais porque a migração substitui funções de ambos.
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/internal_messages.sql')]);
