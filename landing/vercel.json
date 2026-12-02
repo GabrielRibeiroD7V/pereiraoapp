@@ -3,5 +3,13 @@
   "framework": "vite",
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/:path(.*)",
+      "has": [{ "type": "host", "value": "pereirao-landing\\.vercel\\.app" }],
+      "destination": "https://pereirao.app.br/:path*",
+      "permanent": true
+    }
+  ]
 }
