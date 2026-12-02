@@ -89,6 +89,7 @@ function Conversation() {
   const { conversationId = "" } = useParams(), repository = useMessages(), { session } = useAuth(), { revision, refresh } = useMessageStatus();
   const resume = useReturnRevision();
   const [conversation, setConversation] = useState<Conversation | null>(null), [items, setItems] = useState<ChatMessage[]>([]), [older, setOlder] = useState(false), [loading, setLoading] = useState(true), [pending, setPending] = useState(false), [body, setBody] = useState(""), [error, setError] = useState("");
+  const [customerId, setCustomerId] = useState('');
   const busy = useRef(false), request = useRef<{body:string;id:string}|null>(null), bottom = useRef<HTMLDivElement>(null), loadRevision = useRef(0);
   // Only confirmed pages enter this cache; optimistic request IDs never survive reconciliation.
   const history=useRef<{items:ChatMessage[];hasMore:boolean}>({items:[],hasMore:false}),paging=useRef(false);
@@ -107,7 +108,7 @@ function Conversation() {
       history.current=connected
         ? {...history.current,items:mergeMessages(history.current.items,page.items)}
         : {items:mergeMessages([],page.items),hasMore:page.hasMore};
-      setConversation(current); setItems(history.current.items); setOlder(history.current.hasMore); setError("");
+      setCustomerId(page.customerId); setConversation(current); setItems(history.current.items); setOlder(history.current.hasMore); setError("");
       if (document.visibilityState !== 'hidden') {
         await repository.markRead?.(conversationId);
         if(rev === loadRevision.current)refresh();
@@ -145,9 +146,9 @@ function Conversation() {
     catch (cause) { setItems(current => current.filter(item => item.id !== optimistic.id)); setBody(current => current || text); setError(messageError(cause)); }
     finally { busy.current = false; setPending(false); }
   }
-  const profile = conversation?.side === "account" ? `/pessoas/${conversation.peerId}` : conversation?.side === "customer" ? `/prestadores/${conversation.businessSlug}` : undefined;
+  const profile = conversation?.side === "account" && conversation.peerId ? `/pessoas/${conversation.peerId}` : conversation?.side === "customer" && conversation.businessSlug ? `/prestadores/${conversation.businessSlug}` : conversation?.side === "professional" && customerId ? `/pessoas/${customerId}` : undefined;
   return <div className="messages-page chat-page">
-    <header className="chat-header"><Link to="/mensagens" aria-label="Voltar às conversas"><ArrowLeft aria-hidden="true" /></Link>{conversation && <Avatar item={conversation} />}<div><h1 className="sr-only">{conversation ? nameOf(conversation) : "Conversa"}</h1>{profile ? <Link to={profile} aria-label={conversation?.side === "account" ? "Ver publicações do perfil" : "Ver perfil profissional e WhatsApp"}><strong aria-hidden="true">{conversation ? nameOf(conversation) : "Conversa"}</strong></Link> : <strong>{conversation ? nameOf(conversation) : "Conversa"}</strong>}<span>{conversation?.side === "professional" ? conversation.businessName : "PEREIRÃO"}</span></div></header>
+    <header className="chat-header"><Link to="/mensagens" aria-label="Voltar às conversas"><ArrowLeft aria-hidden="true" /></Link>{conversation && (profile ? <Link to={profile} aria-label="Abrir perfil do interlocutor"><Avatar item={conversation} /></Link> : <Avatar item={conversation} />)}<div><h1 className="sr-only">{conversation ? nameOf(conversation) : "Conversa"}</h1>{profile ? <Link to={profile} aria-label={conversation?.side === "customer" ? "Ver perfil profissional e WhatsApp" : "Ver publicações do perfil"}><strong aria-hidden="true">{conversation ? nameOf(conversation) : "Conversa"}</strong></Link> : <strong>{conversation ? nameOf(conversation) : "Conversa"}</strong>}<span>{conversation?.side === "professional" ? conversation.businessName : "PEREIRÃO"}</span></div></header>
     <main className="chat-history" aria-live="polite">{loading && <p role="status">Carregando mensagens…</p>}{error && <p role="alert" className="form-error">{error}</p>}{older && <button className="older-messages" disabled={pending} onClick={() => void loadOlder()}>Carregar mensagens anteriores</button>}<ol className="message-list" aria-label="Mensagens da conversa">{items.map(item => { const mine = item.senderId === session?.user.id; return <li key={item.id} className={mine ? "message-list__mine" : ""}><p>{item.body}</p><time dateTime={item.createdAt}>{new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(item.createdAt))}</time></li>; })}</ol><div ref={bottom} /></main>
     {conversation && <Composer value={body} setValue={setBody} onSubmit={submit} pending={pending} />}
   </div>;
