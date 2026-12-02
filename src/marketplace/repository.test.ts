@@ -18,6 +18,17 @@ function setup(response: unknown = [], status = 200, missingSchema = false) {
 }
 const filters = { query: '', categoryId: '', cityId: '', type: '' as const };
 describe('marketplace com SDK real e HTTP interceptado', () => {
+  it('lista os perfis publicados recentemente na home, incluindo Guaíra sem filtro de Mundo Novo', async () => {
+    const guaira = { ...raw, city_id: 'guaira-pr', city: { id: 'guaira-pr', name: 'Guaíra', state_code: 'PR' } };
+    const { repository, calls } = setup([guaira]);
+    const items = await repository.recentProviders!();
+    expect(items[0]?.city.id).toBe('guaira-pr');
+    const params = calls[0]?.url.searchParams;
+    expect(params?.get('status')).toBe('eq.published');
+    expect(params?.get('order')).toBe('updated_at.desc,id.asc');
+    expect(params?.get('limit')).toBe('8');
+    expect(params?.has('city_id')).toBe(false);
+  });
   it('consulta o catálogo ativo em vez de uma lista fixa no frontend',async()=>{
     const {repository,calls}=setup([{id:'beleza-estetica',name:'Beleza e Estética'}]);
     expect(await repository.getCategories()).toEqual([{id:'beleza-estetica',name:'Beleza e Estética'}]);

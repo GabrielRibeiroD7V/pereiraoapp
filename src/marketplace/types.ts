@@ -14,6 +14,7 @@ export interface PublicFilters { query: string; categoryId: string; cityId: stri
 export interface PublicMarketplace {
   getCategories(signal?: AbortSignal): Promise<{ id: string; name: string }[]>;
   search(filters: PublicFilters, page: number, signal?: AbortSignal): Promise<PublicPage<PublicProvider>>;
+  recentProviders?(signal?: AbortSignal): Promise<PublicProvider[]>;
   getProvider(slug: string, signal?: AbortSignal): Promise<PublicProvider | null>;
   getCities(signal?: AbortSignal): Promise<City[]>;
   getAreas(id: string, page: number, signal?: AbortSignal): Promise<PublicPage<City>>;
