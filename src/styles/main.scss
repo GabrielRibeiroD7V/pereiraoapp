@@ -580,3 +580,27 @@ button.back-link { display:inline-flex; align-items:center; padding:.625rem 0; b
 .hours-list dd { margin:0; overflow-wrap:anywhere; }
 .hours-status { font-weight:650; color:#536276; }.hours-status--open { color:#14683c; }
 .registration-hours summary { cursor:pointer; min-height:44px; padding-block:.625rem; font-weight:600; }
+
+/* Password visibility: keep the native form field and a touch-friendly control. */
+.form-field__password {
+  position: relative;
+  width: 100%;
+  input { padding-inline-end: 3.25rem; }
+}
+.form-field .form-field__visibility {
+  position: absolute;
+  inset-inline-end: .25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: .5rem;
+  color: var(--color-navy);
+  background: transparent;
+  cursor: pointer;
+  &:focus-visible { outline: 2px solid var(--color-navy); outline-offset: -2px; }
+}
