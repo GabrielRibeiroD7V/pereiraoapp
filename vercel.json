@@ -12,6 +12,14 @@
     "api/admin-oneoff-billing.ts": { "maxDuration": 60 },
     "api/asaas-admin-oneoff-webhook.ts": { "maxDuration": 60 }
   },
+  "redirects": [
+    {
+      "source": "/:path((?!api(?:/|$)).*)",
+      "has": [{ "type": "host", "value": "pereirao\\.vercel\\.app" }],
+      "destination": "https://app.pereirao.app.br/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     { "source": "/api/admin", "destination": "/api/admin" },
     { "source": "/api/sandbox-billing", "destination": "/api/sandbox-billing" },
