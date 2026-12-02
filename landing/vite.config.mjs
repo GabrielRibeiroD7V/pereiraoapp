@@ -11,7 +11,7 @@ const landingOrigins = {
 };
 
 function resolveOrigin(env, key, origins) {
-  const selection = env[key] ?? 'vercel';
+  const selection = env[key] ?? 'custom';
   if (!Object.hasOwn(origins, selection)) {
     throw new Error(`${key} deve ser vercel ou custom.`);
   }
