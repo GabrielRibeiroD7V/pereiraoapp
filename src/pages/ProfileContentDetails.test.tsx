@@ -170,13 +170,16 @@ it("separa gerenciamento de publicações e fotos no perfil do proprietário", a
   expect(await screen.findByRole("link", { name: "Gerenciar publicações" })).toHaveAttribute("href", `/conta/profissional/${bid}/publicacoes`);
   expect(screen.getByRole("link", { name: "Gerenciar fotos" })).toHaveAttribute("href", `/conta/profissional/${bid}/trabalhos`);
   expect(screen.getByText(/As fotos do portfólio são independentes das publicações/)).toBeVisible();
-  expect(await screen.findByRole("button", { name: "Excluir fotografia Instalação residencial" })).toBeInTheDocument();
+  expect(await screen.findByText("Instalação residencial")).toBeInTheDocument();
+  fireEvent.click(screen.getByLabelText("Opções da fotografia Instalação residencial"));
+  expect(screen.getByRole("button", { name: "Excluir fotografia Instalação residencial" })).toBeInTheDocument();
 });
 
 it("não apaga uma foto ao cancelar e só executa a exclusão após confirmação", async () => {
   const {f}=open(),remove=vi.spyOn(f.work,"deletePhoto");
   await showPhotos();
-  fireEvent.click(await screen.findByRole("button", { name: "Excluir fotografia Instalação residencial" }));
+  fireEvent.click(await screen.findByLabelText("Opções da fotografia Instalação residencial"));
+  fireEvent.click(screen.getByRole("button", { name: "Excluir fotografia Instalação residencial" }));
   expect(screen.getByRole("dialog", { name: "Excluir foto de trabalho?" })).toBeInTheDocument();
   expect(remove).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
