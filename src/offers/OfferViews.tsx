@@ -222,13 +222,13 @@ export function OffersPage({ embedded = false }: { embedded?: boolean }) {
                               className="button button--secondary"
                               onClick={() => setEditor(o)}
                             >
-                              Editar / ocultar
+                              Editar
                             </button>
                             <button
                               className="text-link"
                               onClick={() => setDeleting(o)}
                             >
-                              Excluir oferta
+                              {o.kind === "product" ? "Excluir produto" : "Excluir serviço"}
                             </button>
                           </>
                         )}
