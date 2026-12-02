@@ -25,3 +25,19 @@ it('aceita retorno de perfil pessoal e Home com query sem redirecionar para outr
  expect(validPostOrigin({key:'entry',path:'/pessoas/00000000-0000-4000-8000-000000000001'})).toBe(true);
  expect(validPostOrigin({key:'entry',path:'//evil.test/conta'})).toBe(false);
 });
+
+it('permite excluir post na página própria somente após confirmação',async()=>{
+ const p=open(post),command=vi.spyOn(p.managed,'command');
+ await screen.findByRole('heading',{level:1,name:'Trabalho demonstrativo local'});
+ fireEvent.click(screen.getByRole('button',{name:'Opções da publicação'}));
+ fireEvent.click(screen.getByRole('button',{name:'Excluir publicação'}));
+ expect(screen.getByRole('dialog',{name:'Excluir publicação?'})).toBeInTheDocument();
+ expect(command).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'Cancelar'}));
+ expect(command).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'Excluir publicação'}));
+ fireEvent.click(screen.getByRole('button',{name:'Confirmar exclusão'}));
+ await waitFor(()=>expect(command).toHaveBeenCalledWith(bid,pid,'delete'));
+ await waitFor(()=>expect(screen.getByLabelText('rota')).toHaveTextContent(`/conta/profissional/${bid}/publicacoes`));
+ expect(p.snapshot()).toHaveLength(0);
+});
