@@ -63,6 +63,17 @@ describe('gerenciamento de serviços e fotografias', () => {
     expect(screen.queryByRole('button', { name: 'Usar como foto principal' })).not.toBeInTheDocument();
     expect(screen.getByText(/Estas fotos são trabalhos realizados/)).toBeInTheDocument();
   });
+  it('exibe uma ação visível para excluir cada foto e não exclui ao cancelar', async () => {
+    const fixtures = open('trabalhos');
+    const remove = vi.spyOn(fixtures.work, 'deletePhoto');
+    await screen.findByText('Instalação residencial');
+    expect(screen.getAllByText('Excluir foto').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir fotografia Instalação residencial' }));
+    expect(screen.getByRole('dialog', { name: 'Excluir fotografia?' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(remove).not.toHaveBeenCalled();
+    expect(fixtures.snapshot().photos).toHaveLength(2);
+  });
   it('mantém a confirmação e os dados quando excluir fotografia falha', async () => {
     const fixtures = open('trabalhos'); const remove = vi.spyOn(fixtures.work, 'deletePhoto').mockRejectedValueOnce(new Error('local failure'));
     fireEvent.click(await screen.findByRole('button', { name: 'Excluir fotografia Instalação residencial' }));
