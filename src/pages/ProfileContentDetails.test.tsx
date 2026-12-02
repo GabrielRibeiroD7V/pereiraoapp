@@ -163,3 +163,33 @@ it("reutiliza foto do portfólio em novo rascunho por ação expressa sem reenvi
   expect(f.snapshot().photos).toHaveLength(2);
   expect(save.mock.calls[0]?.[2].photos[0]?.kind).toBe("portfolio");
 });
+
+it("separa gerenciamento de publicações e fotos no perfil do proprietário", async () => {
+  open();
+  await showPhotos();
+  expect(await screen.findByRole("link", { name: "Gerenciar publicações" })).toHaveAttribute("href", `/conta/profissional/${bid}/publicacoes`);
+  expect(screen.getByRole("link", { name: "Gerenciar fotos" })).toHaveAttribute("href", `/conta/profissional/${bid}/trabalhos`);
+  expect(screen.getByText(/As fotos do portfólio são independentes das publicações/)).toBeVisible();
+  expect(await screen.findByRole("button", { name: "Excluir fotografia Instalação residencial" })).toBeInTheDocument();
+});
+
+it("não apaga uma foto ao cancelar e só executa a exclusão após confirmação", async () => {
+  const {f}=open(),remove=vi.spyOn(f.work,"deletePhoto");
+  await showPhotos();
+  fireEvent.click(await screen.findByRole("button", { name: "Excluir fotografia Instalação residencial" }));
+  expect(screen.getByRole("dialog", { name: "Excluir foto de trabalho?" })).toBeInTheDocument();
+  expect(remove).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(remove).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Excluir fotografia Instalação residencial" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
+  await waitFor(()=>expect(remove).toHaveBeenCalledOnce());
+  await waitFor(()=>expect(screen.queryByRole("button", { name: "Excluir fotografia Instalação residencial" })).not.toBeInTheDocument());
+});
+
+it("não oferece exclusão de foto na prévia somente leitura", async () => {
+  open(createWorkFixtures(),true);
+  await showPhotos();
+  await screen.findByRole("button", { name: "Ampliar fotografia Instalação residencial" });
+  expect(screen.queryByRole("button", { name: "Excluir fotografia Instalação residencial" })).not.toBeInTheDocument();
+});

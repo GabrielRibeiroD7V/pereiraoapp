@@ -81,3 +81,19 @@
 .professional-linkedin { display: inline-flex; align-items: center; min-height: 2.75rem; overflow-wrap: anywhere; }
 .profile-framing__adjustments { margin-block: .5rem; }
 .profile-framing__adjustments > summary { min-height: 2.75rem; padding-block: .625rem; cursor: pointer; color: var(--color-secondary); font-size: .875rem; }
+
+
+/* Owner work management: obvious navigation and safe quick actions. */
+.profile-preview {
+  .profile-manage-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: .625rem; margin: .625rem 0 1.25rem; }
+  .profile-manage-link { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; font-weight: 700; font-size: .875rem; text-decoration: none; }
+  .profile-work-heading { padding-inline-start: .75rem; border-inline-start: 3px solid #1399bb; color: var(--color-navy); margin: 1.125rem 0 .75rem; font-weight: 800; }
+  .profile-post-quick-manage { display: inline-flex; align-items: center; justify-content: center; gap: .375rem; margin: .375rem; min-height: 2.75rem; padding: .375rem .625rem; border: 1px solid #b8d9e4; border-radius: .5rem; color: var(--color-navy); background: #e9f8fc; text-decoration: none; font-weight: 700; font-size: .8125rem; }
+  .profile-post-quick-manage:focus-visible { outline: 2px solid #1399bb; outline-offset: 2px; }
+  .profile-manage-photos { gap: .5rem; }
+  .profile-manage-photos > li { overflow: hidden; border-radius: .625rem; background: var(--color-surface); }
+  .profile-photo-quick-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .25rem; padding: .375rem; }
+  .profile-photo-quick-actions button { display: inline-flex; align-items: center; justify-content: center; gap: .25rem; min-width: 0; min-height: 2.75rem; padding: .375rem .2rem; border: 1px solid #cbd5e1; border-radius: .5rem; background: #fff; color: var(--color-navy); font-size: .75rem; font-weight: 700; cursor: pointer; }
+  .profile-photo-quick-actions button.is-delete { border-color: #f1c4ca; color: #a41b2c; }
+  .profile-photo-quick-actions button:focus-visible { outline: 2px solid #1399bb; outline-offset: 2px; }
+}
