@@ -64,6 +64,23 @@ export function createPublicMarketplace(client: SupabaseClient<Database>): Publi
       if (result.error) throw result.error;
       return page((result.data ?? []).map(provider), current, SEARCH_SIZE);
     },
+    async recentProviders(signal) {
+      const read = (columns: string) => client.from('businesses')
+        .select(columns + (profileReady ? ',profile_avatar_path' : ''))
+        .eq('status', 'published').order('updated_at', { ascending: false }).order('id').limit(8)
+        .abortSignal(signal ?? new AbortController().signal).overrideTypes<RawProvider[], { merge: false }>();
+      let result = await read(relationReady ? PUBLIC_COLUMNS : LEGACY_PUBLIC_COLUMNS);
+      if (result.error && ['42703','PGRST204'].includes(result.error.code) && result.error.message.includes('profile_avatar_path')) {
+        profileReady = false;
+        result = await read(relationReady ? PUBLIC_COLUMNS : LEGACY_PUBLIC_COLUMNS);
+      }
+      if (result.error && relationReady && missingSpecialties(result.error)) {
+        relationReady = false;
+        result = await read(LEGACY_PUBLIC_COLUMNS);
+      }
+      if (result.error) throw result.error;
+      return (result.data ?? []).map(provider);
+    },
     async getProvider(slug, signal) {
       if (!validSlug(slug)) return null;
       const read = (columns: string) => client.from('businesses').select(columns + (profileReady ? ',profile_avatar_path' : '')).eq('status', 'published').eq('slug', slug)
