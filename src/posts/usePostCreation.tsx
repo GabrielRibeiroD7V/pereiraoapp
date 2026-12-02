@@ -58,6 +58,7 @@ export function usePostCreation(
         onSave={async (id, value) => {
           if (!managed) throw { code: "SETUP_REQUIRED" };
           await managed.save(businessId, id, value);
+          await managed.command(businessId, id, 'publish');
           onSaved();
         }}
       />
