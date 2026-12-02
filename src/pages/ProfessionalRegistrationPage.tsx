@@ -95,6 +95,8 @@ export function ProfessionalRegistrationPage() {
     if (message) { setError(message); return; }
     if(step===3&&attendance&&locationError(attendance)){setError(locationError(attendance));return;}
     if (step < 3) { setStep(step + 1); return; }
+    if (!input.description.trim() || !normalizeRegistration(input).whatsapp) { setError('Preencha a descrição e o WhatsApp antes de publicar.'); return; }
+    if (!repository.publication) { setError('Publicação indisponível. Tente novamente.'); return; }
     const hoursError=validateHours(hours);if(hoursError){setError(hoursError);return;}
     submitting.current = true; setPending(true); setError(null);
     const normalized = normalizeRegistration(input);
@@ -114,8 +116,10 @@ export function ProfessionalRegistrationPage() {
         const saved=await presence.read(id,true);
         await presence.command(id,'location',{...attendance,version:saved.location?.version??0});
       }
+      const editable = await repository.getEditable(id);
+      if (editable.business.status !== 'published') await repository.publication(id, 'publish', editable.business.status);
       if (!businessId || readCheckpoint(uid)?.businessId === id) clearCheckpoint(uid);
-      navigate('/conta', { replace: true, state: { saved: true, businessId: id } });
+      navigate(`/conta/profissional/${id}/perfil`, { replace: true, state: { saved: true, businessId: id } });
     } catch (cause) {
       if (typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === '23505' && !checkpoint.current?.businessId) {
         checkpoint.current = null; clearCheckpoint(uid);
@@ -130,9 +134,9 @@ export function ProfessionalRegistrationPage() {
     {loading && <p role="status">Carregando informações do cadastro…</p>}
     {!repository && <p role="status" className="form-notice">O cadastro ainda está sendo preparado. Continue explorando o PEREIRÃO.</p>}
     {error && <p role="alert" className="form-error">{error}</p>}
-    {savedId && !businessId && <p className="form-notice">Seu rascunho já foi criado. Ao tentar novamente, continuaremos no mesmo perfil.</p>}
+    {savedId && !businessId && <p className="form-notice">Seus dados foram preservados. Ao tentar novamente, continuaremos no mesmo perfil.</p>}
     {(businessId || savedId) && <div className="registration-photo-link"><strong>Seu perfil</strong><p>Veja como ele aparece para os clientes. A prévia mostra os dados já salvos.</p><div className="registration-preview-actions"><Link className="button button--primary" to={`/conta/profissional/${businessId ?? savedId}/previa`}>Ver prévia do perfil</Link><Link className="button button--secondary" to={`/conta/profissional/${businessId ?? savedId}/editar?secao=conteudo`}>Gerenciar conteúdo</Link></div></div>}
-    {!businessId && !savedId && <p className="field-help">Depois de salvar o rascunho, você poderá adicionar fotos e escolher a foto principal.</p>}
+    {!businessId && !savedId && <p className="field-help">Depois de publicar, você poderá adicionar fotos e escolher a foto principal.</p>}
     {catalog && <>
       {(catalog.categories.length === 0 || catalog.cities.length === 0) && <p role="status" className="form-notice">Ainda não há cidade ou categoria disponível para concluir o cadastro.</p>}
       <StepProgress labels={steps} step={step} />
@@ -157,7 +161,7 @@ export function ProfessionalRegistrationPage() {
           </>}
           {step === 3 && <>
             <FormField id="business-whatsapp" label="WhatsApp" type="tel" autoComplete="tel" placeholder="55 + DDD + número" value={input.whatsapp} maxLength={24} onChange={(event) => change('whatsapp', event.target.value)} />
-            <p className="field-help">Obrigatório antes da publicação. Você pode completar depois, no rascunho.</p>
+            <p className="field-help">Obrigatório para publicar seu perfil.</p>
             <details className="registration-hours"><summary>Horários de atendimento (opcional)</summary><p className="field-help">Empresas e autônomos podem informar os horários. Sem preencher, o perfil mostra “Horário não informado”.</p><HoursFields value={hours} onChange={setHours} disabled={!hoursAvailable}/>{!hoursAvailable&&<p className="field-help">{hoursLoadError?'Horários indisponíveis agora. O perfil pode ser salvo sem alterar horários existentes.':'Horários aguardam ativação. Você pode continuar o cadastro.'}</p>}</details>
             <FormField id="business-instagram" label="Instagram (opcional)" placeholder="usuario" value={input.instagram} maxLength={31} onChange={(event) => change('instagram', event.target.value)} />
             {input.type === 'empresa' && <details className="private-details" open={Boolean(input.legalName || input.taxId) || undefined}><summary><ShieldCheck size={18} aria-hidden="true" />Dados empresariais privados <span>Opcional</span></summary>
@@ -175,17 +179,18 @@ export function ProfessionalRegistrationPage() {
                 <dt>Cidade de origem</dt><dd>{catalog.cities.filter(city => city.id === input.cityId).map(city => `${city.name}/${city.state_code}`)}</dd>
                 <dt>Atendimento</dt><dd>{catalog.cities.filter((city) => normalizeRegistration(input).areaCityIds.includes(city.id)).map((city) => `${city.name}/${city.state_code}`).join(', ')}</dd>
               </dl>
-              <p className="field-help">Este perfil não será publicado automaticamente.</p>
+              <p className="field-help">Ao confirmar, seus dados públicos ficarão disponíveis aos clientes.</p>
             </section>
           </>}
+          {step===3&&catalog&&<section aria-label="Local de atendimento no cadastro"><label className="presence-consent"><input type="checkbox" checked={attendance!==null} onChange={e=>setAttendance(e.target.checked?{...emptyLocation}:null)}/>Configurar local de atendimento agora (opcional)</label>{attendance&&<AttendanceFields location={attendance} catalog={catalog} update={(key,value)=>setAttendance(current=>current?{...current,[key]:value,...(key==='mode'&&value==='home'?{public_address:false}:{})}:current)}/>}<p className="field-help">Você também poderá configurar endereço e equipe na edição do perfil após publicar o perfil.</p></section>}
         </fieldset>
         <div className="registration-actions">
           {step > 1 && <button className="button button--secondary" type="button" disabled={pending} onClick={() => { setError(null); setStep(step - 1); }}><ArrowLeft size={17} aria-hidden="true" />Voltar</button>}
-          <button className="button button--primary" type="submit" disabled={pending || catalog.categories.length === 0 || catalog.cities.length === 0}>{pending ? 'Salvando…' : step === 3 ? 'Salvar rascunho' : 'Continuar'}{step < 3 && <ArrowRight size={17} aria-hidden="true" />}</button>
+          <button className="button button--primary" type="submit" disabled={pending || catalog.categories.length === 0 || catalog.cities.length === 0}>{pending ? 'Salvando…' : step === 3 ? 'Publicar meu perfil' : 'Continuar'}{step < 3 && <ArrowRight size={17} aria-hidden="true" />}</button>
         </div>
       </form>
-      {step===3&&catalog&&<section aria-label="Local de atendimento no cadastro"><label className="presence-consent"><input type="checkbox" checked={attendance!==null} onChange={e=>setAttendance(e.target.checked?{...emptyLocation}:null)}/>Configurar local de atendimento agora (opcional)</label>{attendance&&<AttendanceFields location={attendance} catalog={catalog} update={(key,value)=>setAttendance(current=>current?{...current,[key]:value,...(key==='mode'&&value==='home'?{public_address:false}:{})}:current)}/>}<p className="field-help">Você também poderá configurar endereço e equipe na edição do perfil após salvar o rascunho.</p></section>}
-      <p className="registration-assurance"><ShieldCheck size={16} aria-hidden="true" />Ao concluir, seu perfil será salvo como rascunho. Você decide quando colocar o perfil no ar.</p>
+
+      <p className="registration-assurance"><ShieldCheck size={16} aria-hidden="true" />Ao concluir, seu perfil será publicado e ficará disponível aos clientes.</p>
     </>}
     <Link className="text-link" to="/conta" state={{ businessId: businessId ?? savedId }}>Voltar ao meu perfil</Link>
   </div>;
