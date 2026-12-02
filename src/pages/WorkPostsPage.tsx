@@ -174,6 +174,7 @@ export function WorkPostsPage({ embedded = false, onChanged }: { embedded?: bool
               onClose={() => setEditor(null)}
               onSave={async (id, input) => {
                 await managed!.save(businessId, id, input);
+                await managed!.command(businessId, id, 'publish');
                 state.retry(); onChanged?.();
               }}
             />
