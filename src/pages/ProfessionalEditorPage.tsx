@@ -1,3 +1,4 @@
+import { invalidatePublicQueries } from '../marketplace/usePublicQuery';
 import{WorkingHoursEditor}from'../hours/WorkingHours';
 import {OffersPage} from '../offers/OfferViews';
 import {useOffers} from '../offers/OffersProvider';
@@ -93,17 +94,19 @@ export function ProfessionalEditorPage() {
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!input || !catalog || !repository || busy.current || (!dirty && saved?.business.status === 'published')) return;
-    if (saved?.business.status !== 'published' && (!repository.publication || !input.description.trim() || !normalizeRegistration(input).whatsapp)) { setError('Preencha a bio e o WhatsApp para publicar o perfil.'); return; }
+    if (saved?.business.status !== 'published' && !repository.publication) { setError('Publicação indisponível. Tente novamente.'); return; }
+    if (saved?.business.status !== 'published' && (input.description.trim().length < 2 || !normalizeRegistration(input).whatsapp)) { setError('Preencha a bio e o WhatsApp para publicar o perfil.'); return; }
     if(hoursDirty||hoursBusy){setError('Salve ou cancele os horários antes de salvar os demais dados do perfil.');return;}
     const message = validateRegistration(input, catalog, 3);
     if (message) { setError(message); return; }
     const requestEpoch = epoch.current;
     busy.current = true; setPending(true); setError(''); setNotice('');
     try {
-      await repository.saveDraft(businessId, normalizeRegistration(input));
+      if (dirty) await repository.saveDraft(businessId, normalizeRegistration(input));
       // Refresh only from persisted data, including the concurrency snapshot for specialties.
       const current = await repository.getEditable(businessId);
       if (current.business.status !== 'published') await repository.publication!(businessId, 'publish', current.business.status);
+      invalidatePublicQueries();
       const value = await repository.getEditable(businessId);
       if (epoch.current !== requestEpoch) return;
       setSaved(value); setInput(value.input); setRevision(value => value + 1);
@@ -168,9 +171,9 @@ export function ProfessionalEditorPage() {
           </section> },
           { id: 'previa', label: 'Prévia', content: <section aria-label="Prévia dos dados salvos"><p className="form-notice">Prévia privada dos dados salvos. Alterações ainda não salvas não aparecem aqui.</p>{section === 'previa' && <ProfilePreviewPage key={`${businessId}:${revision}`} businessIdOverride={businessId} embedded readOnly />}</section> },
         ]} />
-        {(section === 'perfil' || section === 'atendimento') && <div className="profile-editor__actions"><button type="submit" form={section === 'perfil' ? 'profile-identity-form' : 'profile-coverage-form'} className="button button--primary" disabled={pending || (!dirty && saved.business.status === 'published')}>{pending ? 'Salvando…' : saved.business.status === 'published' ? 'Salvar alterações' : 'Publicar meu perfil'}</button><button type="button" className="button button--secondary" disabled={pending || !dirty} onClick={discard}>Cancelar alterações</button></div>}
       </div>
       <p hidden={section !== 'perfil'}><Link className="button button--secondary" to={`/conta/profissional/${businessId}/apresentacao`}>{input.type === 'empresa' ? 'Atuação, título e LinkedIn' : 'Profissão, título e LinkedIn'}</Link></p>
+      {(section === 'perfil' || section === 'atendimento') && <div className="profile-editor__actions"><button type="submit" form={section === 'perfil' ? 'profile-identity-form' : 'profile-coverage-form'} className="button button--primary" disabled={pending || (!dirty && saved.business.status === 'published')}>{pending ? 'Salvando…' : saved.business.status === 'published' ? 'Salvar alterações' : 'Publicar meu perfil'}</button><button type="button" className="button button--secondary" disabled={pending || !dirty} onClick={discard}>Cancelar alterações</button></div>}
       <p className="field-help">Ao confirmar a publicação, seu perfil ficará disponível aos clientes.</p>
     </>}
     {leave && <Modal title="Descartar alterações não salvas?" onClose={() => setLeave(null)}><p>As informações ainda não salvas não aparecerão na prévia.</p><div className="work-actions"><button type="button" className="button button--secondary" onClick={() => setLeave(null)}>Continuar editando</button><button type="button" className="button button--primary" onClick={() => { const destination = leave; setLeave(null); navigate(destination, { state: { businessId } }); }}>Descartar e sair</button></div></Modal>}

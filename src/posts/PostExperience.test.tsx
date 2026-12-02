@@ -35,10 +35,10 @@ it('editar a publicação atualiza imediatamente capa, feed e detalhe; cancelar 
  fireEvent.click(within(await screen.findByRole('article',{name:'Trabalho demonstrativo local'})).getByRole('button',{name:'Editar publicação'}));
  fireEvent.change(await screen.findByLabelText('Título do trabalho'),{target:{value:'Título atualizado no teste'}});
  fireEvent.change(screen.getByLabelText('Legenda ou descrição da publicação'),{target:{value:'Legenda atualizada no teste'}});
- fireEvent.click(screen.getByRole('button',{name:'Confirmar fotos e salvar rascunho'}));
+ fireEvent.click(screen.getByRole('button',{name:'Publicar'}));
  await screen.findByRole('heading',{name:'Título atualizado no teste'});fireEvent.click(screen.getByRole('button',{name:'Voltar'}));await screen.findByRole('link',{name:'Abrir publicação Título atualizado no teste'});expect(save).toHaveBeenCalledOnce();
  fireEvent.click(screen.getByRole('link',{name:'Abrir publicação Título atualizado no teste'}));
- const feed=await screen.findByRole('article',{name:'Título atualizado no teste'});expect(feed).toHaveTextContent('Legenda atualizada no teste');expect(feed).toHaveTextContent('Rascunho — só você vê');
+ const feed=await screen.findByRole('article',{name:'Título atualizado no teste'});expect(feed).toHaveTextContent('Legenda atualizada no teste');expect(feed).not.toHaveTextContent('só você vê');
  expect(within(feed).getAllByRole('figure')).toHaveLength(2);expect(within(feed).queryByRole('link',{name:'Conversar'})).not.toBeInTheDocument();
  fireEvent.click(within(feed).getByRole('button',{name:'Opções da publicação'}));
  fireEvent.click(within(feed).getByRole('button',{name:'Editar publicação'}));fireEvent.change(await screen.findByLabelText('Título do trabalho'),{target:{value:'Não salvar'}});fireEvent.click(screen.getByRole('button',{name:'Cancelar'}));expect(save).toHaveBeenCalledOnce();

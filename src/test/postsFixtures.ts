@@ -52,7 +52,7 @@ export function postsFixtures(businessStatus = "published", empty = false) {
       return { items: [...fixturePostPhotos], page, hasNext: page === 1 };
     },
     imageUrl: async () => fixtureImage,
-    save: async (bid, id, input) => {
+    save: async (bid, id, input, publish) => {
       check(bid);
       const old = rows.find((p) => p.id === id);
       const value: ManagedPost = {
@@ -61,12 +61,12 @@ export function postsFixtures(businessStatus = "published", empty = false) {
         title: input.title,
         description: input.description,
         status:
-          old?.status === "published"
+          publish ? "published" : old?.status === "published"
             ? "unpublished"
             : (old?.status ?? "draft"),
         created_at: old?.created_at ?? "",
         updated_at: "",
-        published_at: old?.published_at ?? null,
+        published_at: old?.published_at ?? (publish ? "2026-11-20T21:00:00Z" : null),
         images: input.photos,
       };
       rows = old

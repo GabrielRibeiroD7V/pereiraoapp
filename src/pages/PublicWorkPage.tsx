@@ -9,7 +9,7 @@ import { Modal } from '../components/Modal';
 import { useAuth } from '../auth/AuthProvider';
 import { useProfessionalRepository } from '../professional/ProfessionalProvider';
 import { useMarketplace } from '../marketplace/MarketplaceProvider';
-import { ContactLinks } from '../marketplace/ContactLinks';
+import { WorkContactLinks } from '../posts/WorkContactLinks';
 import { usePosts } from '../posts/PostsProvider';
 import { PostContent } from '../posts/PostContent';
 import { usePublicQuery } from '../marketplace/usePublicQuery';
@@ -44,9 +44,11 @@ export function PublicWorkPage() {
         actions={<>
           {(mine||post.business.profilePublic!==false)&&<Link className="post-action" to={mine?`/conta/profissional/${post.businessId}/perfil`:profilePath} aria-label={`Ver perfil de ${post.business.name}`}>Ver perfil</Link>}
           {(mine||post.business.profilePublic!==false)&&<Link className="post-action" to={`${mine?`/conta/profissional/${post.businessId}/perfil`:profilePath}#servicos`}>Conferir serviços</Link>}
-          {visitor && <Link className="post-action" to={post.business.profilePublic===false?`/mensagens/projeto/${post.id}`:`/mensagens/iniciar/${post.businessId}`}>Conversar</Link>}
-          {visitor && post.business.profilePublic!==false && provider.data?.id===post.businessId && <ContactLinks name={post.business.name} whatsapp={provider.data.whatsapp} compact/>}
-          {provider.error&&visitor&&<p role="status">Contato por WhatsApp indisponível no momento. Você pode abrir o perfil ou conversar pelo PEREIRÃO.</p>}
+          {visitor && <WorkContactLinks name={post.business.name}
+            whatsapp={post.business.profilePublic !== false && provider.data?.id === post.businessId ? provider.data?.whatsapp : null}
+            instagram={post.business.profilePublic !== false && provider.data?.id === post.businessId ? provider.data?.instagram : null}
+            conversation={post.business.profilePublic === false ? `/mensagens/projeto/${post.id}` : `/mensagens/iniciar/${post.businessId}`} />}
+          {provider.error && visitor && <p role="status">Contatos externos indisponíveis no momento.</p>}
         </>}/>
       <PostOffer post={postId} kind="professional"/><ReportContent kind="post" id={post.id}/>{enlarged && <Modal title="Fotografia do trabalho" onClose={()=>setEnlarged(null)}><div className="public-enlarged"><PublicImage businessId={post.businessId} path={enlarged.path} alt={enlarged.caption ?? post.title}/></div><p><strong>{post.business.name}</strong></p><p className="post-full-description">{post.description || 'Esta publicação não tem legenda.'}</p></Modal>}
     </> : !state.loading&&!state.error&&<><PageHeader title="Trabalho indisponível"/><p>Esta publicação não está disponível publicamente.</p></>}

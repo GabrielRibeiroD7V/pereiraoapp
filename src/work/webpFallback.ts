@@ -2,7 +2,7 @@
 export function encodeWebpFallback(data: ImageData): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./webp.worker.ts', import.meta.url), { type: 'module' });
-    const timer = window.setTimeout(() => finish(), 30_000);
+    const timer = window.setTimeout(() => finish(), 15_000);
     function finish(blob?: Blob) {
       window.clearTimeout(timer); worker.terminate();
       if (blob) resolve(blob); else reject(new Error('WebP fallback failed'));

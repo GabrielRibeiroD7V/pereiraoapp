@@ -7,8 +7,11 @@
 .notification-control button,.notification-state { display:flex; align-items:center; gap:.4rem; margin:0; padding:.55rem .7rem; border:1px solid var(--color-border); border-radius:999px; color:var(--color-navy); background:#fff; font:inherit; font-size:.78rem; font-weight:700; white-space:nowrap; }
 .notification-control small { max-width:12rem; text-align:right; color:var(--color-secondary); }
 .conversation-list { list-style:none; padding:0; margin:0; display:grid; }
-.conversation-list li { border-bottom:1px solid var(--color-border); }
-.conversation-list a { position:relative; display:flex; align-items:center; gap:.85rem; min-height:5.25rem; padding:.8rem .15rem; color:var(--color-navy); text-decoration:none; }
+.conversation-list li { display:flex; align-items:center; gap:.85rem; min-height:5.25rem; padding:.65rem .15rem; border-bottom:1px solid var(--color-border); }
+.conversation-list a { color:var(--color-navy); text-decoration:none; }
+.conversation-list__avatar { flex:0 0 auto; }
+.conversation-list__profile { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.conversation-list a.conversation-list__preview { display:block; position:relative; min-height:2rem; padding-top:.25rem; }
 .chat-avatar { display:block; flex:0 0 3.55rem; width:3.55rem; height:3.55rem; border-radius:50%; overflow:hidden; background:#eef4ff; }
 .chat-avatar > img,.chat-avatar .profile-avatar,.chat-avatar .public-avatar-fallback { width:100%; height:100%; border-radius:50%; object-fit:cover; }
 .chat-avatar .public-avatar-fallback { display:grid; place-items:center; color:var(--color-secondary); }
@@ -19,7 +22,7 @@
 .conversation-list time { flex:0 0 auto; font-size:.72rem; }
 .conversation-list__preview { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; padding-right:1.8rem; }
 .conversation-list__unread strong,.conversation-list__unread .conversation-list__preview { color:var(--color-navy); font-weight:800; }
-.conversation-list__badge { position:absolute; right:.25rem; bottom:.75rem; display:grid; place-items:center; min-width:1.35rem; height:1.35rem; padding:0 .3rem; border-radius:999px; background:#e12c3b; color:#fff; font-size:.7rem; font-weight:800; }
+.conversation-list__badge { position:absolute; right:.25rem; top:.1rem; display:grid; place-items:center; min-width:1.35rem; height:1.35rem; padding:0 .3rem; border-radius:999px; background:#e12c3b; color:#fff; font-size:.7rem; font-weight:800; }
 .chat-empty { display:grid; justify-items:center; align-content:center; gap:.35rem; min-height:18rem; padding:2rem; text-align:center; color:var(--color-secondary); }
 .chat-empty strong { color:var(--color-navy); font-size:1.15rem; }
 .chat-empty p { margin:.2rem 0 1rem; }

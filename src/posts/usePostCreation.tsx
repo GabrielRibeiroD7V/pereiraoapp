@@ -1,3 +1,4 @@
+import { invalidatePublicQueries } from '../marketplace/usePublicQuery';
 import type { PostPhoto } from "./types";
 import { useRef, useState } from "react";
 import { PostEditor } from "./PostEditor";
@@ -32,7 +33,7 @@ export function usePostCreation(
         hidden
         ref={input}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
         multiple
         aria-label="Selecionar fotos para nova publicação"
         onChange={(event) => {
@@ -57,8 +58,8 @@ export function usePostCreation(
         onClose={() => setFiles(null)}
         onSave={async (id, value) => {
           if (!managed) throw { code: "SETUP_REQUIRED" };
-          await managed.save(businessId, id, value);
-          await managed.command(businessId, id, 'publish');
+          await managed.save(businessId, id, value, true);
+          invalidatePublicQueries();
           onSaved();
         }}
       />

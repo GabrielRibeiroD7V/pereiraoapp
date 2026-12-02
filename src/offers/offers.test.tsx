@@ -93,7 +93,7 @@ describe("ofertas reais, sem inferir tipo pela categoria", () => {
       target: { value: "limpeza" },
     });
     expect(screen.queryByLabelText("Preço (R$)")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText("Salvar oferta"));
+    fireEvent.click(screen.getByText("Publicar"));
     await waitFor(() =>
       expect(repo.save).toHaveBeenCalledWith(
         "business",
@@ -102,7 +102,7 @@ describe("ofertas reais, sem inferir tipo pela categoria", () => {
           name: "Limpeza de telhados especiais",
           pricingType: "quote",
           price: "",
-          active: false,
+          active: true,
         }),
       ),
     );
@@ -132,7 +132,7 @@ describe("ofertas reais, sem inferir tipo pela categoria", () => {
     fireEvent.change(screen.getByLabelText("Preço (R$)"), {
       target: { value: "0" },
     });
-    fireEvent.click(screen.getByText("Salvar oferta"));
+    fireEvent.click(screen.getByText("Publicar"));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "maior que zero",
     );

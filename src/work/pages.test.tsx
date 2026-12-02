@@ -19,7 +19,7 @@ describe('gerenciamento de serviços e fotografias', () => {
     fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: 'eletrica' } });
     fireEvent.change(screen.getByLabelText('Tipo de preço'), { target: { value: 'fixed' } });
     fireEvent.change(screen.getByLabelText('Preço (R$)'), { target: { value: '150,99' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar serviço' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar serviço' }));
     expect(await screen.findByRole('heading', { name: 'Serviço novo' })).toBeInTheDocument();
     expect(save).toHaveBeenCalledWith(fixtureBusinessId, expect.any(String), expect.objectContaining({ price: '150,99', pricingType: 'fixed' }), true);
     expect(within(screen.getByRole('navigation', { name: 'Navegação principal' })).getAllByRole('link')).toHaveLength(4);
@@ -39,7 +39,7 @@ describe('gerenciamento de serviços e fotografias', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Adicionar serviço' }));
     fireEvent.change(screen.getByLabelText('Nome do serviço'), { target: { value: 'Serviço sob orçamento' } });
     fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: 'eletrica' } });
-    const form = screen.getByRole('button', { name: 'Salvar serviço' }).closest('form')!;
+    const form = screen.getByRole('button', { name: 'Publicar serviço' }).closest('form')!;
     fireEvent.submit(form); fireEvent.submit(form);
     expect(save).toHaveBeenCalledOnce(); expect(screen.getByRole('button', { name: 'Salvando…' })).toBeDisabled();
     resolve(); await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -53,7 +53,7 @@ describe('gerenciamento de serviços e fotografias', () => {
     expect(await screen.findByAltText('Prévia da fotografia selecionada')).toBeInTheDocument();
     expect(upload).not.toHaveBeenCalled(); expect(optimizeImage).toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText('Legenda (opcional)'), { target: { value: 'Nova foto local' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Enviar fotografia' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(await screen.findByText('Nova foto local')).toBeInTheDocument(); expect(upload).toHaveBeenCalledOnce(); expect(revoke).toHaveBeenCalledWith('blob:local-only');
   });

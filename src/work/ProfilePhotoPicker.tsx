@@ -78,7 +78,7 @@ export function ProfilePhotoPicker({ businessId, path, repository, onSaved, acti
         : 'Não foi possível confirmar o envio. Tente novamente para verificar o resultado, sem duplicar a fotografia.');
     } finally { busy.current = false; setPending(false); }
   }
-  const picker = <input ref={input} type="file" hidden aria-label="Selecionar foto principal" accept="image/jpeg,image/png,image/webp" onChange={event => void prepare(event.target.files?.[0])} />;
+  const picker = <input ref={input} type="file" hidden aria-label="Selecionar foto principal" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" onChange={event => void prepare(event.target.files?.[0])} />;
   return <>
     {!open && picker}
     <button type="button" className="profile-photo-trigger" aria-label="Alterar foto principal" disabled={pending || processing} onClick={choose}>

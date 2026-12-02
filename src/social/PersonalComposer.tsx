@@ -1,3 +1,4 @@
+import { invalidatePublicQueries } from '../marketplace/usePublicQuery';
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "../components/Modal";
 import { PostContent } from "../posts/PostContent";
@@ -80,19 +81,19 @@ export function PersonalComposer({
       void add(files);
     }
   }, []);
-  async function save(publish: boolean) {
+  async function save() {
     if (!repository || locked.current) return;
     locked.current = true;
     setBusy(true);
     setError("");
     try {
-      await repository.save(id, { title, description, images: photos });
-      if (publish) await repository.command(id, "publish");
+      await repository.save(id, { title, description, images: photos }, true);
+      invalidatePublicQueries();
       onSaved(id);
     } catch (e) {
       setError(
         postError(e) +
-          " Se o envio foi interrompido, tente novamente: o mesmo rascunho e as mesmas fotos serão recuperados.",
+          " Se o envio foi interrompido, tente novamente: as fotos selecionadas serão reaproveitadas.",
       );
     } finally {
       locked.current = false;
@@ -108,20 +109,20 @@ export function PersonalComposer({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          void save(false);
+          void save();
         }}
         data-pwa-dirty="true"
       >
         <p>
           Fotos da sua conta pessoal. Não é necessário ter negócio ou serviço.
           Até seis imagens JPEG, PNG ou WebP; 10 MB por original, 5 MB após
-          preparação. HEIC não é suportado.
+          preparação. Se o aparelho não abrir uma foto HEIC, envie uma cópia em JPEG.
         </p>
         <input
           ref={input}
           type="file"
           multiple
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
           className="visually-hidden"
           aria-label="Escolher fotos da publicação pessoal"
           onChange={(e) => {
@@ -209,9 +210,7 @@ export function PersonalComposer({
           />
         </section>
         <p>
-          Publicar torna sua identificação de autor e estas fotos públicas
-          imediatamente. Salvar rascunho mantém tudo privado. Alterar um post
-          publicado o retira do ar até você publicá-lo novamente.
+          Sua identificação de autor e as fotos ficam públicas ao publicar.
         </p>
         {error && (
           <p role="alert" className="form-error">
@@ -228,19 +227,11 @@ export function PersonalComposer({
             Cancelar
           </button>
           <button
-            className="button button--secondary"
-            disabled={busy || preparing || !photos.length || !repository}
-            type="submit"
-          >
-            Salvar rascunho
-          </button>
-          <button
             className="button button--primary"
-            type="button"
+            type="submit"
             disabled={busy || preparing || !photos.length || !repository}
-            onClick={() => void save(true)}
           >
-            {busy ? "Salvando…" : "Publicar"}
+            {busy ? "Publicando…" : initial?.status === "published" ? "Salvar alterações" : "Publicar"}
           </button>
         </div>
       </form>
@@ -267,7 +258,7 @@ export function PersonalPublisher({
         ref={input}
         type="file"
         multiple
-        accept="image/jpeg,image/png,image/webp"
+        accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
         className="visually-hidden"
         aria-label="Fotos para nova publicação pessoal"
         onChange={(e) => {

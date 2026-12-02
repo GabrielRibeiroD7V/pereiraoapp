@@ -604,3 +604,20 @@ button.back-link { display:inline-flex; align-items:center; padding:.625rem 0; b
   cursor: pointer;
   &:focus-visible { outline: 2px solid var(--color-navy); outline-offset: -2px; }
 }
+
+.work-contact-links, .work-contact-links .public-contacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem;
+}
+.work-contact-links .contact-circle {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-basis: 2.25rem;
+}
+.work-contact-links .contact-circle svg { width: 1rem; height: 1rem; }
+.work-contact-chat { background: var(--color-navy); }
+.profile-post-public-tile > .work-contact-links, .profile-post-grid > li > .work-contact-links {
+  padding: .25rem .125rem;
+}

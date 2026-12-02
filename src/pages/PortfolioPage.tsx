@@ -1,3 +1,4 @@
+import { invalidatePublicQueries } from '../marketplace/usePublicQuery';
 import { useSearchParams } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Image, PencilLine, Plus, Trash2 } from 'lucide-react';
@@ -49,6 +50,7 @@ export function PortfolioPage({ embedded = false, onChanged }: { embedded?: bool
         if (editor !== 'new' && editor.media_state === 'ready') await state.repository!.savePhotoDetails(state.businessId, id, caption, serviceId);
         else if (file) await state.repository!.uploadPhoto(state.businessId, id, file, caption, serviceId);
         else { await state.repository!.savePhotoDetails(state.businessId, id, caption, serviceId); await state.repository!.finalizePhoto(state.businessId, id); }
+        invalidatePublicQueries();
       } finally { state.refresh(); onChanged?.(); }
     }} />}
     {deleting && <Modal title="Excluir fotografia?" locked={pending} onClose={() => { setDeleting(null); setError(null); }}><p>A fotografia será removida do portfólio e do armazenamento. Esta ação não pode ser desfeita.</p>{state.data.business.avatar_path === deleting.storage_path && <p>Ela é a foto legada de apresentação. O retrato separado, se houver, será preservado.</p>}{error && <p role="alert" className="form-error">{error} A exclusão pode permanecer pendente até uma nova tentativa.</p>}<div className="work-actions"><button className="button button--secondary" disabled={pending} onClick={() => setDeleting(null)}>Cancelar</button><button className="button button--danger" disabled={pending} onClick={() => void run(async () => { if (state.data?.business.avatar_path === deleting.storage_path) await state.repository!.removeProfilePhoto(state.businessId, state.data.business.avatar_path, true); await state.repository!.deletePhoto(state.businessId, deleting.id); })}>{pending ? 'Excluindo…' : 'Confirmar exclusão'}</button></div></Modal>}

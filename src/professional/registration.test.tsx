@@ -27,22 +27,28 @@ function gateway(authenticated = true): AuthGateway {
     requestReset: vi.fn(async () => {}), updatePassword: vi.fn(async () => {}), signOut: vi.fn(async () => { listener?.(null); }), completeCallback: vi.fn(async () => { listener?.(session); }) };
 }
 function repository(): ProfessionalRepository {
-  return { getCatalog: vi.fn(async () => catalog), listMine: vi.fn(async () => [business]),
-    getEditable: vi.fn(async () => ({ business, input })), createDraft: vi.fn(async () => bid), saveDraft: vi.fn(async () => {}) };
+  let current: BusinessRow = { ...business, status: 'published' };
+  return { getCatalog: vi.fn(async () => catalog), listMine: vi.fn(async () => [current]),
+    getEditable: vi.fn(async () => ({ business: current, input })), createDraft: vi.fn(async () => { current = { ...business }; return bid; }),
+    saveDraft: vi.fn(async () => {}), publication: vi.fn(async () => { current = { ...current, status: 'published' }; }) };
 }
 function open(repo: ProfessionalRepository, path = '/conta/profissional/cadastro', auth = gateway(), hoursRepository?: import('../hours/model').HoursRepository) {
   return render(<MemoryRouter initialEntries={[path]}><App authGateway={auth} professionalRepository={repo} hoursRepository={hoursRepository} /></MemoryRouter>);
 }
-async function details(company = false, categoryName = 'Elétrica') {
+async function details(company = false, categoryName = 'Elétrica', city = 'mundo-novo-ms', uf = 'MS') {
   await screen.findByRole('radio', { name: 'Empresa' });
   if (company) fireEvent.click(screen.getByRole('radio', { name: 'Empresa' }));
   fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
   fireEvent.change(screen.getByLabelText(company ? 'Nome da empresa' : 'Nome profissional'), { target: { value: 'Nome de teste' } });
+  expect(screen.getByLabelText('Cidade', { exact: true })).toHaveValue('');
+  fireEvent.change(screen.getByLabelText('Estado', { exact: true }), { target: { value: uf } });
+  fireEvent.change(screen.getByLabelText('Cidade', { exact: true }), { target: { value: city } });
   fireEvent.click(screen.getByRole('radio', { name: categoryName }));
+  fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: 'Bio profissional de teste.' } });
 }
 async function finalStep() {
   fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-  await screen.findByLabelText('WhatsApp');
+  fireEvent.change(await screen.findByLabelText('WhatsApp'), { target: { value: '5567999991234' } });
 }
 beforeEach(() => { sessionStorage.clear(); });
 
@@ -62,7 +68,7 @@ it.each([false,true])('oferece as 16 categorias no primeiro cadastro (empresa=%s
 it('edita categoria nova e adicionais com dados salvos, sem recriar o negócio',async()=>{
   const repo=repository();
   repo.getCatalog=vi.fn(async()=>({...catalog,categories:categoryCatalog16}));
-  repo.getEditable=vi.fn(async()=>({business:{...business,category_id:'serralheria-metalurgica'},input:{...input,categoryId:'serralheria-metalurgica',additionalCategoryIds:['jardinagem-paisagismo']}}));
+  repo.getEditable=vi.fn(async()=>({business:{...business,status:'published' as const,category_id:'serralheria-metalurgica'},input:{...input,categoryId:'serralheria-metalurgica',additionalCategoryIds:['jardinagem-paisagismo']}}));
   open(repo,`/conta/profissional/${bid}/editar`);
   const primary=await screen.findByLabelText('Categoria principal');
   expect(primary).toHaveValue('serralheria-metalurgica');
@@ -118,14 +124,15 @@ describe('cadastro progressivo e espaço profissional', () => {
     } else expect(screen.queryByLabelText('CPF')).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('WhatsApp'), { target: { value: '+55 (67) 99999-1234' } });
     fireEvent.change(screen.getByLabelText('Instagram (opcional)'), { target: { value: '@teste' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
-    await screen.findByRole('heading', { level: 1, name: 'Meu perfil' });
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
+    await screen.findByRole('heading', { level: 1, name: input.name });
     expect(repo.createDraft).toHaveBeenCalledOnce();
     expect(repo.saveDraft).toHaveBeenCalledWith(bid, expect.objectContaining({ type: company ? 'empresa' : 'autonomo', description: 'Minha bio profissional de teste.', whatsapp: '5567999991234', instagram: 'teste', areaCityIds: ['mundo-novo-ms', 'test-city'] }));
     const saved = vi.mocked(repo.saveDraft).mock.calls[0]?.[1];
     if (company) expect(saved).toMatchObject({ legalName: 'Empresa de teste', taxId: '12345678000199' });
     expect(saved).not.toHaveProperty('status'); expect(saved).not.toHaveProperty('ownerId');
-    expect(await screen.findByText(/Rascunho privado/)).toBeInTheDocument();
+    expect(repo.publication).toHaveBeenCalledWith(bid, 'publish', 'draft');
+    expect(await screen.findByText('Seu perfil foi publicado.')).toBeInTheDocument();
     expect(readCheckpoint('registration-user')).toBeNull();
     expect(within(screen.getByRole('navigation', { name: 'Navegação principal' })).getAllByRole('link')).toHaveLength(4);
   });
@@ -149,7 +156,7 @@ describe('cadastro progressivo e espaço profissional', () => {
     expect(screen.getByRole('list',{name:'Cidades adicionais selecionadas'})).toHaveTextContent('Guaíra/PR');
     expect(screen.getByRole('list',{name:'Cidades adicionais selecionadas'})).toHaveTextContent('Eldorado/MS');
     await finalStep();
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
     await waitFor(() => expect(repo.saveDraft).toHaveBeenCalledWith(bid, expect.objectContaining({ type, cityId: 'terra-roxa-pr', areaCityIds: ['terra-roxa-pr', 'mundo-novo-ms', 'guaira-pr', 'eldorado-ms'] })));
     expect(repo.createDraft).toHaveBeenCalledOnce();
   });
@@ -157,7 +164,7 @@ describe('cadastro progressivo e espaço profissional', () => {
   it('edição preserva a origem e as áreas existentes sem voltar automaticamente a Mundo Novo', async () => {
     const repo = repository();
     repo.getCatalog = vi.fn(async () => ({ ...catalog, cities: regionalCityFixture.map(city => ({ id: city.id, name: city.name, state_code: city.stateCode })) }));
-    repo.getEditable = vi.fn(async () => ({ business: { ...business, city_id: 'guaira-pr' }, input: { ...input, cityId: 'guaira-pr', areaCityIds: ['guaira-pr', 'eldorado-ms'] } }));
+    repo.getEditable = vi.fn(async () => ({ business: { ...business, status: 'published' as const, city_id: 'guaira-pr' }, input: { ...input, cityId: 'guaira-pr', areaCityIds: ['guaira-pr', 'eldorado-ms'] } }));
     open(repo, `/conta/profissional/${bid}/editar`);
     fireEvent.click(await screen.findByRole('tab', { name: 'Atendimento' }));
     expect(screen.getByLabelText('Cidade de origem', { exact: true })).toHaveValue('guaira-pr');
@@ -181,13 +188,13 @@ describe('cadastro progressivo e espaço profissional', () => {
     expect(screen.getByRole('checkbox', { name: 'Elétrica' })).toBeChecked();
     expect(screen.queryByRole('checkbox', { name: 'Pintura' })).not.toBeInTheDocument();
     await finalStep();
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
     await waitFor(() => expect(repo.saveDraft).toHaveBeenCalledWith(bid, expect.objectContaining({ categoryId: 'pintura', additionalCategoryIds: ['eletrica'] })));
     expect(repo.createDraft).toHaveBeenCalledOnce();
   });
   it('edição carrega as adicionais e permite removê-las sem excluir serviços', async () => {
     const repo = repository();
-    repo.getEditable = vi.fn(async () => ({ business, input: { ...input, additionalCategoryIds: ['pintura'], expectedSpecialties: { primaryId: 'eletrica', additionalIds: ['pintura'] } } }));
+    repo.getEditable = vi.fn(async () => ({ business: { ...business, status: 'published' as const }, input: { ...input, additionalCategoryIds: ['pintura'], expectedSpecialties: { primaryId: 'eletrica', additionalIds: ['pintura'] } } }));
     open(repo, `/conta/profissional/${bid}/editar`);
     expect(await screen.findByRole('checkbox', { name: 'Pintura' })).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Remover especialidade Pintura' }));
@@ -200,13 +207,13 @@ describe('cadastro progressivo e espaço profissional', () => {
     open(repo); await details();
     expect(screen.queryByRole('checkbox', { name: 'Pintura' })).not.toBeInTheDocument();
     expect(screen.getByText(/especialidades adicionais aguardam/)).toBeVisible();
-    await finalStep(); fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    await finalStep(); fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
     await waitFor(() => expect(repo.saveDraft).toHaveBeenCalledWith(bid, expect.objectContaining({ categoryId: 'eletrica', additionalCategoryIds: [] })));
   });
   it('conflito preserva as escolhas e não cria outro perfil na repetição', async () => {
     const repo = repository(); repo.saveDraft = vi.fn().mockRejectedValue({ code: '40001' });
     open(repo); await details(); fireEvent.click(screen.getByRole('checkbox', { name: 'Pintura' })); await finalStep();
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Outro responsável');
     fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
     expect(screen.getByRole('checkbox', { name: 'Pintura' })).toBeChecked();
@@ -220,9 +227,11 @@ describe('cadastro progressivo e espaço profissional', () => {
     fireEvent.submit(screen.getByRole('button', { name: 'Continuar' }).closest('form')!);
     expect(screen.getByRole('alert')).toHaveTextContent('Selecione uma categoria');
     fireEvent.click(screen.getByRole('radio', { name: 'Elétrica' }));
+    fireEvent.change(screen.getByLabelText('Estado', { exact: true }), { target: { value: 'MS' } });
+    fireEvent.change(screen.getByLabelText('Cidade', { exact: true }), { target: { value: 'mundo-novo-ms' } });
     await finalStep();
     fireEvent.change(screen.getByLabelText('WhatsApp'), { target: { value: 'errado' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
     expect(screen.getByRole('alert')).toHaveTextContent('WhatsApp');
     fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
     expect(screen.getByLabelText('Nome profissional')).toHaveValue('Nome de teste');
@@ -242,23 +251,46 @@ describe('cadastro progressivo e espaço profissional', () => {
     expect(screen.getByLabelText('CNPJ')).toHaveValue('12345678000199');
   });
 
-  it('permite rascunho sem WhatsApp, sem oferecer publicação', async () => {
+  it('publica apenas em Guaíra quando o titular escolhe Guaíra sem outra área', async () => {
+    const repo = repository();
+    repo.getCatalog = vi.fn(async () => ({ ...catalog, cities: [...catalog.cities, { id: 'guaira-pr', name: 'Guaíra', state_code: 'PR' }] }));
+    open(repo); await details(false, 'Elétrica', 'guaira-pr', 'PR'); await finalStep();
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
+    await waitFor(() => expect(repo.saveDraft).toHaveBeenCalledWith(bid, expect.objectContaining({
+      cityId: 'guaira-pr', areaCityIds: ['guaira-pr'],
+    })));
+  });
+
+  it('bloqueia publicação sem WhatsApp sem criar um perfil incompleto', async () => {
     const repo = repository(); open(repo); await details(); await finalStep();
-    expect(screen.queryByRole('button', { name: /^Publicar$/ })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
-    await screen.findByRole('heading', { level: 1, name: 'Meu perfil' });
-    expect(repo.saveDraft).toHaveBeenCalledWith(bid, expect.objectContaining({ whatsapp: '' }));
+    fireEvent.change(screen.getByLabelText('WhatsApp'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('WhatsApp');
+    expect(repo.createDraft).not.toHaveBeenCalled();
+  });
+
+  it('publica um rascunho completo sem editar nenhum campo', async () => {
+    const repo = repository();
+    repo.getEditable = vi.fn(async () => ({ business, input: {
+      ...input, description: 'Bio presente', whatsapp: '5567999991234',
+    } }));
+    open(repo, `/conta/profissional/${bid}/editar`);
+    const button = await screen.findByRole('button', { name: 'Publicar meu perfil' });
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    await waitFor(() => expect(repo.publication).toHaveBeenCalledWith(bid, 'publish', 'draft'));
+    expect(repo.saveDraft).not.toHaveBeenCalled();
   });
 
   it('retoma o mesmo rascunho após falha parcial', async () => {
     const repo = repository(); vi.mocked(repo.saveDraft).mockRejectedValueOnce(new Error('test-only'));
     open(repo); await details(); await finalStep();
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
     await screen.findByRole('alert');
     expect(readCheckpoint('registration-user')?.businessId).toBe(bid);
     expect(JSON.stringify(readCheckpoint('registration-user'))).not.toContain('whatsapp');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
-    await screen.findByRole('heading', { level: 1, name: 'Meu perfil' });
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
+    await screen.findByRole('heading', { level: 1, name: input.name });
     expect(repo.createDraft).toHaveBeenCalledOnce();
     expect(repo.saveDraft).toHaveBeenCalledTimes(2);
   });
@@ -268,12 +300,12 @@ describe('cadastro progressivo e espaço profissional', () => {
     let resolve!: (id: string) => void;
     repo.createDraft = vi.fn(() => new Promise<string>((done) => { resolve = done; }));
     open(repo); await details(); await finalStep();
-    const form = screen.getByRole('button', { name: 'Salvar rascunho' }).closest('form')!;
+    const form = screen.getByRole('button', { name: 'Publicar meu perfil' }).closest('form')!;
     fireEvent.submit(form); fireEvent.submit(form);
     expect(repo.createDraft).toHaveBeenCalledOnce();
-    expect(screen.getByRole('button', { name: 'Salvando…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Publicando…' })).toBeDisabled();
     await act(async () => resolve(bid));
-    await screen.findByRole('heading', { level: 1, name: 'Meu perfil' });
+    await screen.findByRole('heading', { level: 1, name: input.name });
   });
 
   it('edita um perfil existente sem executar criação', async () => {
@@ -305,10 +337,10 @@ describe('cadastro progressivo e espaço profissional', () => {
   it('reconhece colisão de slug e permite nova tentativa', async () => {
     const repo = repository(); vi.mocked(repo.createDraft).mockRejectedValueOnce({ code: '23505' });
     open(repo); await details(); await finalStep();
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('identificador já está em uso');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
-    await screen.findByRole('heading', { level: 1, name: 'Meu perfil' });
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
+    await screen.findByRole('heading', { level: 1, name: input.name });
     expect(repo.createDraft).toHaveBeenCalledTimes(2);
     expect(vi.mocked(repo.createDraft).mock.calls[0]?.[1]).not.toBe(vi.mocked(repo.createDraft).mock.calls[1]?.[1]);
   });
@@ -332,11 +364,11 @@ it.each([false,true])('horários opcionais preservam ida/volta e gravam somente 
  open(repo,undefined,undefined,hours);await details(company);await finalStep();fireEvent.click(screen.getByText('Horários de atendimento (opcional)',{selector:'summary'}));
  fireEvent.click(screen.getByLabelText('Informar dias e horários'));fireEvent.click(screen.getByLabelText('Segunda-feira'));fireEvent.change(screen.getByLabelText('Início de Segunda-feira, intervalo 1'),{target:{value:'09:30'}});
  fireEvent.click(screen.getByRole('button',{name:'Voltar'}));await finalStep();fireEvent.click(screen.getByText('Horários de atendimento (opcional)',{selector:'summary'}));expect(screen.getByLabelText('Início de Segunda-feira, intervalo 1')).toHaveValue('09:30');expect(hours.save).not.toHaveBeenCalled();
- fireEvent.click(screen.getByRole('button',{name:'Salvar rascunho'}));await screen.findByRole('heading',{name:'Meu perfil',level:1});expect(hours.save).toHaveBeenCalledWith(bid,expect.objectContaining({enabled:true,schedule:[[],[{start:'09:30',end:'18:00'}],[],[],[],[],[]]}));expect(repo.createDraft).toHaveBeenCalledOnce();expect(repo.saveDraft).toHaveBeenCalledOnce();
+ fireEvent.click(screen.getByRole('button',{name:'Publicar meu perfil'}));await screen.findByRole('heading',{name:input.name,level:1});expect(hours.save).toHaveBeenCalledWith(bid,expect.objectContaining({enabled:true,schedule:[[],[{start:'09:30',end:'18:00'}],[],[],[],[],[]]}));expect(repo.createDraft).toHaveBeenCalledOnce();expect(repo.saveDraft).toHaveBeenCalledOnce();
 });
 
 it('indisponibilidade opcional dos horários não impede cadastro nem grava valores vazios sobre dados existentes',async()=>{
- const repo=repository(),hours:import('../hours/model').HoursRepository={available:vi.fn(async()=>{throw Error('offline');}),get:vi.fn(),save:vi.fn()};open(repo,undefined,undefined,hours);await details();await finalStep();fireEvent.click(screen.getByRole('button',{name:'Salvar rascunho'}));await screen.findByRole('heading',{name:'Meu perfil',level:1});expect(repo.saveDraft).toHaveBeenCalledOnce();expect(hours.save).not.toHaveBeenCalled();
+ const repo=repository(),hours:import('../hours/model').HoursRepository={available:vi.fn(async()=>{throw Error('offline');}),get:vi.fn(),save:vi.fn()};open(repo,undefined,undefined,hours);await details();await finalStep();fireEvent.click(screen.getByRole('button',{name:'Publicar meu perfil'}));await screen.findByRole('heading',{name:input.name,level:1});expect(repo.saveDraft).toHaveBeenCalledOnce();expect(hours.save).not.toHaveBeenCalled();
 });
 
 // Matriz de interface local; persistência real/RLS são cobertas no PostgreSQL descartável.
@@ -348,7 +380,7 @@ it.each(categoryCatalog16.flatMap(category=>[false,true].map(company=>({category
   fireEvent.click(screen.getByRole('checkbox',{name:extra.name}));
   await finalStep();
   fireEvent.change(screen.getByLabelText('WhatsApp'),{target:{value:'+55 (67) 99999-1234'}});
-  fireEvent.click(screen.getByRole('button',{name:'Salvar rascunho'}));
+  fireEvent.click(screen.getByRole('button',{name:'Publicar meu perfil'}));
   await waitFor(()=>expect(repo.saveDraft).toHaveBeenCalledWith(bid,expect.objectContaining({categoryId:category.id,type:company?'empresa':'autonomo',additionalCategoryIds:[extra.id]})));
   expect(repo.createDraft).toHaveBeenCalledOnce();
 });

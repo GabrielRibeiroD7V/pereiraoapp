@@ -9,7 +9,6 @@ type PushRequest = {
   conversationId: string;
   senderId: string;
   senderName: string;
-  body: string;
 };
 type Subscription = { endpoint: string; p256dh: string; auth: string; bindingId?:string };
 

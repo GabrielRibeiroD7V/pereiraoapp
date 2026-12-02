@@ -2,7 +2,9 @@ export const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export type ImagePreparationNotice = 'native-format' | 'native-null' | 'native-error';
 export function validateImage(file: Blob) {
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Formato não aceito. Escolha JPEG, PNG ou WebP. HEIC/HEIF não é suportado; exporte a foto como JPEG.');
+  const supported = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence'];
+  const hasImageExtension = file instanceof File && !file.type && /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
+  if (!supported.includes(file.type) && !hasImageExtension) throw new Error('Formato não aceito. Escolha uma foto JPEG, PNG, WebP ou HEIC.');
   if (!file.size || file.size > MAX_SOURCE_BYTES) throw new Error('Escolha uma imagem de até 10 MB.');
 }
 async function boundedImageTask<T>(task: Promise<T>, ms: number, message: string): Promise<T> {
@@ -10,20 +12,85 @@ async function boundedImageTask<T>(task: Promise<T>, ms: number, message: string
   try { return await Promise.race([task, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); })]); }
   finally { if (timer !== undefined) clearTimeout(timer); }
 }
+function loadBrowserImage(file: File) {
+  return new Promise<{ source: HTMLImageElement; width: number; height: number; close: () => void }>((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    const close = () => URL.revokeObjectURL(url);
+    const fail = () => {
+      clearTimeout(timer);
+      image.onload = null;
+      image.onerror = null;
+      image.removeAttribute('src');
+      close();
+      reject(new Error('Não foi possível abrir a foto. Se estiver em HEIC, envie uma cópia em JPEG.'));
+    };
+    const timer = setTimeout(fail, 8_000);
+    image.onerror = fail;
+    image.onload = () => {
+      clearTimeout(timer);
+      resolve({ source: image, width: image.naturalWidth, height: image.naturalHeight, close });
+    };
+    image.src = url;
+  });
+}
+
+function decodeHeic(file: File) {
+  return new Promise<ImageBitmap>((resolve, reject) => {
+    const worker = new Worker(new URL('./heic.worker.ts', import.meta.url), { type: 'module' });
+    const timer = setTimeout(() => fail(), 20_000);
+    function fail() {
+      clearTimeout(timer);
+      worker.terminate();
+      reject(new Error('Não foi possível converter esta foto HEIC. Envie uma cópia em JPEG.'));
+    }
+    worker.onerror = fail;
+    worker.onmessage = (event: MessageEvent<{ bitmap?: ImageBitmap }>) => {
+      const bitmap = event.data.bitmap;
+      if (!bitmap) { fail(); return; }
+      clearTimeout(timer);
+      worker.terminate();
+      resolve(bitmap);
+    };
+    try { worker.postMessage(file); }
+    catch { fail(); }
+  });
+}
+
+async function decodeImage(file: File) {
+  if (typeof createImageBitmap === 'function') {
+    let expired = false;
+    try {
+      const image = await boundedImageTask(createImageBitmap(file, { imageOrientation: 'from-image' }).then(value => {
+        if (expired) value.close();
+        return value;
+      }), 8_000, 'Tempo limite ao abrir a foto.');
+      return { source: image, width: image.width, height: image.height, close: () => image.close() };
+    } catch {
+      expired = true;
+    }
+  }
+  try {
+    return await loadBrowserImage(file);
+  } catch (error) {
+    if (!/^image\/hei[cf]/i.test(file.type) && !/\.hei[cf]$/i.test(file.name)) throw error;
+    const image = await decodeHeic(file);
+    return { source: image, width: image.width, height: image.height, close: () => image.close() };
+  }
+}
+
 export async function optimizeImage(file: File, onFallback?: (reason: ImagePreparationNotice) => void): Promise<Blob> {
   validateImage(file);
-  let image: ImageBitmap;
-  try { image = await boundedImageTask(createImageBitmap(file, { imageOrientation: 'from-image' }), 15000, 'Tempo limite ao abrir a foto.'); }
-  catch { throw new Error('Não foi possível abrir esta imagem. Escolha outro arquivo JPEG, PNG ou WebP.'); }
+  const image = await decodeImage(file);
   try {
-    if (!image.width || !image.height || image.width * image.height > 40_000_000) throw new Error('Esta imagem tem resolução muito alta. Escolha uma versão menor.');
+    if (!image.width || !image.height || image.width * image.height > 64_000_000) throw new Error('Esta imagem tem resolução muito alta. Escolha uma versão menor.');
     const ratio = Math.min(1, 1600 / Math.max(image.width, image.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(image.width * ratio)); canvas.height = Math.max(1, Math.round(image.height * ratio));
     try {
       const context = canvas.getContext('2d');
       if (!context) throw new Error('Canvas unavailable');
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      context.drawImage(image.source, 0, 0, canvas.width, canvas.height);
     } catch { throw new Error('Seu navegador não conseguiu desenhar esta foto. Nenhuma foto foi alterada; escolha outra imagem.'); }
     return await encodeCanvasWebp(canvas, onFallback);
   } finally { image.close(); }
@@ -44,8 +111,11 @@ export async function encodeCanvasWebp(canvas: HTMLCanvasElement, onFallback?: (
       onFallback?.(reason);
       try {
         const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
-        const { encodeWebpFallback } = await import('./webpFallback');
-        blob = await boundedImageTask(encodeWebpFallback(pixels), 20000, 'Tempo limite ao converter a foto.');
+        blob = await boundedImageTask(
+          import('./webpFallback').then(({ encodeWebpFallback }) => encodeWebpFallback(pixels)),
+          20_000,
+          'Tempo limite ao converter a foto.',
+        );
       } catch { throw new Error('A conversão compatível desta foto não pôde ser concluída. Nenhuma foto foi alterada. Confira a conexão e escolha outra foto JPEG, PNG ou WebP.'); }
     }
     if (!blob || blob.type !== 'image/webp' || !blob.size) throw new Error('A conversão não gerou uma foto WebP válida. Escolha outra imagem.');

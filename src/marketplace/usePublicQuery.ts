@@ -3,6 +3,10 @@ import { useEffect, useState } from 'react';
 
 type CacheEntry = { data: unknown; expiresAt: number };
 const publicQueryCache = new Map<string, CacheEntry>();
+export function invalidatePublicQueries() {
+  publicQueryCache.clear();
+  window.dispatchEvent(new Event('pereirao:refresh'));
+}
 function cached<T>(key: string) {
   const entry = publicQueryCache.get(key);
   if (!entry || entry.expiresAt <= Date.now()) {

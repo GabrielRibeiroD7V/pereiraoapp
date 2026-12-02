@@ -334,6 +334,14 @@ export interface Database {
         Args: { target_business: string; target_photo: string };
         Returns: undefined;
       };
+      publish_work_post_composition: {
+        Args: { target_business: string; target_post: string; post_title: string; post_description: string; image_refs: Json };
+        Returns: undefined;
+      };
+      save_personal_post_and_publish: {
+        Args: { target_post: string; composition: Json };
+        Returns: undefined;
+      };
       save_work_post_composition: {
         Args: {
           target_business: string;

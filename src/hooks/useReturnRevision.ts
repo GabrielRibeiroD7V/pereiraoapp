@@ -11,12 +11,14 @@ export function useReturnRevision() {
         if (document.visibilityState !== "hidden") setRevision((n) => n + 1);
       }, 150);
     };
+    window.addEventListener("pereirao:refresh", refresh);
     window.addEventListener("focus", refresh);
     window.addEventListener("pageshow", refresh);
     window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       clearTimeout(timer);
+      window.removeEventListener("pereirao:refresh", refresh);
       window.removeEventListener("focus", refresh);
       window.removeEventListener("pageshow", refresh);
       window.removeEventListener("online", refresh);

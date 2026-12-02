@@ -5,9 +5,8 @@ import {useProfessionalRepository} from '../professional/ProfessionalProvider';
 import {useMarketplace} from '../marketplace/MarketplaceProvider';
 import {usePublicQuery} from '../marketplace/usePublicQuery';
 import {PublicImage} from '../marketplace/PublicImage';
-import {whatsappLink} from '../marketplace/validation';
+import {WorkContactLinks} from '../posts/WorkContactLinks';
 import {PostLink} from '../posts/PostLink';
-import {Link} from 'react-router-dom';
 import type{PublicProvider}from'../marketplace/types';
 import type{SocialPost}from'./model';
 
@@ -38,9 +37,5 @@ export function FeedIdentity({post,provider}:{post:SocialPost;provider?:PublicPr
 }
 export function ProfessionalFeedContact({post,provider}:{post:SocialPost;provider?:PublicProvider}){
  if(post.kind!=='professional'||post.status!=='published')return null;
- const conversation=`/mensagens/projeto/${post.id}`,phone=provider?whatsappLink(provider.whatsapp,post.author):null;
- return <div className="feed-contact-actions">
-  {phone?<a href={phone} target="_blank" rel="noopener noreferrer">Entrar em contato <span className="visually-hidden">pelo WhatsApp (abre em nova guia)</span></a>:<Link to={conversation}>Entrar em contato</Link>}
-  {provider&&<Link to={conversation} aria-label={`Solicitar orçamento a ${post.author}`} title="Abrir conversa para explicar o serviço e pedir um orçamento">Solicitar orçamento</Link>}
- </div>;
+ return <WorkContactLinks name={post.author} whatsapp={provider?.whatsapp} instagram={provider?.instagram} conversation={`/mensagens/projeto/${post.id}`} />;
 }

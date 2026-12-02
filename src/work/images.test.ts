@@ -25,6 +25,11 @@ describe('preços e preparação de imagens', () => {
   });
   it('trata arquivo corrompido sem tentar enviá-lo', async () => {
     vi.stubGlobal('createImageBitmap', vi.fn().mockRejectedValue(new Error('decode failure')));
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    vi.spyOn(HTMLImageElement.prototype, 'src', 'set').mockImplementation(function (this: HTMLImageElement) {
+      this.dispatchEvent(new Event('error'));
+    });
     await expect(optimizeImage(new File(['bad'], 'bad.png', { type: 'image/png' }))).rejects.toThrow('Não foi possível abrir');
   });
 });

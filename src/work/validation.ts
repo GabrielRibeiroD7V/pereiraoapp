@@ -16,6 +16,8 @@ export function validateService(input: ServiceInput) {
   return null;
 }
 export function workError(error: unknown) {
+  const detail = error && typeof error === 'object' && 'message' in error ? String(error.message) : '';
+  if (/AbortError|TimeoutError|timed out|tempo limite/i.test(detail)) return 'O envio demorou demais. Verifique a conexão e tente novamente.';
   const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
   if (['SETUP_REQUIRED', 'PGRST202', 'PGRST204', '42703'].includes(code)) return 'Este gerenciamento aguarda uma atualização do banco e das imagens. Continue explorando o PEREIRÃO.';
   if (['42501', 'NOT_MANAGER', 'AUTH_REQUIRED'].includes(code)) return 'Sua conta não tem acesso a este negócio. Entre com a conta responsável.';

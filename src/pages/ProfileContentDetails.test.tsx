@@ -135,7 +135,7 @@ it("retorno à aba revalida e revela foto salva em outro dispositivo sem apagar 
     expect(screen.queryByText("Carregando prévia…")).not.toBeInTheDocument(),
   );
 });
-it("reutiliza foto do portfólio em novo rascunho por ação expressa sem reenviar arquivo", async () => {
+it("reutiliza foto do portfólio em publicação direta sem reenviar arquivo", async () => {
   const { f, posts } = open(),
     upload = vi.spyOn(posts.managed, "uploadPostPhoto"),
     save = vi.spyOn(posts.managed, "save");
@@ -156,7 +156,7 @@ it("reutiliza foto do portfólio em novo rascunho por ação expressa sem reenvi
     target: { value: "Publicação sintética" },
   });
   fireEvent.click(
-    screen.getByRole("button", { name: "Confirmar fotos e salvar rascunho" }),
+    screen.getByRole("button", { name: "Publicar" }),
   );
   await waitFor(() => expect(save).toHaveBeenCalled());
   expect(upload).not.toHaveBeenCalled();

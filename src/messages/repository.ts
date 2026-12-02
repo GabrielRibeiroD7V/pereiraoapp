@@ -10,6 +10,7 @@ export interface Conversation {
   businessSlug: string;
   businessAvatarPath?: string | null;
   customerName: string;
+  customerId?: string;
   customerAvatarUrl?: string | null;
   side: "customer" | "professional" | "account";
   peerId?: string;

@@ -42,29 +42,17 @@ export function PostEditor({
     [preparing, setPreparing] = useState(false),
     [pending, setPending] = useState(false),
     [error, setError] = useState(""),
-    [attempted, setAttempted] = useState(false),
-    [ready, setReady] = useState<boolean | null>(null);
+    [attempted, setAttempted] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null),
     replacement = useRef<string | null>(null),
     busy = useRef(false),
     generation = useRef(0),
     urls = useRef<string[]>([]);
-  useEffect(() => {
-    let live = true;
-    void managed
-      ?.directPhotosAvailable?.()
-      .then((value) => {
-        if (live) setReady(value);
-      })
-      .catch(() => {
-        if (live) setReady(false);
-      });
-    return () => {
-      live = false;
-      generation.current++;
-      urls.current.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, [managed]);
+  useEffect(() => () => {
+    generation.current++;
+    urls.current.forEach((url) => URL.revokeObjectURL(url));
+    urls.current = [];
+  }, []);
   async function prepare(files: File[], replaceId: string | null = null) {
     if (!files.length) return;
     if (files.length + (replaceId ? photos.length - 1 : photos.length) > 6) {
@@ -142,12 +130,9 @@ export function PostEditor({
       setStep("photos");
       return;
     }
-    if (
-      photos.some((p) => p.kind === "post") &&
-      (!ready || !managed?.uploadPostPhoto)
-    ) {
+    if (photos.some((p) => p.blob) && !managed?.uploadPostPhoto) {
       setError(
-        "Envio direto de fotos aguarda a ativação autorizada do armazenamento. Nenhuma imagem foi enviada.",
+        "O envio de fotos está indisponível. Verifique a conexão e tente novamente.",
       );
       return;
     }
@@ -164,7 +149,7 @@ export function PostEditor({
     setError("");
     try {
       for (const p of photos) {
-        if (p.blob) {
+        if (p.blob && p.mediaState !== "ready") {
           await managed!.uploadPostPhoto!(businessId, id, p.id, p.blob, input);
           p.mediaState = "ready";
         }
@@ -176,7 +161,7 @@ export function PostEditor({
       onClose();
     } catch (cause) {
       setError(
-        `${postError(cause)} A composição permanece aberta; tente salvar novamente sem escolher as mesmas fotos outra vez.`,
+        `${postError(cause)} A composição permanece aberta; tente publicar novamente sem escolher as mesmas fotos outra vez.`,
       );
     } finally {
       busy.current = false;
@@ -199,7 +184,7 @@ export function PostEditor({
           type="file"
           hidden
           multiple
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
           aria-label="Fotos da publicação"
           onChange={(e) => {
             const files = Array.from(e.currentTarget.files ?? []);
@@ -285,7 +270,7 @@ export function PostEditor({
             </div>
             <p className="field-help">
               JPEG, PNG ou WebP, até 10 MB por arquivo antes da preparação.
-              HEIC/HEIF não é suportado.
+              Se o aparelho não abrir uma foto HEIC, envie uma cópia em JPEG.
             </p>
           </>
         ) : (
@@ -337,18 +322,9 @@ export function PostEditor({
             Ao salvar, as alterações serão publicadas diretamente.
           </p>
         )}
-        {ready === false && (
-          <p role="status">
-            A seleção e a prévia estão disponíveis; o envio direto aguarda a
-            migração autorizada.
-          </p>
-        )}
         {attempted && error && (
           <p className="field-help">
-            Se parte do envio já chegou ao servidor, o rascunho técnico é
-            preservado. Reabrir a edição recupera as fotos preparadas; arquivos
-            pendentes podem exigir nova seleção. Cancelar não apaga registros ou
-            arquivos.
+            Suas fotos prontas serão reaproveitadas. Se fechar a tela durante uma falha, as fotos que ainda não chegaram ao servidor podem precisar ser selecionadas novamente.
           </p>
         )}
         {error && (
@@ -388,7 +364,7 @@ export function PostEditor({
                 className="button button--primary"
                 disabled={pending || preparing}
               >
-                {pending ? "Salvando…" : initial ? "Salvar e publicar alterações" : "Publicar fotos"}
+                {pending ? "Publicando…" : initial?.status === "published" ? "Salvar alterações" : "Publicar"}
               </button>
             </>
           )}

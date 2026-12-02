@@ -29,6 +29,6 @@ export function ServiceEditor({ initial, catalog, onSave, onClose }: { initial?:
       <div className="form-field"><label htmlFor="service-price-type">Tipo de preço</label><select id="service-price-type" value={input.pricingType} onChange={(event) => change('pricingType', event.target.value as ServiceInput['pricingType'])}><option value="quote">Sob orçamento</option><option value="fixed">Preço fixo</option><option value="starting-at">A partir de</option></select></div>
       {input.pricingType !== 'quote' && <FormField id="service-price" label="Preço (R$)" inputMode="decimal" placeholder="150,00" maxLength={16} value={input.price} required onChange={(event) => change('price', event.target.value)} />}
       <label className="work-checkbox"><input type="checkbox" checked={input.active} onChange={(event) => change('active', event.target.checked)} />Serviço ativo</label>
-    </fieldset><div className="work-actions"><button className="button button--secondary" type="button" disabled={pending} onClick={onClose}>Cancelar</button><button className="button button--primary" disabled={pending}>{pending ? 'Salvando…' : 'Salvar serviço'}</button></div></form>
+    </fieldset><div className="work-actions"><button className="button button--secondary" type="button" disabled={pending} onClick={onClose}>Cancelar</button><button className="button button--primary" disabled={pending}>{pending ? 'Salvando…' : initial || !input.active ? 'Salvar serviço' : 'Publicar serviço'}</button></div></form>
   </Modal>;
 }
