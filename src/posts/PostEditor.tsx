@@ -334,8 +334,7 @@ export function PostEditor({
         )}
         {initial?.status === "published" && (
           <p className="form-notice">
-            Salvar alterações retira este trabalho de circulação até uma nova
-            publicação explícita.
+            Ao salvar, as alterações serão publicadas diretamente.
           </p>
         )}
         {ready === false && (
@@ -389,7 +388,7 @@ export function PostEditor({
                 className="button button--primary"
                 disabled={pending || preparing}
               >
-                {pending ? "Salvando…" : initial ? "Salvar alterações" : "Publicar fotos"}
+                {pending ? "Salvando…" : initial ? "Salvar e publicar alterações" : "Publicar fotos"}
               </button>
             </>
           )}
