@@ -186,6 +186,7 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
             <span className="profile-post-tile__kind">Publicação{post.images.filter(image=>image.mediaState!=='pending').length>1 ? ` · ${post.images.filter(image=>image.mediaState!=='pending').length} fotos` : ''}</span>
             <strong>{post.title}</strong><small>{postVisibility(post.status)}</small>
           </PostLink>
+          {!readOnly&&<Link className="profile-post-quick-manage" to={postPath(post)} aria-label={`Gerenciar publicação ${post.title}`}><Ellipsis size={18} aria-hidden="true"/>Gerenciar</Link>}
         </li>)}</ul> : !postsError && <p className="field-help">Nenhuma publicação salva. Fotos de trabalho continuam no portfólio abaixo.</p>}
         {postPaging}
         <h3 className="profile-work-heading">Fotos de trabalhos</h3>
