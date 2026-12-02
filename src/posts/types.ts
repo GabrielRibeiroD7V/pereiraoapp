@@ -67,7 +67,7 @@ export interface ManagedPosts {
     page: number,
     signal?: AbortSignal,
   ): Promise<PublicPage<PostPhoto>>;
-  save(businessId: string, id: string, input: PostInput): Promise<void>;
+  save(businessId: string, id: string, input: PostInput, publish?: boolean): Promise<void>;
   command(
     businessId: string,
     id: string,

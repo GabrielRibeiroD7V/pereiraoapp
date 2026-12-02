@@ -57,7 +57,7 @@ function ProfileContent({ provider }: { provider: PublicProvider }) {
     {presentation.error && <p role="status">Informações adicionais indisponíveis no momento.</p>}
     <SectionTabs label="Conteúdo do perfil" selectedId={tab} onSelect={setTab} sections={[
       { id: 'trabalhos', label: 'Trabalhos', icon: <Flame size={16} aria-hidden="true" />, content: <>
-    <ReportContent kind="business" id={provider.id}/><PublishedWorks key={provider.id} businessId={provider.id} coversOnly/>
+    <ReportContent kind="business" id={provider.id}/><PublishedWorks key={provider.id} businessId={provider.id} provider={provider} coversOnly/>
     <PagedSection<PublicPhoto> title="Fotos de trabalhos" load={photos} empty="O prestador ainda não adicionou fotografias públicas." render={(items) => <ul className="public-gallery">{items.map((item) => <li key={item.id}><Link className="public-gallery-open" to={`/prestadores/${provider.slug}/fotos/${item.id}`} aria-label={`Abrir fotografia ${item.caption ?? 'do trabalho'}`}><PublicImage businessId={provider.id} path={item.storagePath} alt={item.caption ?? 'Trabalho do prestador'} /></Link>{item.caption && <p>{item.caption}</p>}</li>)}</ul>} />
       </> },
       {id:'servicos',label:'Serviços',icon:<Wrench size={16} aria-hidden="true" />,content:offers?<OffersSection business={provider.id} kind="service"/>:<PagedSection<PublicService> title="Serviços e preços" load={services} empty="Nenhum serviço disponível no momento." render={(items) => <ul className="public-services">{items.map((item) => <li key={item.id}><div><h3>{item.name}</h3>{item.description && <p>{item.description}</p>}</div><strong className="service-price">{formatPrice(item.pricing_type, item.price_amount_cents)}</strong></li>)}</ul>} />},

@@ -146,7 +146,8 @@ const messagePath = value => typeof value === 'string' && /^\/mensagens\/[0-9a-f
 self.addEventListener('push', event => {
   let payload = {};
   try { payload = event.data?.json?.() || {}; } catch { payload = { body: event.data?.text?.() || '' }; }
-  const title = 'PEREIRÃO';
+  const sender = typeof payload.sender === 'string' ? payload.sender.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 80) : '';
+  const title = sender ? 'PEREIRÃO · ' + sender : 'PEREIRÃO';
   const options = {
     body: 'Você recebeu uma nova mensagem. Abra o PEREIRÃO para ler.',
     icon: '/images/pwa/pereirao-v2-192.png',

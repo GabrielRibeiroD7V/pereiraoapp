@@ -1,9 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 
-const appOrigins = {
-  vercel: 'https://pereirao.vercel.app',
-  custom: 'https://app.pereirao.app.br',
-};
+const appOrigin = 'https://app.pereirao.app.br';
 
 const landingOrigins = {
   vercel: 'https://pereirao-landing.vercel.app',
@@ -20,7 +17,6 @@ function resolveOrigin(env, key, origins) {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'PEREIRAO_');
-  const appOrigin = resolveOrigin(env, 'PEREIRAO_APP_DOMAIN', appOrigins);
   const landingOrigin = resolveOrigin(env, 'PEREIRAO_LANDING_DOMAIN', landingOrigins);
 
   return {

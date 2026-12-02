@@ -1,3 +1,5 @@
+import { WorkContactLinks } from '../posts/WorkContactLinks';
+import { invalidatePublicQueries } from '../marketplace/usePublicQuery';
 import{WorkingHoursDisplay}from'../hours/WorkingHours';
 import {PresenceSections} from '../businessPresence/PresenceSections';
 import {OffersSection} from '../offers/OfferViews';
@@ -64,6 +66,7 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
   const [contentSection,setContentSection]=useState(location.hash==='#servicos'?'servicos':location.hash==='#horarios'?'sobre':previousView?.tab==='feed'?'trabalhos':previousView?.tab ?? 'trabalhos');
   useEffect(()=>{if(location.hash==='#servicos')setContentSection('servicos');else if(location.hash==='#horarios')setContentSection('sobre');},[location.hash]);
   const [adding, setAdding] = useState(false);
+  const [addingPhoto, setAddingPhoto] = useState(false);
   const [postPage, setPostPage] = useState(previousView?.page ?? 1);
   const professional = useProfessionalRepository();
   const {session}=useAuth();
@@ -167,6 +170,8 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
       <PresentationIdentity data={presentation.data} company={info.type === 'empresa'} />
       {presentation.data.headline && <p className="professional-headline">{presentation.data.headline}</p>}
       <BusinessStatus status={business.business.status} />
+      {!readOnly && business.business.status !== 'published' && <OwnerPublication business={business.business} repository={professional} publishOnly onChanged={() => setPostRefresh(n => n + 1)} />}
+      {!readOnly && location.state?.published && <p className="form-notice" role="status">Seu perfil foi publicado.</p>}
 
       <p className="field-help">Atende: {catalog?.cities.filter(item => info.areaCityIds.includes(item.id)).map(item => `${item.name}/${item.state_code}`).join(', ') || 'Locais não informados'}</p>
       <SpecialtyBadges primary={category ?? null} additional={catalog?.categories.filter(item => info.additionalCategoryIds.includes(item.id)) ?? []} />
@@ -186,13 +191,14 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
             <span className="profile-post-tile__kind">Publicação{post.images.filter(image=>image.mediaState!=='pending').length>1 ? ` · ${post.images.filter(image=>image.mediaState!=='pending').length} fotos` : ''}</span>
             <strong>{post.title}</strong><small>{postVisibility(post.status)}</small>
           </PostLink>
+          {post.status === 'published' && business.business.status === 'published' && <WorkContactLinks name={info.name} whatsapp={info.whatsapp} instagram={info.instagram} />}
           {!readOnly&&<Link className="profile-post-quick-manage" to={postPath(post)} aria-label={`Gerenciar publicação ${post.title}`}><Ellipsis size={18} aria-hidden="true"/>Gerenciar</Link>}
         </li>)}</ul> : !postsError && <p className="field-help">Nenhuma publicação salva. Fotos de trabalho continuam no portfólio abaixo.</p>}
         {postPaging}
         <h3 className="profile-work-heading">Fotos de trabalhos</h3>
         {!readOnly&&<p className="field-help">As fotos do portfólio são independentes das publicações. Excluir um post não remove estas fotos.</p>}
         {photos.length && work ? <ul className="portfolio-grid social-preview-grid profile-manage-photos">{photos.map(photo => <li key={photo.id}><PortfolioPhoto item={photo} repository={work} onOpen={url=>setEnlarged({id:photo.id,url})} />{photo.caption && <div className="portfolio-copy"><p>{photo.caption}</p></div>}{!readOnly&&<details className="profile-photo-menu"><summary aria-label={`Opções da fotografia ${photo.caption||'sem legenda'}`}><Ellipsis size={19} aria-hidden="true"/></summary><div className="profile-photo-menu__actions"><button type="button" aria-label={`Editar fotografia ${photo.caption||'sem legenda'}`} onClick={()=>setEditingPhoto(photo)}><PencilLine size={15} aria-hidden="true"/>Editar</button><button type="button" className="is-delete" aria-label={`Excluir fotografia ${photo.caption||'sem legenda'}`} onClick={()=>{setDeleteError('');setDeletingPhoto(photo);}}><Trash2 size={15} aria-hidden="true"/>Excluir</button></div></details>}</li>)}</ul> : <p className="field-help">Nenhuma fotografia cadastrada. Adicione fotografias de trabalhos pela área de edição.</p>}</section> }, {id:'servicos',label:'Serviços',icon:<Wrench size={16} aria-hidden="true" />,content:offers?<OffersSection business={businessId} kind="service" privateView manage={!readOnly}/>:<section id="servicos" className="public-profile-section" aria-label="Serviços e preços"><div className="work-toolbar"><h2>Serviços e preços</h2>{!readOnly && <Link className="button button--secondary" to={`/conta/profissional/${businessId}/${offers?'ofertas?acao=servico':'servicos?acao=novo'}`}>Adicionar serviço</Link>}</div><p className="field-help">Valores dos serviços oferecidos pelo profissional.</p>{activeServices.length ? <ul className="public-services">{activeServices.map(service => <li key={service.id}><div><h3>{service.name}</h3>{service.description && <p>{service.description}</p>}</div><strong className="service-price">{formatPrice(service.pricing_type, service.price_amount_cents)}</strong></li>)}</ul> : <p className="field-help">Nenhum serviço cadastrado.</p>}{!readOnly && <Link className="text-link" to={`/conta/profissional/${businessId}/servicos`}>Gerenciar serviços</Link>}</section> }, ...(offers?[{id:'produtos',label:'Produtos',content:<OffersSection business={businessId} kind="product" privateView featuredOnly manage={!readOnly}/>}]:[]), { id: 'sobre', label: 'Sobre', content: <section className="public-profile-section" aria-label="Contato e cidades atendidas"><h2>Contato e cidades atendidas</h2>{!readOnly&&<details className="profile-publication-settings"><summary>Gerenciar publicação do perfil</summary><OwnerPublication business={business.business} repository={professional} onChanged={()=>setPostRefresh(n=>n+1)}/></details>}{contentSection==='sobre'&&<WorkingHoursDisplay businessId={businessId}/>}<PresenceSections businessId={businessId} company={info.type === 'empresa'} owner/><PresentationSections data={presentation.data} company={info.type === 'empresa'} /><p>{info.whatsapp ? `WhatsApp: ${info.whatsapp}` : 'WhatsApp ainda não informado.'}</p>{info.instagram && <p>Instagram: @{info.instagram}</p>}<p>{catalog?.cities.filter(item => info.areaCityIds.includes(item.id)).map(item => `${item.name}/${item.state_code}`).join(', ') || 'Nenhuma cidade informada.'}</p></section> }]} />
-      {!readOnly && adding && <Modal title="Adicionar ao perfil" onClose={()=>setAdding(false)}><nav className="profile-add-menu" aria-label="Adicionar ao perfil"><Link onClick={()=>setAdding(false)} to={`/conta/profissional/${businessId}/${offers?'ofertas?acao=servico':'servicos?acao=novo'}`}>Adicionar serviço</Link>{offers&&<Link onClick={()=>setAdding(false)} to={`/conta/profissional/${businessId}/ofertas?acao=produto`}>Adicionar produto</Link>}<Link onClick={()=>setAdding(false)} to={`/conta/profissional/${businessId}/trabalhos?acao=novo`}>Adicionar foto de trabalho</Link><button type="button" onClick={creator.choose}>Adicionar publicação</button>{creator.input}</nav></Modal>}
+      {!readOnly && adding && <Modal title="Adicionar ao perfil" onClose={()=>setAdding(false)}><nav className="profile-add-menu" aria-label="Adicionar ao perfil"><Link onClick={()=>setAdding(false)} to={`/conta/profissional/${businessId}/${offers?'ofertas?acao=servico':'servicos?acao=novo'}`}>Adicionar serviço</Link>{offers&&<Link onClick={()=>setAdding(false)} to={`/conta/profissional/${businessId}/ofertas?acao=produto`}>Adicionar produto</Link>}{work && <button type="button" onClick={() => { setAdding(false); setAddingPhoto(true); }}>Adicionar foto de trabalho</button>}<button type="button" onClick={creator.choose}>Adicionar publicação</button>{creator.input}</nav></Modal>}
       {!readOnly && creator.editor}
       {enlarged && selectedPhoto && <WorkPhotoDetail image={<img className="preview-enlarged" src={enlarged.url} alt={selectedPhoto.caption || 'Foto de trabalho'} referrerPolicy="no-referrer" />} onCreatePost={!readOnly&&postsRepository?()=>{setEnlarged(null);creator.startWithPhoto({id:selectedPhoto.id,path:selectedPhoto.storage_path,caption:selectedPhoto.caption,kind:'portfolio'});}:undefined} caption={selectedPhoto.caption} serviceAssociated={!!selectedPhoto.service_id} service={services.find(s=>s.id===selectedPhoto.service_id)?.name} onClose={()=>setEnlarged(null)} onEdit={!readOnly?()=>{setEditingPhoto(selectedPhoto);setEnlarged(null);}:undefined} />}
       {!readOnly && deletingPhoto && work && <Modal title="Excluir foto de trabalho?" locked={deletePending} onClose={()=>{setDeletingPhoto(null);setDeleteError('');}}>
@@ -200,6 +206,12 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
         {deleteError&&<p role="alert" className="form-error">{deleteError}</p>}
         <div className="work-actions"><button type="button" className="button button--secondary" disabled={deletePending} onClick={()=>{setDeletingPhoto(null);setDeleteError('');}}>Cancelar</button><button type="button" className="button button--danger" disabled={deletePending} onClick={()=>void removePortfolioPhoto()}>{deletePending?'Excluindo…':'Confirmar exclusão'}</button></div>
       </Modal>}
+      {!readOnly && addingPhoto && work && <PhotoEditor services={services} onClose={() => setAddingPhoto(false)} onSave={async (id, file, caption, serviceId) => {
+        if (!file) return;
+        await work.uploadPhoto(businessId, id, file, caption, serviceId);
+        setContentSection('trabalhos');
+        invalidatePublicQueries();
+      }} />}
       {!readOnly && editingPhoto && work && <PhotoEditor initial={editingPhoto} services={services} onClose={()=>setEditingPhoto(null)} onSave={async(id,_file,caption,serviceId)=>{await work.savePhotoDetails(businessId,id,caption,serviceId);setPostRefresh(n=>n+1);}} />}
     </>}
   </div>;

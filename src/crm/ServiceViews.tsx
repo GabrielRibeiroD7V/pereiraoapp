@@ -1,3 +1,7 @@
+import {useCallback} from 'react';
+import {useWorkRepository} from '../work/WorkProvider';
+import {useOffers} from '../offers/OffersProvider';
+import {usePublicQuery} from '../marketplace/usePublicQuery';
 import {AppointmentHistory} from './agenda/AgendaSection';
 import {useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
@@ -11,11 +15,31 @@ import {LoadState,Pages} from './shared';
 
 export function ServicesSection({business}:{business:string}){
  const [params,setParams]=useSearchParams(),[tab,setTab]=useState<'estimates'|'orders'>('estimates'),[create,setCreate]=useState(params.get('novo')==='1'),[q,setQ]=useState(''),[search,setSearch]=useState(''),[page,setPage]=useState(1);
+ const offers=useOffers(true), work=useWorkRepository();
+ const readCatalog=useCallback(async()=>{
+  if(tab!=='orders')return [];
+  const [entries,legacy]=await Promise.all([offers?.list(business,true)??[],work?.list(business)??null]);
+  return [
+   ...entries.filter(offer=>offer.kind==='service').map(offer=>({...offer,key:'offer:'+offer.id})),
+   ...(legacy?.services??[]).map(service=>({...service,key:'service:'+service.id})),
+  ].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+ },[business,offers,tab,work]);
+ const catalog=usePublicQuery('crm-service-catalog:'+business,readCatalog);
  const read=useCrmRead<Page<Estimate|Order>>(business,tab,{q:search,page_number:page}),selected=params.get('orcamento');
  function select(id:string|null){setParams(current=>{const next=new URLSearchParams(current);if(id)next.set('orcamento',id);else next.delete('orcamento');next.delete('novo');next.delete('cliente');return next;});}
  if(selected)return <EstimateDetail key={selected} business={business} id={selected} onBack={()=>{select(null);read.refresh();}}/>;
  return <section className="crm-section"><header className="crm-section-heading"><div><h2>Serviços e orçamentos</h2><p>Do primeiro orçamento à conclusão do trabalho.</p></div><button className="button button--primary" onClick={()=>setCreate(true)}><Plus size={18}/>Novo orçamento</button></header>
  <div className="crm-subtabs" aria-label="Tipo de registro"><button aria-pressed={tab==='estimates'} onClick={()=>{setTab('estimates');setPage(1);}}>Orçamentos</button><button aria-pressed={tab==='orders'} onClick={()=>{setTab('orders');setPage(1);}}>Serviços</button></div>
+ {tab==='orders'&&<section aria-label="Catálogo de serviços">
+   <h3>Serviços cadastrados</h3>
+   <LoadState loading={catalog.loading} error={catalog.error ? "Não foi possível carregar os serviços cadastrados." : undefined} retry={catalog.retry}/>
+   {Array.isArray(catalog.data)&& (catalog.data.length ?
+     <ul className="crm-record-list">{catalog.data.map(item=><li key={item.key} className="crm-record">
+       <span><strong>{item.name}</strong>{item.description&&<small>{item.description}</small>}</span>
+       <span>{item.price_amount_cents===null?'Sob orçamento':money(item.price_amount_cents)}{!item.active&&<small>Oculto no perfil</small>}</span>
+     </li>)}</ul> : <p>Nenhum serviço cadastrado.</p>)}
+   <h3>Ordens de serviço</h3>
+ </section>}
  <form className="crm-search" onSubmit={e=>{e.preventDefault();setSearch(q.trim());setPage(1);}}><label className="sr-only" htmlFor="crm-services-search">Pesquisar serviços ou orçamentos</label><input id="crm-services-search" maxLength={200} placeholder="Título ou nome do cliente" value={q} onChange={e=>setQ(e.target.value)}/><button className="button button--secondary" aria-label="Pesquisar serviços"><Search size={18}/></button></form>
  <LoadState {...read} retry={read.refresh}/>{read.data&&<>{read.data.items.length?<ul className="crm-record-list">{read.data.items.map(item=><li key={item.id}>{tab==='estimates'?<button className="crm-record" onClick={()=>select(item.id)}><span className="crm-record-icon"><ClipboardList size={20}/></span><span><strong>{item.title}</strong><small>{item.client_name} · {date(item.created_at)}</small></span><span><b>{money(item.total_cents)}</b><small className={`crm-status crm-status--${item.status}`}>{estimateLabels[item.status as EstimateStatus]}</small></span></button>:<OrderCard business={business} order={item as Order} onChanged={read.refresh} onEstimate={select}/>}</li>)}</ul>:<div className="crm-empty"><ClipboardList size={30}/><h3>{search?'Nenhum registro encontrado':tab==='estimates'?'Prepare seu primeiro orçamento':'Seus próximos trabalhos ficam aqui'}</h3><p>{tab==='orders'?'Aprove um orçamento e gere o serviço a partir dele.':'Selecione um cliente e detalhe o trabalho.'}</p></div>}<Pages data={read.data} page={page} setPage={setPage}/></>}
  {create&&<EstimateForm business={business} clientId={params.get('cliente')??undefined} onClose={()=>{setCreate(false);select(null);}} onSaved={e=>{setCreate(false);select(e.id);read.refresh();}}/>}

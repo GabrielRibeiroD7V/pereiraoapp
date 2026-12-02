@@ -1,13 +1,18 @@
+import { invalidatePublicQueries } from '../marketplace/usePublicQuery';
 import {useRef,useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {Modal} from '../components/Modal';
 import type {BusinessRow} from '../lib/database.types';
 import type {ProfessionalRepository} from './types';
 import {professionalError} from './validation';
-export function OwnerPublication({business,repository,onChanged}:{business:BusinessRow;repository:ProfessionalRepository|null;onChanged:()=>void}){
+export function OwnerPublication({business,repository,onChanged,publishOnly=false}:{business:BusinessRow;repository:ProfessionalRepository|null;onChanged:()=>void;publishOnly?:boolean}){
  const [action,setAction]=useState<'publish'|'unpublish'|'delete'|null>(null),[pending,setPending]=useState(false),[error,setError]=useState('');const busy=useRef(false),navigate=useNavigate();
  if(!repository?.publication)return null;
- async function confirm(){if(!action||busy.current||!repository?.publication)return;busy.current=true;setPending(true);setError('');try{await repository.publication(business.id,action,business.status);setAction(null);if(action==='delete')navigate('/conta',{replace:true});else onChanged();}catch(e){setError(professionalError(e));}finally{busy.current=false;setPending(false);}}
+ async function confirm(selected=action){if(!selected||busy.current||!repository?.publication)return;busy.current=true;setPending(true);setError('');try{await repository.publication(business.id,selected,business.status);invalidatePublicQueries();setAction(null);if(selected==='delete')navigate('/conta',{replace:true});else onChanged();}catch(e){setError(professionalError(e));}finally{busy.current=false;setPending(false);}}
+ if(publishOnly)return <section className="owner-publication">
+   <button type="button" className="button button--primary" disabled={pending} onClick={()=>void confirm('publish')}>{pending?'Publicando…':'Publicar meu perfil'}</button>
+   {error&&<p className="form-error" role="alert">{error}</p>}
+ </section>;
  return <section aria-label="Publicação do perfil" className="owner-publication">
  <button className="button button--secondary" onClick={()=>{setError('');setAction(business.status==='published'?'unpublish':'publish');}}>{business.status==='published'?'Retirar perfil do ar':'Publicar meu perfil'}</button>
  <button className="text-link" onClick={()=>{setError('');setAction('delete');}}>Excluir perfil profissional</button>

@@ -16,6 +16,13 @@ function nameOf(item: Conversation) {
   return item.side === "account" ? item.peerName || "Conta PEREIRÃO" : item.side === "customer" ? item.businessName : item.customerName;
 }
 
+function profileOf(item: Conversation) {
+  if (item.side === 'account' && item.peerId) return `/pessoas/${item.peerId}`;
+  if (item.side === 'customer' && item.businessSlug) return `/prestadores/${item.businessSlug}`;
+  if (item.side === 'professional' && item.customerId) return `/pessoas/${item.customerId}`;
+  return undefined;
+}
+
 function mergeMessages(previous: ChatMessage[], next: ChatMessage[]) {
   return [...new Map([...previous,...next].map(item=>[item.id,item])).values()]
     .sort((a,b)=>a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id));
@@ -26,7 +33,7 @@ function Avatar({ item, target }: { item?: Conversation; target?: MessageTarget 
   const businessId = target?.id || item?.businessId || "";
   const path = target?.businessAvatarPath || item?.businessAvatarPath;
   const url = target?.avatarUrl || (item?.side === "account" ? item.peerAvatarUrl : item?.customerAvatarUrl);
-  return <span className="chat-avatar">{business && path ? <PublicImage businessId={businessId} path={path} alt="" avatar /> : <ProfileAvatar src={url} business={business} />}</span>;
+  return <span className="chat-avatar">{business && path ? <PublicImage businessId={businessId} path={path} alt="" avatar /> : <ProfileAvatar src={business ? undefined : url} business={business} />}</span>;
 }
 
 function Composer({ value, setValue, onSubmit, pending, disabled, first = false }: { value: string; setValue: (value: string) => void; onSubmit: (event: FormEvent) => void; pending: boolean; disabled?: boolean; first?: boolean }) {
@@ -55,11 +62,24 @@ function MessagesInbox() {
     {loading && <p role="status">Carregando conversas…</p>}
     {error && <div role="alert" className="form-error"><p>{error}</p><button type="button" className="text-link" onClick={() => void load()}>Tentar novamente</button></div>}
     {repository && !loading && !error && !items.length && <div className="chat-empty"><strong>Ainda não há conversas</strong><p>Encontre um profissional e envie a primeira mensagem.</p><Link className="button button--primary" to="/buscar">Buscar profissionais</Link></div>}
-    <ul className="conversation-list">{items.map(item => <li key={item.id} className={item.unreadCount ? "conversation-list__unread" : ""}><Link to={`/mensagens/${item.id}`}>
-      <Avatar item={item} />
-      <span className="conversation-list__copy"><span className="conversation-list__top"><strong>{nameOf(item)}</strong><time dateTime={item.updatedAt}>{new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(item.updatedAt))}</time></span>{item.side === "professional" && <small>{item.businessName}</small>}<span className="conversation-list__preview">{item.lastMessage}</span></span>
-      {!!item.unreadCount && <span className="conversation-list__badge" aria-label={`${item.unreadCount} mensagens não lidas`}>{item.unreadCount > 99 ? "99+" : item.unreadCount}</span>}
-    </Link></li>)}</ul>
+    <ul className="conversation-list">{items.map(item => {
+      const profile = profileOf(item);
+      const name = nameOf(item);
+      return <li key={item.id} className={item.unreadCount ? "conversation-list__unread" : ""}>
+        {profile ? <Link className="conversation-list__avatar" to={profile} aria-label={`Foto do perfil de ${name}`}><Avatar item={item} /></Link> : <Avatar item={item} />}
+        <div className="conversation-list__copy">
+          <div className="conversation-list__top">
+            {profile ? <Link className="conversation-list__profile" to={profile}><strong>{name}</strong></Link> : <strong>{name}</strong>}
+            <time dateTime={item.updatedAt}>{new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(item.updatedAt))}</time>
+          </div>
+          {item.side === "professional" && <small>{item.businessName}</small>}
+          <Link className="conversation-list__preview" to={`/mensagens/${item.id}`} aria-label={`Abrir conversa com ${name}`}>
+            {item.lastMessage}
+            {!!item.unreadCount && <span className="conversation-list__badge" aria-label={`${item.unreadCount} mensagens não lidas`}>{item.unreadCount > 99 ? "99+" : item.unreadCount}</span>}
+          </Link>
+        </div>
+      </li>;
+    })}</ul>
   </div>;
 }
 
@@ -107,7 +127,7 @@ function Conversation() {
       history.current=connected
         ? {...history.current,items:mergeMessages(history.current.items,page.items)}
         : {items:mergeMessages([],page.items),hasMore:page.hasMore};
-      setConversation(current); setItems(history.current.items); setOlder(history.current.hasMore); setError("");
+      setConversation(current.side === "professional" ? { ...current, customerId: current.customerId ?? page.customerId } : current); setItems(history.current.items); setOlder(history.current.hasMore); setError("");
       if (document.visibilityState !== 'hidden') {
         await repository.markRead?.(conversationId);
         if(rev === loadRevision.current)refresh();
@@ -145,9 +165,9 @@ function Conversation() {
     catch (cause) { setItems(current => current.filter(item => item.id !== optimistic.id)); setBody(current => current || text); setError(messageError(cause)); }
     finally { busy.current = false; setPending(false); }
   }
-  const profile = conversation?.side === "account" ? `/pessoas/${conversation.peerId}` : conversation?.side === "customer" ? `/prestadores/${conversation.businessSlug}` : undefined;
+  const profile = conversation ? profileOf(conversation) : undefined;
   return <div className="messages-page chat-page">
-    <header className="chat-header"><Link to="/mensagens" aria-label="Voltar às conversas"><ArrowLeft aria-hidden="true" /></Link>{conversation && <Avatar item={conversation} />}<div><h1 className="sr-only">{conversation ? nameOf(conversation) : "Conversa"}</h1>{profile ? <Link to={profile} aria-label={conversation?.side === "account" ? "Ver publicações do perfil" : "Ver perfil profissional e WhatsApp"}><strong aria-hidden="true">{conversation ? nameOf(conversation) : "Conversa"}</strong></Link> : <strong>{conversation ? nameOf(conversation) : "Conversa"}</strong>}<span>{conversation?.side === "professional" ? conversation.businessName : "PEREIRÃO"}</span></div></header>
+    <header className="chat-header"><Link to="/mensagens" aria-label="Voltar às conversas"><ArrowLeft aria-hidden="true" /></Link>{conversation && (profile ? <Link to={profile} aria-label="Abrir perfil do interlocutor"><Avatar item={conversation} /></Link> : <Avatar item={conversation} />)}<div><h1 className="sr-only">{conversation ? nameOf(conversation) : "Conversa"}</h1>{profile ? <Link to={profile} aria-label={conversation?.side === "customer" ? "Ver perfil profissional e WhatsApp" : "Ver publicações do perfil"}><strong aria-hidden="true">{conversation ? nameOf(conversation) : "Conversa"}</strong></Link> : <strong>{conversation ? nameOf(conversation) : "Conversa"}</strong>}<span>{conversation?.side === "professional" ? conversation.businessName : "PEREIRÃO"}</span></div></header>
     <main className="chat-history" aria-live="polite">{loading && <p role="status">Carregando mensagens…</p>}{error && <p role="alert" className="form-error">{error}</p>}{older && <button className="older-messages" disabled={pending} onClick={() => void loadOlder()}>Carregar mensagens anteriores</button>}<ol className="message-list" aria-label="Mensagens da conversa">{items.map(item => { const mine = item.senderId === session?.user.id; return <li key={item.id} className={mine ? "message-list__mine" : ""}><p>{item.body}</p><time dateTime={item.createdAt}>{new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(item.createdAt))}</time></li>; })}</ol><div ref={bottom} /></main>
     {conversation && <Composer value={body} setValue={setBody} onSubmit={submit} pending={pending} />}
   </div>;

@@ -1,3 +1,4 @@
+import { invalidatePublicQueries } from '../marketplace/usePublicQuery';
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "../components/Modal";
 import { optimizeImage } from "../work/images";
@@ -24,7 +25,7 @@ export function OfferEditor({
 }) {
   const [id] = useState(() => initial?.id ?? crypto.randomUUID()),
     [input, setInput] = useState(() =>
-      initial ? offerInput(initial) : emptyOffer(kind),
+      initial ? offerInput(initial) : { ...emptyOffer(kind), active: true },
     );
   const [image, setImage] = useState<Blob | null>(null),
     [imageId, setImageId] = useState(""),
@@ -112,6 +113,7 @@ export function OfferEditor({
           return;
         }
       }
+      invalidatePublicQueries();
       onSaved();
       onClose();
     } catch (e) {
@@ -266,7 +268,7 @@ export function OfferEditor({
             hidden
             ref={fileInput}
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
             onChange={(e) => {
               void choose(e.target.files?.[0]);
               e.target.value = "";
@@ -288,8 +290,7 @@ export function OfferEditor({
             </figure>
           )}
           <p className="field-help">
-            Ativar não publica um perfil em rascunho. Somente ofertas ativas de
-            um perfil público aparecem para visitantes.
+            Ofertas ativas aparecem no seu perfil público.
           </p>
         </fieldset>
         {preparing && <p role="status">Preparando foto…</p>}
@@ -313,9 +314,9 @@ export function OfferEditor({
           >
             {pending
               ? "Salvando…"
-              : image
-                ? "Confirmar e salvar com foto"
-                : "Salvar oferta"}
+              : initial || !input.active
+                ? "Salvar alterações"
+                : "Publicar"}
           </button>
         </div>
       </form>

@@ -38,7 +38,7 @@ export interface SocialRepository {
   get(id: string): Promise<SocialPost | null>;
   feed(cursor?: SocialCursor | null, authorId?: string): Promise<SocialPage>;
   image(image: SocialImage): Promise<string>;
-  save(id: string, input: PersonalComposition): Promise<void>;
+  save(id: string, input: PersonalComposition, publish?: boolean): Promise<void>;
   command(
     id: string,
     action: "publish" | "unpublish" | "delete",

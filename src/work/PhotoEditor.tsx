@@ -35,13 +35,13 @@ export function PhotoEditor({ initial, services, onClose, onSave }: { initial?: 
   }
   return <Modal title={detailsOnly ? 'Editar fotografia' : initial ? 'Retomar envio' : 'Adicionar fotografia'} onClose={onClose} locked={pending}>
     <form className="auth-form" onSubmit={submit} aria-busy={pending || processing}><fieldset className="work-fields" disabled={pending}>
-      {!detailsOnly && <div className="form-field"><label htmlFor="portfolio-file">Fotografia do trabalho</label><input id="portfolio-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => void choose(event.target.files?.[0])} /><p className="field-help">JPEG, PNG ou WebP, até 10 MB. A imagem será otimizada antes do envio.</p>
+      {!detailsOnly && <div className="form-field"><label htmlFor="portfolio-file">Fotografia do trabalho</label><input id="portfolio-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" onChange={(event) => { const selected = event.currentTarget.files?.[0]; event.currentTarget.value = ''; void choose(selected); }} /><p className="field-help">JPEG, PNG ou WebP, até 10 MB. A imagem será otimizada antes do envio.</p>
         {initial && <p className="field-help">Você pode verificar o envio anterior ou selecionar novamente a fotografia.</p>}
       </div>}
       {processing && <p role="status">Preparando imagem…</p>}
       {preview && <img className="upload-preview" src={preview} alt="Prévia da fotografia selecionada" />}
       <div className="form-field"><label htmlFor="portfolio-caption">Legenda (opcional)</label><textarea id="portfolio-caption" rows={2} maxLength={500} value={caption} onChange={(event) => setCaption(event.target.value)} /></div>
       <div className="form-field"><label htmlFor="portfolio-service">Associar a um serviço (opcional)</label><select id="portfolio-service" value={serviceId} onChange={(event) => setServiceId(event.target.value)}><option value="">Sem associação</option>{services.map((service) => <option key={service.id} value={service.id}>{service.name}{service.active ? '' : ' (inativo)'}</option>)}</select></div>
-    </fieldset>{error && <p role="alert" className="form-error">{error}</p>}<div className="work-actions"><button className="button button--secondary" type="button" disabled={pending} onClick={onClose}>Cancelar</button><button className="button button--primary" disabled={pending || processing}>{pending ? 'Aguarde…' : detailsOnly ? 'Salvar detalhes' : initial && !file ? 'Verificar envio' : 'Enviar fotografia'}</button></div></form>
+    </fieldset>{error && <p role="alert" className="form-error">{error}</p>}<div className="work-actions"><button className="button button--secondary" type="button" disabled={pending} onClick={onClose}>Cancelar</button><button className="button button--primary" disabled={pending || processing}>{pending ? 'Aguarde…' : detailsOnly ? 'Salvar detalhes' : initial && !file ? 'Verificar envio' : 'Publicar'}</button></div></form>
   </Modal>;
 }

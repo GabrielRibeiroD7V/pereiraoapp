@@ -1,3 +1,4 @@
+import { PullToRefresh } from './PullToRefresh';
 import {PushInvitation,PushSafetyNotice} from '../push/PushViews';
 import {usePostScrollReturn} from '../posts/postReturn';
 import { Suspense, useEffect, useRef } from 'react';
@@ -34,6 +35,7 @@ export function AppShell() {
 
   return (
     <>
+      <PullToRefresh key={pathname} />
       <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
       <div className={home ? 'home-masthead' : undefined}>
         <header className={`app-header${home ? ' app-header--home' : ''}`}>

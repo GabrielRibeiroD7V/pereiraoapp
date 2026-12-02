@@ -164,7 +164,19 @@ export function createManagedPosts(
         hasNext: (data?.length ?? 0) > 12,
       };
     },
-    async save(bid, id, input) {
+    async save(bid, id, input, publish = false) {
+      if (publish) {
+        if (validatePost(input) || !input.photos.length) fail("22023");
+        const { error } = await client.rpc("publish_work_post_composition", {
+          target_business: bid,
+          target_post: id,
+          post_title: input.title.trim(),
+          post_description: input.description,
+          image_refs: input.photos.map(p => ({ id: p.id, kind: p.kind ?? "portfolio" })),
+        });
+        if (error) throw error;
+        return;
+      }
       if (validatePost(input)) fail("22023");
       if(input.photos.some(p=>p.kind==='post')){
         const {error}=await client.rpc('save_work_post_composition',{target_business:bid,target_post:id,post_title:input.title.trim(),post_description:input.description,image_refs:input.photos.map(p=>({id:p.id,kind:p.kind??'portfolio'}))});if(error)throw error;return;

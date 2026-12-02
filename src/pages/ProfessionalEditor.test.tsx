@@ -13,7 +13,7 @@ afterEach(() => vi.unstubAllGlobals());
 function open(section = '', visitor = false, company = false, route?: string, presentationRepository?: import('../presentation/model').PresentationRepository, hoursRepository?: import('../hours/model').HoursRepository) {
   const f = createWorkFixtures(false, visitor);
   let input: RegistrationInput = { ...emptyRegistration, type: company ? 'empresa' : 'autonomo', name: 'Perfil salvo', description: 'Bio salva', categoryId: 'climatizacao', cityId: 'mundo-novo-ms', areaCityIds: ['mundo-novo-ms'], legalName: 'Privado', taxId: '12345678000199' };
-  const business = { id: bid, name: input.name, type: input.type, slug: 'local', city_id: input.cityId, category_id: 'climatizacao' as const, status: 'draft' as const, description: input.description, whatsapp: null, instagram: null, avatar_path: null, created_at: '', updated_at: '' };
+  const business = { id: bid, name: input.name, type: input.type, slug: 'local', city_id: input.cityId, category_id: 'climatizacao' as const, status: (presentationRepository ? 'draft' : 'published') as 'draft' | 'published', description: input.description, whatsapp: null, instagram: null, avatar_path: null, created_at: '', updated_at: '' };
   const professional = { ...f.professional, getEditable: vi.fn(async (id: string): Promise<EditableBusiness> => {
     if (id !== bid) throw { code: 'NOT_MANAGER' };
     return { business: { ...business, name: input.name, description: input.description, type: input.type }, input: { ...input } };
@@ -26,7 +26,7 @@ it('menu Adicionar usa diálogo contido e fecha sem gravar ou trocar de negócio
  fireEvent.click(await screen.findByRole('button',{name:'Adicionar'}));
  const menu=await screen.findByRole('dialog',{name:'Adicionar ao perfil'});
  expect(within(menu).getByRole('link',{name:'Adicionar serviço'})).toHaveAttribute('href',`/conta/profissional/${bid}/servicos?acao=novo`);
- expect(within(menu).getByRole('link',{name:'Adicionar foto de trabalho'})).toHaveAttribute('href',`/conta/profissional/${bid}/trabalhos?acao=novo`);
+ expect(within(menu).getByRole('button',{name:'Adicionar foto de trabalho'})).toBeEnabled();
  fireEvent.click(within(menu).getByRole('button',{name:'Fechar'}));expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 describe('área central do perfil existente', () => {
@@ -94,7 +94,7 @@ describe('área central do perfil existente', () => {
     expect(f.professional.createDraft).not.toHaveBeenCalled();
     expect(await screen.findByText('Bio em edição')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Editar perfil' })).toHaveAttribute('href', `/conta/profissional/${bid}/editar`);
-    expect(screen.getByText(/Rascunho privado/)).toBeVisible();
+    expect(screen.getByText(/Perfil publicado/)).toBeVisible();
   });
   it('preserva dados empresariais privados sem exibi-los no editor público', async () => {
     const f = open('', false, true);
@@ -148,7 +148,7 @@ describe('área central do perfil existente', () => {
     expect(document.querySelector('form form')).toBeNull();
     fireEvent.change(screen.getByLabelText('Nome do serviço'), { target: { value: 'Novo serviço na central' } });
     fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: 'eletrica' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar serviço' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar serviço' }));
     expect(await screen.findByRole('heading', { name: 'Novo serviço na central' })).toBeInTheDocument();
     expect(save).toHaveBeenCalledOnce();
     expect(save.mock.calls[0]![0]).toBe(bid);

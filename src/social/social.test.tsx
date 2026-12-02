@@ -118,10 +118,8 @@ describe("publicações pessoais sem negócio", () => {
     fireEvent.click(screen.getByRole("button", { name: "Publicar" }));
     await waitFor(() => expect(saved).toHaveBeenCalledOnce());
     expect(r.save.mock.calls[0]?.[1].images).toHaveLength(2);
-    expect(r.command).toHaveBeenCalledWith(
-      r.save.mock.calls[0]?.[0],
-      "publish",
-    );
+    expect(r.save).toHaveBeenCalledWith(r.save.mock.calls[0]?.[0], expect.anything(), true);
+    expect(r.command).not.toHaveBeenCalled();
   });
   it("cancelar prévia não grava", () => {
     const close = vi.fn(),
@@ -153,10 +151,10 @@ describe("publicações pessoais sem negócio", () => {
       <PersonalComposer initial={post} onClose={vi.fn()} onSaved={vi.fn()} />,
       r,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Salvar rascunho" }));
+    fireEvent.click(screen.getByRole("button", { name: post.status === "published" ? "Salvar alterações" : "Publicar" }));
     await screen.findByRole("alert");
     expect(screen.getByLabelText("Legenda")).toHaveValue("Legenda local");
-    fireEvent.click(screen.getByRole("button", { name: "Salvar rascunho" }));
+    fireEvent.click(screen.getByRole("button", { name: post.status === "published" ? "Salvar alterações" : "Publicar" }));
     await waitFor(() => expect(r.save).toHaveBeenCalledTimes(2));
     expect(r.save.mock.calls[0]?.[0]).toBe(r.save.mock.calls[1]?.[0]);
     expect(r.save.mock.calls[0]?.[1].images).toEqual(

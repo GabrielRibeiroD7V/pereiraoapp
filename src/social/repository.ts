@@ -75,7 +75,7 @@ export function createSocialRepository(
       return r.data as unknown as SocialPage;
     },
     image,
-    async save(id, input) {
+    async save(id, input, publish = false) {
       if (
         input.title.length > 120 ||
         input.description.length > 3000 ||
@@ -118,11 +118,17 @@ export function createSocialRepository(
           } else await command("finalize", id, { photoId: photo.id });
         }
       }
-      await command("save", id, {
+      const composition = {
         title: input.title.trim(),
         description: input.description,
         imageIds: input.images.map((p) => p.id),
-      });
+      };
+      if (publish) {
+        const { error } = await client.rpc("save_personal_post_and_publish", { target_post: id, composition });
+        if (error) throw error;
+      } else {
+        await command("save", id, composition);
+      }
     },
     async command(id, action) {
       if (action !== "delete") {

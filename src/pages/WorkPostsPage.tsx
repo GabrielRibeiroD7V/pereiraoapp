@@ -5,7 +5,7 @@ import { PageHeader } from "../components/PageHeader";
 import { Modal } from "../components/Modal";
 import { useAuth } from "../auth/AuthProvider";
 import { usePosts } from "../posts/PostsProvider";
-import { usePublicQuery } from "../marketplace/usePublicQuery";
+import { invalidatePublicQueries, usePublicQuery } from "../marketplace/usePublicQuery";
 import { QueryStatus } from "../marketplace/QueryStatus";
 import { Pagination } from "../marketplace/Pagination";
 import { PostEditor } from "../posts/PostEditor";
@@ -62,6 +62,7 @@ export function WorkPostsPage({ embedded = false, onChanged }: { embedded?: bool
     try {
       await managed.command(businessId, confirm.post.id, confirm.command);
       setConfirm(null);
+      invalidatePublicQueries();
       state.retry(); onChanged?.();
     } catch (e) {
       setError(postError(e));
@@ -173,7 +174,8 @@ export function WorkPostsPage({ embedded = false, onChanged }: { embedded?: bool
               initial={editor === "new" ? undefined : editor}
               onClose={() => setEditor(null)}
               onSave={async (id, input) => {
-                await managed!.save(businessId, id, input);
+                await managed!.save(businessId, id, input, true);
+                invalidatePublicQueries();
                 state.retry(); onChanged?.();
               }}
             />

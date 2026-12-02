@@ -32,6 +32,7 @@ try {
   for (const file of readdirSync('supabase/migrations').filter((file) => file.endsWith('.sql')).sort()) {
     if (file.endsWith('_mini_crm_phase1.sql') || file.endsWith('_mini_crm_agenda.sql') || file.endsWith('_mini_crm_finance.sql')) continue;
     if (file.endsWith('_message_push_session_isolation.sql')) continue;
+    if (file.endsWith('_direct_publication_and_chat_profiles.sql')) continue;
     if (file.endsWith('_message_push_confirmation.sql')) continue; // Depende da infraestrutura de notificações.
     if (file.endsWith('_business_working_hours.sql')) continue; // Depende dos helpers de publicação aberta, aplicados abaixo.
     if(file.endsWith('_business_team_location.sql'))continue;
@@ -89,6 +90,8 @@ try {
   const localNotificationSql=join(root,'notifications.sql');
   writeFileSync(localNotificationSql,notificationSql.replace(extensionLine,'-- pg_net simulado no bootstrap local, sem HTTP.'));
   run(executable('psql'), [...args,'-f',localNotificationSql],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261202184554_direct_publication_and_chat_profiles.sql')],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/direct_publication.sql')]);
   // Revalidar os dois canais porque a migração substitui funções de ambos.
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/internal_messages.sql')]);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/account_conversations.sql')]);

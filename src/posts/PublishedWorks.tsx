@@ -1,3 +1,5 @@
+import { WorkContactLinks } from './WorkContactLinks';
+import type { PublicProvider } from '../marketplace/types';
 import {publicPostPageCounts} from './postReturn';
 import {PostLink} from './PostLink';
 import {PostDates} from './PostDates';
@@ -9,11 +11,12 @@ import { UserRound } from "lucide-react";
 import { usePosts } from "./PostsProvider";
 import { PublicImage } from "../marketplace/PublicImage";
 import type { PublishedWork, WorkCursor } from "./types";
-export function WorkCard({ post, coversOnly = false }: { post: PublishedWork; coversOnly?: boolean }) {
+export function WorkCard({ post, coversOnly = false, provider }: { post: PublishedWork; coversOnly?: boolean; provider?: PublicProvider }) {
   if(coversOnly) return <article className="profile-post-public-tile"><PostLink className="profile-post-tile" to={`/trabalhos/${post.id}`} aria-label={`Abrir trabalho ${post.title}`}>
     {post.images[0] && <PublicImage businessId={post.businessId} path={post.images[0].path} alt={post.images[0].caption ?? post.title}/>}
     <span className="profile-post-tile__kind">Publicação{post.images.length>1?` · ${post.images.length} fotos`:''}</span><strong>{post.title}</strong>
-  </PostLink></article>;
+  </PostLink><WorkContactLinks name={post.business.name} whatsapp={provider?.whatsapp} instagram={provider?.instagram}
+      conversation={`/mensagens/iniciar/${post.businessId}`}/></article>;
   return (
     <article className="published-work">
       <header>
@@ -48,7 +51,7 @@ export function WorkCard({ post, coversOnly = false }: { post: PublishedWork; co
     </article>
   );
 }
-export function PublishedWorks({ businessId, coversOnly = false, showUnavailable = false }: { businessId?: string; coversOnly?: boolean; showUnavailable?: boolean }) {
+export function PublishedWorks({ businessId, coversOnly = false, showUnavailable = false, provider }: { businessId?: string; coversOnly?: boolean; showUnavailable?: boolean; provider?: PublicProvider }) {
   const resume = useReturnRevision();
   const location=useLocation(),viewKey=`${location.key}:works:${businessId??'all'}`;
   const { publicPosts } = usePosts();
@@ -135,7 +138,7 @@ export function PublishedWorks({ businessId, coversOnly = false, showUnavailable
       )}
       <div className={coversOnly ? "profile-post-grid" : "published-works-grid"}>
         {state.items.map((post) => (
-          <WorkCard key={post.id} post={post} coversOnly={coversOnly}/>
+          <WorkCard key={post.id} post={post} coversOnly={coversOnly} provider={provider}/>
         ))}
       </div>
       {state.error ? (

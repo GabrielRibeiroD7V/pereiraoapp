@@ -1,3 +1,4 @@
+import { invalidatePublicQueries } from '../marketplace/usePublicQuery';
 import { useSearchParams } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { PencilLine, Plus, Power, Trash2, Wrench } from 'lucide-react';
@@ -20,7 +21,7 @@ export function ServicesPage({ embedded = false, onChanged, startNew = false, on
   async function run(operation: () => Promise<void>) {
     if (busy.current) return;
     busy.current = true; setPending(true); setError(null);
-    try { await operation(); setDeleting(null); state.refresh(); onChanged?.(); } catch (cause) { setError(workError(cause)); } finally { busy.current = false; setPending(false); }
+    try { await operation(); invalidatePublicQueries(); setDeleting(null); state.refresh(); onChanged?.(); } catch (cause) { setError(workError(cause)); } finally { busy.current = false; setPending(false); }
   }
   return <WorkFrame embedded={embedded} title={embedded ? "Serviços e preços" : "Meus serviços"} state={state}>
     {state.data && <>
@@ -36,7 +37,7 @@ export function ServicesPage({ embedded = false, onChanged, startNew = false, on
           <button className="button button--danger service-manage-action" aria-label={`Excluir serviço ${service.name}`} disabled={pending || state.loading} onClick={() => { setError(null); setDeleting(service); }}><Trash2 size={17} aria-hidden="true" />Excluir</button>
         </div></div>
       </li>)}</ul>}
-      {editor && <ServiceEditor key={editor === 'new' ? 'new' : editor.id} initial={editor === 'new' ? undefined : editor} catalog={state.data.catalog} onClose={() => setEditor(null)} onSave={async (id, input, create) => { await state.repository!.saveService(state.businessId, id, input, create); state.refresh(); onChanged?.(); }} />}
+      {editor && <ServiceEditor key={editor === 'new' ? 'new' : editor.id} initial={editor === 'new' ? undefined : editor} catalog={state.data.catalog} onClose={() => setEditor(null)} onSave={async (id, input, create) => { await state.repository!.saveService(state.businessId, id, input, create); invalidatePublicQueries(); state.refresh(); onChanged?.(); }} />}
       {deleting && <Modal title="Excluir serviço?" locked={pending} onClose={() => { setDeleting(null); setError(null); }}><p>Excluir “{deleting.name}”? As fotografias serão mantidas no portfólio, sem associação a este serviço.</p>{error && <p role="alert" className="form-error">{error}</p>}<div className="work-actions"><button className="button button--secondary" disabled={pending} onClick={() => setDeleting(null)}>Cancelar</button><button className="button button--danger" disabled={pending} onClick={() => void run(() => state.repository!.deleteService(state.businessId, deleting.id))}>{pending ? 'Excluindo…' : 'Confirmar exclusão'}</button></div></Modal>}
     </>}
   </WorkFrame>;

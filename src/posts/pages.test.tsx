@@ -59,7 +59,7 @@ describe("publicações: interface com dados simulados locais", () => {
       ).getAllByRole("link"),
     ).toHaveLength(4);
   });
-  it('começa pela foto, ordena e salva rascunho sem publicar negócio',async()=>{
+  it('começa pela foto, ordena e publica sem alterar o estado do negócio',async()=>{
     const posts=open(ownerPath,{status:'draft',empty:true}),save=vi.spyOn(posts.managed,'save'),command=vi.spyOn(posts.managed,'command');
     fireEvent.click(await screen.findByRole('button',{name:'Nova publicação'}));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();await selectNewPhotos(2);
@@ -67,10 +67,12 @@ describe("publicações: interface com dados simulados locais", () => {
     fireEvent.click(screen.getByRole('button',{name:'Mover imagem 2 para antes'}));fireEvent.click(screen.getByRole('button',{name:'Continuar'}));
     fireEvent.change(screen.getByLabelText('Título do trabalho'),{target:{value:'Trabalho em rascunho'}});
     fireEvent.change(screen.getByLabelText('Legenda ou descrição da publicação'),{target:{value:'Legenda sintética'}});
-    expect(screen.getByRole('region',{name:'Prévia da publicação'})).toHaveTextContent('Rascunho privado');
-    fireEvent.click(screen.getByRole('button',{name:'Confirmar fotos e salvar rascunho'}));
+    expect(screen.getByRole('region',{name:'Prévia da publicação'})).toHaveTextContent('Sua publicação ficará visível após confirmar.');
+    fireEvent.click(screen.getByRole('button',{name:'Publicar'}));
     await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());expect(save.mock.calls[0]?.[2].photos).toHaveLength(2);
-    expect(await screen.findByRole('button',{name:'Publicar trabalho'})).toBeEnabled();expect(command).not.toHaveBeenCalled();
+    expect(posts.snapshot()[0]?.status).toBe('published');
+    expect(save.mock.calls[0]?.[3]).toBe(true);
+    expect(command).not.toHaveBeenCalled();
   });
   it("exige confirmação para publicar, retirar e excluir; preserva fotos", async () => {
     const posts = open(),
@@ -132,7 +134,7 @@ describe("publicações: interface com dados simulados locais", () => {
       target: { value: "Trabalho novo" },
     });
     const form = screen
-      .getByRole("button", { name: "Confirmar fotos e salvar rascunho" })
+      .getByRole("button", { name: "Publicar" })
       .closest("form")!;
     fireEvent.submit(form);
     fireEvent.submit(form);

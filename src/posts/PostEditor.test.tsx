@@ -69,7 +69,7 @@ it("mantém legenda, IDs e prévia depois de falha para recuperar sem duplicar",
     { target: { value: "Legenda preservada" } },
   );
   fireEvent.click(
-    screen.getByRole("button", { name: "Confirmar fotos e salvar rascunho" }),
+    screen.getByRole("button", { name: "Publicar" }),
   );
   await screen.findByRole("alert");
   expect(save).not.toHaveBeenCalled();
@@ -77,7 +77,7 @@ it("mantém legenda, IDs e prévia depois de falha para recuperar sem duplicar",
     screen.getByLabelText("Legenda ou descrição da publicação"),
   ).toHaveValue("Legenda preservada");
   fireEvent.click(
-    screen.getByRole("button", { name: "Confirmar fotos e salvar rascunho" }),
+    screen.getByRole("button", { name: "Publicar" }),
   );
   await waitFor(() => expect(save).toHaveBeenCalledOnce());
   expect(upload.mock.calls[0]?.slice(0, 3)).toEqual(

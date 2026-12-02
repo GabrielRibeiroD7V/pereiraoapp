@@ -31,6 +31,8 @@ export function validCursor(cursor: WorkCursor) {
   );
 }
 export function postError(error: unknown) {
+  const detail = error && typeof error === 'object' && 'message' in error ? String(error.message) : '';
+  if (/AbortError|TimeoutError|timed out|tempo limite/i.test(detail)) return 'O envio demorou demais. Verifique a conexão e tente novamente.';
   const message=error&&typeof error==='object'&&'message' in error?String(error.message):'';
   if(message.includes('EMAIL_CONFIRMATION_REQUIRED'))return 'Confirme seu e-mail antes de publicar.';
   if(message.includes('PUBLICATION_RATE_LIMIT'))return 'Limite de publicações atingido. Tente mais tarde.';

@@ -55,8 +55,12 @@ describe('preparação de fotos sem encoder WebP nativo', () => {
     await expect(optimizeImage(source())).rejects.toThrow('conversão compatível');
     expect(close).toHaveBeenCalledOnce();
   });
-  it('HEIC é recusado antes de decodificar, sem promessa de suporte', async () => {
-    await expect(optimizeImage(new File(['x'], 'photo.heic', { type: 'image/heic' }))).rejects.toThrow('HEIC/HEIF não é suportado');
-    expect(createImageBitmap).not.toHaveBeenCalled();
+  it('reduz uma foto de 48 MP abaixo do limite de arquivo para 1600 px', async () => {
+    vi.mocked(createImageBitmap).mockResolvedValue({ width: 8064, height: 6048, close } as ImageBitmap);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(callback => callback(new Blob(['webp'], { type: 'image/webp' })));
+    const file = new File([new Uint8Array(10 * 1024 * 1024)], 'photo.heic', { type: 'image/heic' });
+    expect((await optimizeImage(file)).type).toBe('image/webp');
+    expect(draw).toHaveBeenCalledWith(expect.anything(), 0, 0, 1600, 1200);
+    expect(close).toHaveBeenCalledOnce();
   });
 });
