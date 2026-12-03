@@ -51,9 +51,16 @@ describe('navegação do marketplace sem login', () => {
   it('mostra perfil, preços e contatos seguros sem exigir autenticação', async () => {
     open('/prestadores/prestador-simulado');
     await screen.findByRole('heading', { name: 'Prestador simulado' });
+    const indicators = await screen.findByLabelText('Indicadores do perfil');
+    await waitFor(() => expect(indicators).toHaveTextContent('Publicações1Serviços3Cidades atendidas1'));
+    expect(screen.getByLabelText('Principais serviços')).toHaveTextContent('Instalação simuladaManutenção simuladaProjeto simulado');
+    expect(screen.getByRole('link', { name: 'Conversar' })).toHaveAttribute('href', `/mensagens/iniciar/${p.id}`);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver serviços' }));
+    expect(screen.getByRole('tab',{name:'Serviços'})).toHaveAttribute('aria-selected','true');
     fireEvent.click(screen.getByRole('tab',{name:'Serviços'}));
-    expect(screen.getByRole('region', { name: 'Serviços e preços' })).toBeVisible();
-    expect(await screen.findByText('Instalação simulada')).toBeVisible();
+    const services = screen.getByRole('region', { name: 'Serviços e preços' });
+    expect(services).toBeVisible();
+    expect(within(services).getByText('Instalação simulada')).toBeVisible();
     expect(screen.getByText(/R\$\s*180,00/)).toBeInTheDocument();
     expect(screen.getByText(/A partir de R\$\s*90,00/)).toBeInTheDocument();
     expect(screen.getByText('Sob orçamento')).toBeInTheDocument();
@@ -63,6 +70,18 @@ describe('navegação do marketplace sem login', () => {
     expect(screen.queryByRole('heading', { name: 'Entrar' })).not.toBeInTheDocument();
     expect(within(screen.getByRole('navigation')).getAllByRole('link')).toHaveLength(4);
     expect(within(screen.getByRole('navigation')).getByRole('link', { name: 'Buscar' })).toHaveAttribute('aria-current', 'page');
+  });
+  it('mantém denúncia em menu discreto sem esconder o destino de autenticação', async () => {
+    open('/prestadores/prestador-simulado');
+    const trigger = await screen.findByRole('button', { name: 'Mais opções' });
+    fireEvent.click(trigger);
+    const report = screen.getByRole('link', { name: 'Entrar para denunciar conteúdo' });
+    expect(report).toHaveAttribute('href', expect.stringContaining('/entrar?next='));
+    report.focus();
+    fireEvent.keyDown(report, { key: 'Escape' });
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('link', { name: 'Entrar para denunciar conteúdo' })).not.toBeInTheDocument();
   });
   it('perfil destaca principal e mostra adicionais sem mudar abas ou contatos', async () => {
     const repository = marketplaceFixture();
@@ -137,7 +156,7 @@ it('busca apresenta categoria, tipo e ambos os contatos configurados, sem rankin
 it('nome no resultado abre perfil com Trabalhos primeiro e Voltar recupera a busca',async()=>{
  open('/buscar');fireEvent.click(await screen.findByRole('link',{name:'Ver perfil de Prestador simulado'}));
  await screen.findByRole('heading',{name:'Prestador simulado'});expect(screen.getByRole('tab',{name:'Trabalhos'})).toHaveAttribute('aria-selected','true');
- fireEvent.click(screen.getByRole('tab',{name:'Serviços'}));await screen.findByText('Instalação simulada');
+ fireEvent.click(screen.getByRole('tab',{name:'Serviços'}));expect(within(await screen.findByRole('region',{name:'Serviços e preços'})).getByText('Instalação simulada')).toBeVisible();
  fireEvent.click(screen.getByRole('button',{name:'Voltar'}));await screen.findByRole('heading',{name:'Buscar'});
  expect(screen.getByRole('region',{name:'Resultados da busca'})).toBeInTheDocument();
 });
