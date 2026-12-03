@@ -52,6 +52,24 @@ async function finalStep() {
 }
 beforeEach(() => { sessionStorage.clear(); });
 
+it('oferece foto ou logo antes da publicação sem criar negócios duplicados', async () => {
+  const repo = repository();
+  open(repo);
+  await details();
+  await finalStep();
+  expect(repo.createDraft).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Adicionar foto ou logo agora' }));
+  await waitFor(() => expect(repo.createDraft).toHaveBeenCalledOnce());
+  expect(repo.publication).not.toHaveBeenCalled();
+  expect(await screen.findByText('Foto principal (opcional)')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
+  await screen.findByRole('heading', { level: 1, name: input.name });
+  expect(repo.createDraft).toHaveBeenCalledOnce();
+  expect(repo.publication).toHaveBeenCalledWith(bid,'publish','draft');
+  expect(screen.getByRole('link',{name:'Adicionar meu primeiro serviço'})).toBeInTheDocument();
+  expect(screen.getByRole('link',{name:'Adicionar foto de trabalho'})).toBeInTheDocument();
+});
+
 it.each([false,true])('oferece as 16 categorias no primeiro cadastro (empresa=%s)',async company=>{
   const repo=repository();
   repo.getCatalog=vi.fn(async()=>({...catalog,categories:categoryCatalog16}));
