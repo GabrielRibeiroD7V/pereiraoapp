@@ -147,12 +147,21 @@ export function ProfessionalRegistrationPage() {
     checkpoint.current = attempt;
     if (!businessId) writeCheckpoint(uid, attempt);
     if (snapshot) persist({ ...snapshot, checkpoint: attempt });
-    const id = await repository.createDraft(normalizeRegistration(input), attempt.slug);
-    setSavedId(id);
-    checkpoint.current = { ...attempt, businessId: id };
-    if (!businessId) writeCheckpoint(uid, checkpoint.current);
-    if (snapshot) persist({ ...snapshot, checkpoint: checkpoint.current });
-    return id;
+    try {
+      const id = await repository.createDraft(normalizeRegistration(input), attempt.slug);
+      setSavedId(id);
+      checkpoint.current = { ...attempt, businessId: id };
+      writeCheckpoint(uid, checkpoint.current);
+      if (snapshot) persist({ ...snapshot, checkpoint: checkpoint.current });
+      return id;
+    } catch (cause) {
+      if (cause && typeof cause === 'object' && 'code' in cause && cause.code === '23505') {
+        checkpoint.current = null;
+        clearCheckpoint(uid);
+        if (snapshot) persist({ ...snapshot, checkpoint: null });
+      }
+      throw cause;
+    }
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -188,10 +197,6 @@ export function ProfessionalRegistrationPage() {
       void finish().catch(() => {});
       navigate(`/conta/profissional/${id}/perfil`, { replace: true, state: { published: true, businessId: id } });
     } catch (cause) {
-      if (typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === '23505' && !checkpoint.current?.businessId) {
-        checkpoint.current = null; clearCheckpoint(uid);
-        if (snapshot) persist({ ...snapshot, checkpoint: null });
-      }
       setError(savingHours?'Os dados do perfil foram preservados, mas não foi possível confirmar os horários. Recarregue o cadastro salvo antes de tentar novamente.':professionalError(cause));
     } finally { submitting.current = false; setPending(false); }
   }

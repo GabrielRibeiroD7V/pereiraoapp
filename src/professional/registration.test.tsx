@@ -9,6 +9,17 @@ import { emptyRegistration, normalizeRegistration, validateRegistration, createR
 import { readCheckpoint, writeCheckpoint } from './checkpoint';
 import { regionalCityFixture } from '../test/regionalCities';
 import { categoryCatalog16 } from '../test/categoryCatalog';
+import { createWorkFixtures } from '../test/workFixtures';
+import type { WorkRepository } from '../work/types';
+
+vi.mock('../work/profileCrop', async original => ({
+  ...await original<typeof import('../work/profileCrop')>(),
+  cropProfileImage: vi.fn(async () => new Blob(['cropped'], { type: 'image/webp' })),
+}));
+vi.mock('../work/images', async original => ({
+  ...await original<typeof import('../work/images')>(),
+  optimizeImage: vi.fn(async () => new Blob(['optimized'], { type: 'image/webp' })),
+}));
 
 const bid = '00000000-0000-0000-0000-000000000004';
 const catalog: ProfessionalCatalog = {
@@ -32,8 +43,8 @@ function repository(): ProfessionalRepository {
     getEditable: vi.fn(async () => ({ business: current, input })), createDraft: vi.fn(async () => { current = { ...business }; return bid; }),
     saveDraft: vi.fn(async () => {}), publication: vi.fn(async () => { current = { ...current, status: 'published' }; }) };
 }
-function open(repo: ProfessionalRepository, path = '/conta/profissional/cadastro', auth = gateway(), hoursRepository?: import('../hours/model').HoursRepository) {
-  return render(<MemoryRouter initialEntries={[path]}><App authGateway={auth} professionalRepository={repo} hoursRepository={hoursRepository} /></MemoryRouter>);
+function open(repo: ProfessionalRepository, path = '/conta/profissional/cadastro', auth = gateway(), hoursRepository?: import('../hours/model').HoursRepository, workRepository?: WorkRepository) {
+  return render(<MemoryRouter initialEntries={[path]}><App authGateway={auth} professionalRepository={repo} hoursRepository={hoursRepository} workRepository={workRepository} /></MemoryRouter>);
 }
 async function details(company = false, categoryName = 'Elétrica', city = 'mundo-novo-ms', uf = 'MS') {
   await screen.findByRole('radio', { name: 'Empresa' });
@@ -56,6 +67,46 @@ async function finalStep() {
   fireEvent.change(await screen.findByLabelText('WhatsApp'), { target: { value: '5567999991234' } });
 }
 beforeEach(() => { sessionStorage.clear(); });
+
+it('refaz a preparação da foto após conflito e publica no mesmo perfil', async () => {
+  const repo = repository();
+  vi.mocked(repo.createDraft).mockRejectedValueOnce({ code: '23505' });
+  const { work } = createWorkFixtures();
+  const upload = vi.spyOn(work, 'uploadProfilePhoto').mockResolvedValue(bid + '/profile/test.webp');
+  vi.stubGlobal('URL', Object.assign(class extends URL {}, {
+    createObjectURL: vi.fn(() => 'blob:registration-photo'),
+    revokeObjectURL: vi.fn(),
+  }));
+  try {
+    open(repo, undefined, undefined, undefined, work);
+    await details();
+    await finalStep();
+    fireEvent.change(screen.getByLabelText('Selecionar foto principal'), {
+      target: { files: [new File(['foto'], 'retrato.heic', { type: 'image/heic' })] },
+    });
+    const preview = await screen.findByAltText('Prévia da nova foto principal');
+    Object.defineProperties(preview, { naturalWidth: { value: 900 }, naturalHeight: { value: 1200 } });
+    fireEvent.load(preview);
+    const confirm = screen.getByRole('button', { name: 'Confirmar e enviar foto' });
+    expect(repo.createDraft).not.toHaveBeenCalled();
+    fireEvent.click(confirm);
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível confirmar o envio'));
+    expect(upload).not.toHaveBeenCalled();
+    fireEvent.click(confirm);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(upload).toHaveBeenCalledExactlyOnceWith(bid, expect.any(String), expect.any(Blob), null);
+    expect(repo.publication).not.toHaveBeenCalled();
+    const firstSlug = vi.mocked(repo.createDraft).mock.calls[0]?.[1];
+    const secondSlug = vi.mocked(repo.createDraft).mock.calls[1]?.[1];
+    expect(secondSlug).not.toEqual(firstSlug);
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
+    await waitFor(() => expect(repo.publication).toHaveBeenCalledExactlyOnceWith(bid, 'publish', 'draft'));
+    expect(repo.createDraft).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 
 it.each([false,true])('oferece as 16 categorias no primeiro cadastro (empresa=%s)',async company=>{
   const repo=repository();

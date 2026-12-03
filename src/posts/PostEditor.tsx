@@ -269,7 +269,7 @@ export function PostEditor({
               ))}
             </div>
             <p className="field-help">
-              JPEG, PNG ou WebP, até 10 MB por arquivo antes da preparação.
+              JPEG, PNG, WebP ou HEIC, até 10 MB por arquivo antes da preparação.
               Se o aparelho não abrir uma foto HEIC, envie uma cópia em JPEG.
             </p>
           </>

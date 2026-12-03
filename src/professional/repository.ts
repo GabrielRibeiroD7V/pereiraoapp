@@ -102,7 +102,7 @@ export function createProfessionalRepository(client: SupabaseClient<Database>): 
       const normalized = normalizeRegistration(input);
       const catalog = await getCatalog();
       if (catalog.specialtiesAvailable === false && normalized.additionalCategoryIds.length) fail('SETUP_REQUIRED');
-      if (validateRegistration(normalized, catalog, 3)) fail('INVALID_INPUT');
+      if (validateRegistration(normalized, catalog, 2)) fail('INVALID_INPUT');
       const priorId = await ownBusinessBySlug(slug);
       if (priorId) return priorId;
       const { data, error } = await client.rpc('create_business', {

@@ -95,7 +95,7 @@ export function ProfilePhotoPicker({ businessId, resolveBusinessId, path, reposi
       {cropFrozen && !pending && error && <p className="field-help">A nova tentativa enviará o mesmo enquadramento. Para ajustar de novo, cancele e selecione a foto novamente.</p>}
       {preparationNote && <p role="status" className="field-help">{preparationNote}</p>}
       {error && <p role="alert" className="form-error">{error}</p>}
-      <p className="field-help">A foto será visível publicamente somente quando seu perfil estiver publicado. JPEG, PNG ou WebP, até 10 MB antes da otimização.</p>
+      <p className="field-help">A foto será visível publicamente somente quando seu perfil estiver publicado. JPEG, PNG, WebP ou HEIC, até 10 MB antes da otimização.</p>
       <div className="work-actions">{error && !pending && !processing && <button type="button" className="button button--secondary" onClick={choose}>Escolher outra foto</button>}<button type="button" className="button button--secondary" disabled={pending} onClick={cancel}>Cancelar</button>
         <button type="button" className="button button--primary" disabled={pending || processing || !selection || !cropReady} onClick={() => void save()}>{pending ? 'Preparando e enviando…' : 'Confirmar e enviar foto'}</button></div></div>
     </Modal>}
