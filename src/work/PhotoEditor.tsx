@@ -35,7 +35,7 @@ export function PhotoEditor({ initial, services, onClose, onSave }: { initial?: 
   }
   return <Modal title={detailsOnly ? 'Editar fotografia' : initial ? 'Retomar envio' : 'Adicionar fotografia'} onClose={onClose} locked={pending}>
     <form className="auth-form" onSubmit={submit} aria-busy={pending || processing}><fieldset className="work-fields" disabled={pending}>
-      {!detailsOnly && <div className="form-field"><label htmlFor="portfolio-file">Fotografia do trabalho</label><input id="portfolio-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" onChange={(event) => { const selected = event.currentTarget.files?.[0]; event.currentTarget.value = ''; void choose(selected); }} /><p className="field-help">JPEG, PNG ou WebP, até 10 MB. A imagem será otimizada antes do envio.</p>
+      {!detailsOnly && <div className="form-field"><label htmlFor="portfolio-file">Fotografia do trabalho</label><input id="portfolio-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" onChange={(event) => { const selected = event.currentTarget.files?.[0]; event.currentTarget.value = ''; void choose(selected); }} /><p className="field-help">JPEG, PNG, WebP ou HEIC, até 10 MB. A imagem será otimizada antes do envio.</p>
         {initial && <p className="field-help">Você pode verificar o envio anterior ou selecionar novamente a fotografia.</p>}
       </div>}
       {processing && <p role="status">Preparando imagem…</p>}
