@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { App } from '../app/App';
@@ -33,12 +33,12 @@ describe('Início', () => {
     expect(screen.queryByRole('button', { name: /notifica/i })).not.toBeInTheDocument();
   });
 
-  it.each(['eletricista', '  instalação & manutenção + elétrica  '])('preserva o termo %s na URL', (term) => {
+  it.each(['eletricista', '  instalação & manutenção + elétrica  '])('preserva o termo %s na URL', async (term) => {
     open();
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: term } });
     fireEvent.submit(screen.getByRole('search'));
     expect(screen.getByLabelText('URL atual')).toHaveTextContent(`/buscar?${new URLSearchParams({ q: term.trim() })}`);
-    expect(screen.getByLabelText('Sua busca')).toHaveTextContent(term.trim());
+    expect(await screen.findByLabelText('Sua busca')).toHaveTextContent(term.trim());
     expect(within(screen.getByRole('navigation')).getByRole('link', { name: 'Buscar' })).toHaveAttribute('aria-current', 'page');
   });
 
@@ -52,7 +52,7 @@ describe('Início', () => {
   it.each(categories)('navega para a categoria $name', async ({ id, name }) => {
     open();
     const grid=screen.getByRole('region', { name: 'Categorias populares' }).querySelector('.category-grid')!;
-    expect(within(grid as HTMLElement).getAllByRole('link')).toHaveLength(6);
+    await waitFor(() => expect(within(grid as HTMLElement).getAllByRole('link')).toHaveLength(6));
     fireEvent.click(within(grid as HTMLElement).getByRole('link', { name }));
     expect(screen.getByLabelText('URL atual')).toHaveTextContent(`/buscar?categoria=${id}`);
     expect(await screen.findByText(name,{selector:'strong'})).toBeInTheDocument();

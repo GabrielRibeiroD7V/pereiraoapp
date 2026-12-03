@@ -22,10 +22,8 @@ import { RouteBoundary } from "../components/RouteBoundary";
 import { LoadingState } from "../components/LoadingState";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { AppShell } from "../components/AppShell";
-import { AccountPage } from "../pages/AccountPage";
 import { HomePage } from "../pages/HomePage";
 import { NotFoundPage } from "../pages/NotFoundPage";
-import { SearchPage } from "../pages/SearchPage";
 import { routes } from "./routes";
 import { AuthProvider } from "../auth/AuthProvider";
 import type { AuthGateway } from "../auth/types";
@@ -54,6 +52,13 @@ import type { SandboxBillingRepository } from "../billing/types";
 import type { SubscriptionRepository } from "../subscriptions/types";
 import { MessagesProvider } from "../messages/MessagesProvider";
 import type { MessageRepository } from "../messages/repository";
+
+const AccountPage = lazy(() =>
+  import("../pages/AccountPage").then((module) => ({ default: module.AccountPage })),
+);
+const SearchPage = lazy(() =>
+  import("../pages/SearchPage").then((module) => ({ default: module.SearchPage })),
+);
 
 const ManagedPostPage = lazy(() =>
   import("../pages/ManagedPostPage").then((module) => ({

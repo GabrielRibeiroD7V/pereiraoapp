@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
@@ -18,22 +18,22 @@ describe('navegação pública', () => {
     expect(within(nav).getByRole('link', { name: 'Buscar' })).not.toHaveAttribute('aria-current');
   });
 
-  it('navega sem login e transfere o foco para o título', () => {
+  it('navega sem login e transfere o foco para o título', async () => {
     open();
     fireEvent.click(within(screen.getByRole('navigation')).getByRole('link', { name: 'Buscar' }));
-    expect(screen.getByRole('heading', { level: 1, name: 'Buscar' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Buscar' })).toHaveFocus());
     expect(document.title).toBe('Buscar | PEREIRÃO');
     const nav = screen.getByRole('navigation');
     fireEvent.click(within(nav).getByRole('link', { name: 'Conta' }));
-    expect(screen.getByRole('heading', { level: 1, name: 'Minha conta' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Minha conta' })).toHaveFocus());
     expect(within(nav).getByRole('link', { name: 'Buscar' })).not.toHaveAttribute('aria-current');
     fireEvent.click(screen.getByRole('link', { name: 'Continuar explorando' }));
     expect(screen.getByRole('heading', { level: 1, name: 'O que você está procurando?' })).toBeInTheDocument();
   });
 
-  it.each(['/buscar', '/conta'])('permite acesso direto a %s', (path) => {
+  it.each(['/buscar', '/conta'])('permite acesso direto a %s', async (path) => {
     open(path);
-    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(await screen.findAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
     expect(screen.getByRole('img', { name: 'PEREIRÃO' })).toBeInTheDocument();
   });
