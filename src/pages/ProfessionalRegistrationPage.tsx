@@ -29,11 +29,15 @@ import { CategoryIcon } from '../components/CategoryIcon';
 import { CitySelect } from '../locations/CitySelect';
 import { ServiceAreaPicker } from '../locations/ServiceAreaPicker';
 import { StepProgress } from '../components/StepProgress';
+import { useWorkRepository } from '../work/WorkProvider';
+import { ProfilePhotoPicker } from '../work/ProfilePhotoPicker';
+import { effectiveAvatarPath } from '../lib/mediaPath';
 
 const steps = ['Identificação', 'Seu negócio', 'Contatos'];
 const stepTitles = ['Como você quer anunciar?', 'Conte sobre seu trabalho', 'Contatos e revisão'];
 export function ProfessionalRegistrationPage() {
   const repository = useProfessionalRepository();
+  const workRepository = useWorkRepository();
   const presentationRepository = usePresentationRepository();
   const [presentation, setPresentation] = useState(emptyPresentation);
   const presentationDirty = useRef(false);
@@ -56,6 +60,7 @@ export function ProfessionalRegistrationPage() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [photoPath, setPhotoPath] = useState<string | null>(null);
   const checkpoint = useRef<Checkpoint | null>(null);
   const submitting = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -106,6 +111,7 @@ export function ProfessionalRegistrationPage() {
       setStep(nextStep);
       checkpoint.current = saved;
       setSavedId(id ?? null);
+      setPhotoPath(existing ? effectiveAvatarPath(existing.business) : null);
       setCatalog(values);
       setInput(nextInput);
     }
@@ -140,7 +146,31 @@ export function ProfessionalRegistrationPage() {
     const message = validateRegistration(input, catalog, step);
     if (message) { setError(message); return; }
     if(step===3&&attendance&&locationError(attendance)){setError(locationError(attendance));return;}
-    if (step < 3) { setStep(step + 1); return; }
+    if (step === 1) { setStep(2); return; }
+    if (step === 2) {
+      // Provisiona um rascunho real antes da última etapa: upload de foto já
+      // usa o vínculo de proprietário e as políticas do Storage existentes.
+      // Não publica o perfil nem permite pular validações obrigatórias.
+      if (businessId || savedId) { setStep(3); return; }
+      submitting.current = true; setPending(true); setError(null);
+      try {
+        const attempt = checkpoint.current ?? { slug: createRegistrationSlug(input.name) };
+        checkpoint.current = attempt;
+        if (!businessId) writeCheckpoint(uid, attempt);
+        if (snapshot) persist({ ...snapshot, checkpoint: attempt });
+        const normalized = normalizeRegistration(input);
+        const id = await repository.createDraft(normalized, attempt.slug);
+        checkpoint.current = { ...attempt, businessId: id };
+        setSavedId(id);
+        writeCheckpoint(uid, checkpoint.current);
+        if (snapshot) persist({ ...snapshot, checkpoint: checkpoint.current });
+        await repository.saveDraft(id, normalized);
+        setStep(3);
+      } catch (cause) {
+        setError(professionalError(cause));
+      } finally { submitting.current = false; setPending(false); }
+      return;
+    }
     if (!normalizeRegistration(input).whatsapp) { setError('Informe o WhatsApp antes de publicar.'); return; }
     const presentationError = validatePresentation(presentation);
     if (presentationError) { setError(presentationError); return; }
@@ -197,8 +227,13 @@ export function ProfessionalRegistrationPage() {
         ? 'Salvando progresso…' : backupStatus === 'saved' ? 'Progresso salvo na sua conta.' : 'Seu progresso é salvo automaticamente na sua conta.'
     }{backupStatus === 'error' && snapshot && <button type="button" className="text-link" onClick={() => persist(snapshot)}>Tentar salvar novamente</button>}</p>}
     {savedId && !businessId && <p className="form-notice">Seus dados foram preservados. Ao tentar novamente, continuaremos no mesmo perfil.</p>}
+    {(businessId || savedId) && step === 3 && <div className="registration-photo-link">
+      <strong>Foto principal (opcional)</strong>
+      <p>Adicione sua foto ou logo agora, antes de publicar. É a imagem que aparecerá no seu perfil profissional.</p>
+      {workRepository ? <ProfilePhotoPicker businessId={businessId ?? savedId!} path={photoPath} repository={workRepository} onSaved={setPhotoPath} actionLabel={photoPath ? 'Trocar foto ou logo' : 'Adicionar foto ou logo'}/> : <p className="field-help">Envio de fotos indisponível nesta sessão. Você poderá adicionar a imagem depois.</p>}
+    </div>}
     {(businessId || savedId) && <div className="registration-photo-link"><strong>Seu perfil</strong><p>Veja como ele aparece para os clientes. A prévia mostra os dados já salvos.</p><div className="registration-preview-actions"><Link className="button button--primary" to={`/conta/profissional/${businessId ?? savedId}/previa`}>Ver prévia do perfil</Link><Link className="button button--secondary" to={`/conta/profissional/${businessId ?? savedId}/editar?secao=conteudo`}>Gerenciar conteúdo</Link></div></div>}
-    {!businessId && !savedId && <p className="field-help">Depois de publicar, você poderá adicionar fotos e escolher a foto principal.</p>}
+    {!businessId && !savedId && <p className="field-help">Sua foto ou logo poderá ser adicionada na última etapa, antes de publicar.</p>}
     {catalog && <>
       {(catalog.categories.length === 0 || catalog.cities.length === 0) && <p role="status" className="form-notice">Ainda não há cidade ou categoria disponível para concluir o cadastro.</p>}
       <StepProgress labels={steps} step={step} />
@@ -256,7 +291,7 @@ export function ProfessionalRegistrationPage() {
         </fieldset>
         <div className="registration-actions">
           {step > 1 && <button className="button button--secondary" type="button" disabled={pending} onClick={() => { setError(null); setStep(step - 1); }}><ArrowLeft size={17} aria-hidden="true" />Voltar</button>}
-          <button className="button button--primary" type="submit" disabled={pending || catalog.categories.length === 0 || catalog.cities.length === 0}>{pending ? 'Publicando…' : step === 3 ? 'Publicar meu perfil' : 'Continuar'}{step < 3 && <ArrowRight size={17} aria-hidden="true" />}</button>
+          <button className="button button--primary" type="submit" disabled={pending || catalog.categories.length === 0 || catalog.cities.length === 0}>{pending ? (step===2 ? 'Preparando perfil…' : 'Publicando…') : step === 3 ? 'Publicar meu perfil' : 'Continuar'}{step < 3 && <ArrowRight size={17} aria-hidden="true" />}</button>
         </div>
       </form>
 
