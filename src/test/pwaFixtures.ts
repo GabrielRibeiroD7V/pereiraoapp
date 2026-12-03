@@ -5,6 +5,7 @@ export function pwaFixture(
   options: {
     ios?: boolean;
     safari?: boolean;
+    userAgent?: string;
     installed?: boolean;
     waiting?: boolean;
     online?: boolean;
@@ -62,11 +63,11 @@ export function pwaFixture(
     clearTimeout: globalThis.clearTimeout.bind(globalThis),
   });
   const device = {
-    userAgent: options.ios
+    userAgent: options.userAgent ?? (options.ios
       ? options.safari === false
         ? "iPhone CriOS"
         : "iPhone Safari"
-      : "Chrome Android",
+      : "Chrome Android"),
     platform: options.ios ? "iPhone" : "Linux",
     maxTouchPoints: options.ios ? 5 : 0,
     onLine: options.online ?? true,

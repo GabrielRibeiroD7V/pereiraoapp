@@ -6,8 +6,8 @@ import { cropProfileImage, initialProfileCrop } from './profileCrop';
 import { optimizeImage } from './images';
 import type { WorkRepository } from './types';
 
-export function ProfilePhotoPicker({ businessId, path, repository, onSaved, actionLabel = 'Adicionar fotografia' }: {
-  businessId: string; path: string | null; repository: WorkRepository; onSaved: (path: string | null) => void; actionLabel?: string;
+export function ProfilePhotoPicker({ businessId, resolveBusinessId, path, repository, onSaved, actionLabel = 'Adicionar fotografia' }: {
+  businessId?: string; resolveBusinessId?: () => Promise<string>; path: string | null; repository: WorkRepository; onSaved: (path: string | null) => void; actionLabel?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [selection, setSelection] = useState<{ id: string; file: Blob } | null>(null);
@@ -66,7 +66,10 @@ export function ProfilePhotoPicker({ businessId, path, repository, onSaved, acti
       const file = croppedFile.current ?? await cropProfileImage(selection.file, crop);
       if (generation.current !== token) return;
       croppedFile.current = file; uploading = true;
-      const next = await repository.uploadProfilePhoto(businessId, selection.id, file, expectedPath.current);
+      const target = businessId ?? await resolveBusinessId?.();
+      if (!target) throw Error('Não foi possível preparar o perfil.');
+      if (generation.current !== token) return;
+      const next = await repository.uploadProfilePhoto(target, selection.id, file, expectedPath.current);
       if (generation.current !== token) return;
       onSaved(next); setOpen(false); setSelection(null);
     } catch (cause) {

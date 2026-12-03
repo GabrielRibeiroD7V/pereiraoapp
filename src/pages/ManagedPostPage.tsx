@@ -22,7 +22,7 @@ export function ManagedPostPage({readOnly=false}:{readOnly?:boolean}){
  async function removePost(){
   if(!managed||deleteBusy.current||!data)return;
   deleteBusy.current=true;setDeleting(true);setDeleteError(null);
-  try{await managed.command(businessId,postId,'delete');navigate(`/conta/profissional/${businessId}/publicacoes`,{replace:true});}
+  try{await managed.command(businessId,postId,'delete');invalidatePublicQueries();navigate(`/conta/profissional/${businessId}/publicacoes`,{replace:true});}
   catch(error){setDeleteError(postError(error));}
   finally{deleteBusy.current=false;setDeleting(false);}
  }

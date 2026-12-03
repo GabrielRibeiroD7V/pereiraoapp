@@ -24,7 +24,7 @@ function open(path: string, repo = fixture()) {
 describe('mensagens internas e WhatsApp', () => {
   it('oferece ambos os canais e cria conversa autenticada', async () => {
     const repo = open('/prestadores/prestador-simulado');
-    const link = await screen.findByRole('link', { name: 'Mensagem pelo PEREIRÃO' });
+    const link = await screen.findByRole('link', { name: 'Conversar' });
     expect(screen.getByRole('link', { name: /WhatsApp de Prestador/ })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/wa\.me\//));
     fireEvent.click(link);
     fireEvent.change(await screen.findByLabelText('Sua mensagem'), { target: { value: 'Preciso de orçamento' } });

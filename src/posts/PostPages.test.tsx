@@ -28,6 +28,8 @@ it('aceita retorno de perfil pessoal e Home com query sem redirecionar para outr
 
 it('permite excluir post na página própria somente após confirmação',async()=>{
  const p=open(post),command=vi.spyOn(p.managed,'command');
+ const row=p.snapshot()[0]!;
+ await p.managed.save(bid,pid,{title:row.title,description:row.description,photos:row.images},true);
  await screen.findByRole('heading',{level:1,name:'Trabalho demonstrativo local'});
  fireEvent.click(screen.getByRole('button',{name:'Opções da publicação'}));
  fireEvent.click(screen.getByRole('button',{name:'Excluir publicação'}));
@@ -36,8 +38,17 @@ it('permite excluir post na página própria somente após confirmação',async(
  fireEvent.click(screen.getByRole('button',{name:'Cancelar'}));
  expect(command).not.toHaveBeenCalled();
  fireEvent.click(screen.getByRole('button',{name:'Excluir publicação'}));
- fireEvent.click(screen.getByRole('button',{name:'Confirmar exclusão'}));
+ const refresh=vi.fn();
+ window.addEventListener('pereirao:refresh',refresh,{once:true});
+ try {
+  fireEvent.click(screen.getByRole('button',{name:'Confirmar exclusão'}));
+  await waitFor(()=>expect(refresh).toHaveBeenCalledOnce());
+ } finally {
+  window.removeEventListener('pereirao:refresh',refresh);
+ }
  await waitFor(()=>expect(command).toHaveBeenCalledWith(bid,pid,'delete'));
  await waitFor(()=>expect(screen.getByLabelText('rota')).toHaveTextContent(`/conta/profissional/${bid}/publicacoes`));
  expect(p.snapshot()).toHaveLength(0);
+ fireEvent.click(await screen.findByRole('link',{name:'Voltar ao perfil'}));
+ await waitFor(()=>expect(screen.getByLabelText('Indicadores do perfil')).toHaveTextContent('Publicações0'));
 });

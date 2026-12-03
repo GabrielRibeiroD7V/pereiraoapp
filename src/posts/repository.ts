@@ -105,7 +105,8 @@ export function createManagedPosts(
     async load(id, value, signal) {
       await manager(id);
       const current = pageNumber(value);
-      const [business, result] = await Promise.all([
+      const requestSignal = signal ?? new AbortController().signal;
+      const [business, result, published] = await Promise.all([
         client
           .from("businesses")
           .select("id,name,status")
@@ -124,6 +125,8 @@ export function createManagedPosts(
             (WorkPostRow & { images: RawImages })[],
             { merge: false }
           >(),
+        client.from("work_posts").select("id", { count: "exact", head: true })
+          .eq("business_id", id).eq("status", "published").abortSignal(requestSignal),
       ]);
       if (business.error) throw business.error;
       if (result.error) throw result.error;
@@ -140,6 +143,7 @@ export function createManagedPosts(
           items,
           page: current,
           hasNext: (result.data?.length ?? 0) > 10,
+          publishedTotal: published.error ? undefined : published.count ?? undefined,
         },
       };
     },
