@@ -37,6 +37,7 @@ it('editar a publicação atualiza imediatamente capa, feed e detalhe; cancelar 
  fireEvent.change(screen.getByLabelText('Legenda ou descrição da publicação'),{target:{value:'Legenda atualizada no teste'}});
  fireEvent.click(screen.getByRole('button',{name:'Publicar'}));
  await screen.findByRole('heading',{name:'Título atualizado no teste'});fireEvent.click(screen.getByRole('button',{name:'Voltar'}));await screen.findByRole('link',{name:'Abrir publicação Título atualizado no teste'});expect(save).toHaveBeenCalledOnce();
+ await waitFor(() => expect(screen.getByLabelText('Indicadores do perfil')).toHaveTextContent('Publicações1'));
  fireEvent.click(screen.getByRole('link',{name:'Abrir publicação Título atualizado no teste'}));
  const feed=await screen.findByRole('article',{name:'Título atualizado no teste'});expect(feed).toHaveTextContent('Legenda atualizada no teste');expect(feed).not.toHaveTextContent('só você vê');
  expect(within(feed).getAllByRole('figure')).toHaveLength(2);expect(within(feed).queryByRole('link',{name:'Conversar'})).not.toBeInTheDocument();
@@ -81,6 +82,6 @@ it('Home reconsulta trabalhos publicados quando a aba retorna, sem consultar pos
 });
 it('link de serviços aguarda a seção do negócio e posiciona o destino',async()=>{
  const scroll=vi.fn();Element.prototype.scrollIntoView=scroll;
- open('/prestadores/prestador-simulado#servicos',true);await screen.findByText('Instalação simulada');await waitFor(()=>expect(scroll).toHaveBeenCalled());
- expect(screen.getByRole('region',{name:'Serviços e preços'})).toHaveAttribute('id','servicos');delete (Element.prototype as {scrollIntoView?:unknown}).scrollIntoView;
+ open('/prestadores/prestador-simulado#servicos',true);const services=await screen.findByRole('region',{name:'Serviços e preços'});expect(await within(services).findByText('Instalação simulada')).toBeVisible();await waitFor(()=>expect(scroll).toHaveBeenCalled());
+ expect(services).toHaveAttribute('id','servicos');delete (Element.prototype as {scrollIntoView?:unknown}).scrollIntoView;
 });

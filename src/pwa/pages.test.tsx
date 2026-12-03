@@ -71,7 +71,7 @@ describe("experiência de instalação e atualização", () => {
     f.controller.dispose();
   });
   it("orienta abrir no Safari quando o iPhone usa outro navegador", () => {
-    const f = open("/", pwaFixture({ ios: true, safari: false }));
+    const f = open("/", pwaFixture({ ios: true, safari: false, userAgent: "iPhone Instagram" }));
     fireEvent.click(
       screen.getByRole("button", { name: "Como adicionar no iPhone" }),
     );

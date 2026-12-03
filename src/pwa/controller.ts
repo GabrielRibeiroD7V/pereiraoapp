@@ -14,6 +14,10 @@ export interface PwaState {
   installed: boolean;
   ios: boolean;
   safari: boolean;
+  chromeOnIos: boolean;
+  android: boolean;
+  chromeOnAndroid: boolean;
+  embedded: boolean;
   canInstall: boolean;
   installing: boolean;
   dismissed: boolean;
@@ -74,6 +78,8 @@ export class PwaController {
       ios =
         /iPhone|iPad|iPod/i.test(ua) ||
         (device.platform === "MacIntel" && device.maxTouchPoints > 1);
+    const embedded = /FBAN|FBAV|FB_IAB|Instagram|TikTok|Line\/|;\s*wv\)/i.test(ua);
+    const android = !ios && /Android/i.test(ua);
     this.controlled = Boolean(device.serviceWorker?.controller);
     const dismissed = false;
     const version = browser.document.querySelector<HTMLMetaElement>('meta[name="pereirao-build"]')?.content;
@@ -83,7 +89,11 @@ export class PwaController {
       sessionRefreshRequired: false,
       installed: this.standalone(),
       ios,
-      safari: ios && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua),
+      safari: ios && !embedded && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua),
+      chromeOnIos: ios && !embedded && /CriOS/i.test(ua),
+      android,
+      chromeOnAndroid: android && !embedded && /Chrome/i.test(ua) && !/EdgA|OPR|SamsungBrowser/i.test(ua),
+      embedded,
       canInstall: false,
       installing: false,
       dismissed,

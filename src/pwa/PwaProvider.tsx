@@ -31,6 +31,10 @@ const inactive: PwaState = {
   installed: false,
   ios: false,
   safari: false,
+  chromeOnIos: false,
+  android: false,
+  chromeOnAndroid: false,
+  embedded: false,
   canInstall: false,
   installing: false,
   dismissed: false,
@@ -71,7 +75,7 @@ export function InstallInvitation() {
   const invitationRef = useRef<HTMLElement>(null), recorded = useRef<string | null>(null);
   const opportunity = useInstallOpportunity(pathname);
   const eligible = opportunity && state.online && controller && !state.installed && !state.dismissed &&
-    (state.canInstall || state.ios || state.installing || state.installError);
+    (state.canInstall || state.ios || state.android || state.installing || state.installError);
   useEffect(() => {
     if (!eligible || !controller || attempted.current === key) return;
     attempted.current = key;
@@ -109,13 +113,13 @@ export function InstallInvitation() {
               <Download size={17} aria-hidden="true" />
               {state.installing ? "Abrindo instalação…" : "Instalar PEREIRÃO"}
             </button>
-          ) : state.ios ? (
+          ) : state.ios || state.android ? (
             <button
               type="button"
               className="button button--secondary"
               onClick={() => setHelp(true)}
             >
-              Como adicionar no iPhone
+              {state.chromeOnIos ? "Como adicionar no Chrome" : state.android ? "Como instalar no Android" : "Como adicionar no iPhone"}
             </button>
           ) : null}
 
@@ -127,11 +131,23 @@ export function InstallInvitation() {
         )}
       </div>
     </section>}
-    {help && !state.installed && <div className="pwa-install-help"><IosInstallHelp safari={state.safari} onClose={() => setHelp(false)} onUnderstood={() => controller?.dismiss()} /></div>}
+    {help && !state.installed && <div className="pwa-install-help"><InstallHelp state={state} onClose={() => setHelp(false)} onUnderstood={() => controller?.dismiss()} /></div>}
     </>
   );
 }
-function IosInstallHelp({ safari, onClose, onUnderstood }: { safari: boolean; onClose: () => void; onUnderstood?: () => void }) {
+function InstallHelp({ state, onClose, onUnderstood }: { state: PwaState; onClose: () => void; onUnderstood?: () => void }) {
+  if (!state.ios) return <Modal title="Instalar aplicativo" onClose={onClose}>
+    <InstallOfferInfo />
+    {state.embedded ? <p>Abra o PEREIRÃO no navegador do aparelho pelo menu deste aplicativo e procure a opção de instalar.</p>
+      : state.chromeOnAndroid ? <ol>
+        <li>Na barra de endereço do Chrome, toque nos <strong>três pontinhos</strong>.</li>
+        <li>Escolha <strong>Instalar e criar atalho</strong> ou <strong>Adicionar à tela inicial</strong>, conforme a versão do Chrome.</li>
+        <li>Toque em <strong>Instalar</strong> e siga as instruções.</li>
+      </ol> : <p>O navegador não disponibilizou a instalação direta nesta página. Procure <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong> no menu do navegador.</p>}
+    <p className="field-help">Se o ícone já está na tela inicial, abra por ele. Não é necessário criar outro atalho.</p>
+    <button type="button" className="button button--primary" onClick={() => { onUnderstood?.(); onClose(); }}>Entendi</button>
+  </Modal>;
+  const chrome = state.chromeOnIos;
   return (
         <Modal
           title="Adicionar à Tela de Início"
@@ -139,8 +155,8 @@ function IosInstallHelp({ safari, onClose, onUnderstood }: { safari: boolean; on
         >
           <div className="pwa-ios-help"><InstallOfferInfo/>
             <img src="/images/pwa/pereirao-v2-192.png" width="48" height="48" alt="Ícone oficial do PEREIRÃO" />
-            {!safari && (
-              <p>Abra este mesmo endereço no Safari. Depois, siga os passos abaixo; este navegador não disponibiliza a instalação nativa do iPhone.</p>
+            {!state.safari && !chrome && (
+              <p>Abra este mesmo endereço no Safari e siga os passos abaixo.</p>
             )}
             <ol>
               <li>
@@ -151,7 +167,10 @@ function IosInstallHelp({ safari, onClose, onUnderstood }: { safari: boolean; on
               <li>
                 <Share aria-hidden="true" />
                 <span>
-                  No Safari, toque em <strong>Compartilhar</strong>.
+                  {chrome
+                    ? <>No Chrome, toque em <strong>Compartilhar</strong> ao lado da barra de endereço.</>
+                    : <>No Safari, toque em <strong>Compartilhar</strong> na barra de endereço. Se o ícone não estiver visível, abra o menu da página e toque em Compartilhar.</>}
+
                 </span>
               </li>
               <li>
@@ -204,12 +223,7 @@ export function InstallAppAccess({ menu = false }: { menu?: boolean }) {
       if (nativeAvailable) void controller?.install();
       else setHelp(true);
     }}>{menu && <Download size={18} aria-hidden="true" />}{state.installing ? 'Abrindo instalação…' : menu ? 'Aplicativo PEREIRÃO' : state.ios ? 'Adicionar à Tela de Início' : 'Instalar aplicativo'}</button>;
-  const helpDialog = help && !state.installed && (state.ios ? <IosInstallHelp safari={state.safari} onClose={() => setHelp(false)} /> :
-      <Modal title="Instalar aplicativo" onClose={() => setHelp(false)}>
-        <InstallOfferInfo/><p>O navegador não disponibilizou a instalação direta nesta página. Se houver uma opção Instalar aplicativo no menu ou na barra de endereço do navegador, use-a.</p>
-        <p>Se já adicionou o PEREIRÃO, abra pelo ícone existente. Não é necessário criar outro atalho.</p>
-        <button type="button" className="button button--primary" onClick={() => setHelp(false)}>Entendi</button>
-      </Modal>);
+  const helpDialog = help && !state.installed && <InstallHelp state={state} onClose={() => setHelp(false)} />;
   return <>
     {menu ? action : <section className="account-install" aria-label="Aplicativo PEREIRÃO">
       <img src="/images/pwa/pereirao-v2-192.png" width="32" height="32" alt="" />

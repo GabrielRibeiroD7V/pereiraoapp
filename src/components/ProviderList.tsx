@@ -34,6 +34,7 @@ export function ProviderList({ providers, carousel = false }: { providers: reado
               <span className="provider-item__location"><MapPin size={14} aria-hidden="true" />{provider.city.name}, {provider.city.state}</span>
               {!!provider.additionalSpecialties?.length && <span aria-label="Especialidades adicionais">{provider.additionalSpecialties.map(item => item.name).join(" · ")}</span>}
               {provider.description && <span className="public-description-preview">{provider.description}</span>}
+              <span className="button button--secondary provider-item__profile-action">Ver perfil</span>
             </span>
           </PostLink>
           <ContactLinks name={provider.name} whatsapp={provider.whatsapp} instagram={provider.instagram} compact />

@@ -43,9 +43,14 @@ async function details(company = false, categoryName = 'Elétrica', city = 'mund
   expect(screen.getByLabelText('Cidade', { exact: true })).toHaveValue('');
   fireEvent.change(screen.getByLabelText('Estado', { exact: true }), { target: { value: uf } });
   fireEvent.change(screen.getByLabelText('Cidade', { exact: true }), { target: { value: city } });
-  fireEvent.click(screen.getByRole('radio', { name: categoryName }));
+  selectCategory(categoryName);
   fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: 'Bio profissional de teste.' } });
 }
+function selectCategory(name: string) {
+  const option = screen.getByRole<HTMLOptionElement>('option', { name });
+  fireEvent.change(screen.getByLabelText('Categoria principal'), { target: { value: option.value } });
+}
+
 async function finalStep() {
   fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
   fireEvent.change(await screen.findByLabelText('WhatsApp'), { target: { value: '5567999991234' } });
@@ -57,10 +62,11 @@ it.each([false,true])('oferece as 16 categorias no primeiro cadastro (empresa=%s
   repo.getCatalog=vi.fn(async()=>({...catalog,categories:categoryCatalog16}));
   open(repo);await details(company);
   for(const category of categoryCatalog16){
-    fireEvent.click(screen.getByRole('radio',{name:category.name}));
-    expect(screen.getByRole('radio',{name:category.name})).toBeChecked();
+    selectCategory(category.name);
+    expect(screen.getByLabelText('Categoria principal')).toHaveValue(category.id);
   }
-  fireEvent.click(screen.getByRole('radio',{name:'Climatização'}));
+  selectCategory('Climatização');
+  fireEvent.click(screen.getByText(/^Categorias adicionais/));
   for(const category of categoryCatalog16.filter(c=>c.id!=='climatizacao'))expect(screen.getByRole('checkbox',{name:category.name})).toBeInTheDocument();
   expect(repo.createDraft).not.toHaveBeenCalled();
 });
@@ -72,6 +78,7 @@ it('edita categoria nova e adicionais com dados salvos, sem recriar o negócio',
   open(repo,`/conta/profissional/${bid}/editar`);
   const primary=await screen.findByLabelText('Categoria principal');
   expect(primary).toHaveValue('serralheria-metalurgica');
+  fireEvent.click(screen.getByText(/^Categorias adicionais/));
   expect(screen.getByRole('checkbox',{name:'Jardinagem e Paisagismo'})).toBeChecked();
   fireEvent.change(primary,{target:{value:'mecanica-automotivo'}});
   fireEvent.click(screen.getByRole('checkbox',{name:'Beleza e Estética'}));
@@ -184,7 +191,7 @@ describe('cadastro progressivo e espaço profissional', () => {
     expect(screen.getByRole('region', { name: 'Revisão do cadastro' })).toHaveTextContent('Pintura');
     fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
     expect(screen.getByRole('checkbox', { name: 'Pintura' })).toBeChecked();
-    fireEvent.click(screen.getByRole('radio', { name: 'Pintura' }));
+    selectCategory('Pintura');
     expect(screen.getByRole('checkbox', { name: 'Elétrica' })).toBeChecked();
     expect(screen.queryByRole('checkbox', { name: 'Pintura' })).not.toBeInTheDocument();
     await finalStep();
@@ -226,7 +233,7 @@ describe('cadastro progressivo e espaço profissional', () => {
     fireEvent.change(screen.getByLabelText('Nome profissional'), { target: { value: 'Nome de teste' } });
     fireEvent.submit(screen.getByRole('button', { name: 'Continuar' }).closest('form')!);
     expect(screen.getByRole('alert')).toHaveTextContent('Selecione uma categoria');
-    fireEvent.click(screen.getByRole('radio', { name: 'Elétrica' }));
+    selectCategory('Elétrica');
     fireEvent.change(screen.getByLabelText('Estado', { exact: true }), { target: { value: 'MS' } });
     fireEvent.change(screen.getByLabelText('Cidade', { exact: true }), { target: { value: 'mundo-novo-ms' } });
     await finalStep();
@@ -244,7 +251,7 @@ describe('cadastro progressivo e espaço profissional', () => {
     fireEvent.change(screen.getByLabelText('Razão social'), { target: { value: 'Nome privado existente' } });
     fireEvent.change(screen.getByLabelText('CNPJ'), { target: { value: '12345678000199' } });
     fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
-    expect(screen.getByRole('radio', { name: 'Elétrica' })).toBeChecked();
+    expect(screen.getByLabelText('Categoria principal')).toHaveValue('eletrica');
     expect(screen.getByLabelText('Nome da empresa')).toHaveValue('Nome de teste');
     await finalStep();
     expect(screen.getByLabelText('Razão social')).toHaveValue('Nome privado existente');

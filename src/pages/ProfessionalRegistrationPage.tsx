@@ -1,3 +1,6 @@
+import { useWorkRepository } from '../work/WorkProvider';
+import { ProfilePhotoPicker } from '../work/ProfilePhotoPicker';
+import { effectiveAvatarPath } from '../lib/mediaPath';
 import{HoursFields}from'../hours/WorkingHours';
 import{useHoursRepository}from'../hours/HoursProvider';
 import{emptyHours,validateHours}from'../hours/model';
@@ -25,7 +28,6 @@ import type { Checkpoint } from '../professional/checkpoint';
 import { ArrowLeft, ArrowRight, Building2, ShieldCheck, UserRound } from 'lucide-react';
 import { SpecialtyPicker } from '../specialties/SpecialtyPicker';
 import type { CategoryId } from '../types/domain';
-import { CategoryIcon } from '../components/CategoryIcon';
 import { CitySelect } from '../locations/CitySelect';
 import { ServiceAreaPicker } from '../locations/ServiceAreaPicker';
 import { StepProgress } from '../components/StepProgress';
@@ -34,6 +36,8 @@ const steps = ['Identificação', 'Seu negócio', 'Contatos'];
 const stepTitles = ['Como você quer anunciar?', 'Conte sobre seu trabalho', 'Contatos e revisão'];
 export function ProfessionalRegistrationPage() {
   const repository = useProfessionalRepository();
+  const workRepository = useWorkRepository();
+  const [photoPath, setPhotoPath] = useState<string | null>(null);
   const presentationRepository = usePresentationRepository();
   const [presentation, setPresentation] = useState(emptyPresentation);
   const presentationDirty = useRef(false);
@@ -106,6 +110,7 @@ export function ProfessionalRegistrationPage() {
       setStep(nextStep);
       checkpoint.current = saved;
       setSavedId(id ?? null);
+      setPhotoPath(existing ? effectiveAvatarPath(existing.business) : null);
       setCatalog(values);
       setInput(nextInput);
     }
@@ -134,6 +139,21 @@ export function ProfessionalRegistrationPage() {
     input, step, hours, attendance, presentation, presentationDirty: presentationDirty.current, checkpoint: checkpoint.current,
   }, [catalog, loading, backupRepository, input, step, hours, attendance, presentation, savedId]);
   useRegistrationBackupAutosave(snapshot, persist, hasUnsavedChanges);
+  async function ensureProfile(): Promise<string> {
+    const existingId = businessId ?? savedId ?? checkpoint.current?.businessId;
+    if (existingId) return existingId;
+    if (!repository) throw Error('Cadastro indisponível.');
+    const attempt = checkpoint.current ?? { slug: createRegistrationSlug(input.name) };
+    checkpoint.current = attempt;
+    if (!businessId) writeCheckpoint(uid, attempt);
+    if (snapshot) persist({ ...snapshot, checkpoint: attempt });
+    const id = await repository.createDraft(normalizeRegistration(input), attempt.slug);
+    setSavedId(id);
+    checkpoint.current = { ...attempt, businessId: id };
+    if (!businessId) writeCheckpoint(uid, checkpoint.current);
+    if (snapshot) persist({ ...snapshot, checkpoint: checkpoint.current });
+    return id;
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!catalog || !repository || submitting.current) return;
@@ -150,15 +170,7 @@ export function ProfessionalRegistrationPage() {
     const normalized = normalizeRegistration(input);
     let savingHours=false;
     try {
-      const attempt = checkpoint.current ?? { slug: createRegistrationSlug(input.name) };
-      checkpoint.current = attempt;
-      if (!businessId) writeCheckpoint(uid, attempt);
-      if (snapshot) persist({ ...snapshot, checkpoint: attempt });
-      const id = businessId ?? savedId ?? await repository.createDraft(normalized, attempt.slug);
-      setSavedId(id);
-      checkpoint.current = { ...attempt, businessId: id };
-      if (!businessId) writeCheckpoint(uid, checkpoint.current);
-      if (snapshot) persist({ ...snapshot, checkpoint: checkpoint.current });
+      const id = await ensureProfile();
       await repository.saveDraft(id, normalized);
       if(hoursAvailable && (hours.enabled || hours.updatedAt)){savingHours=true;if(!hoursRepository||!hoursAvailable)throw Error('Horários indisponíveis. Os dados do perfil foram preservados.');await hoursRepository.save(id,hours);savingHours=false;}
       if(attendance){
@@ -198,7 +210,7 @@ export function ProfessionalRegistrationPage() {
     }{backupStatus === 'error' && snapshot && <button type="button" className="text-link" onClick={() => persist(snapshot)}>Tentar salvar novamente</button>}</p>}
     {savedId && !businessId && <p className="form-notice">Seus dados foram preservados. Ao tentar novamente, continuaremos no mesmo perfil.</p>}
     {(businessId || savedId) && <div className="registration-photo-link"><strong>Seu perfil</strong><p>Veja como ele aparece para os clientes. A prévia mostra os dados já salvos.</p><div className="registration-preview-actions"><Link className="button button--primary" to={`/conta/profissional/${businessId ?? savedId}/previa`}>Ver prévia do perfil</Link><Link className="button button--secondary" to={`/conta/profissional/${businessId ?? savedId}/editar?secao=conteudo`}>Gerenciar conteúdo</Link></div></div>}
-    {!businessId && !savedId && <p className="field-help">Depois de publicar, você poderá adicionar fotos e escolher a foto principal.</p>}
+    {!businessId && !savedId && <p className="field-help">Você pode adicionar sua foto principal durante o cadastro.</p>}
     {catalog && <>
       {(catalog.categories.length === 0 || catalog.cities.length === 0) && <p role="status" className="form-notice">Ainda não há cidade ou categoria disponível para concluir o cadastro.</p>}
       <StepProgress labels={steps} step={step} />
@@ -212,9 +224,13 @@ export function ProfessionalRegistrationPage() {
           </fieldset>}
           {step === 2 && <>
             <FormField id="business-name" label={input.type === 'empresa' ? 'Nome da empresa' : 'Nome profissional'} value={input.name} onChange={(event) => change('name', event.target.value)} maxLength={120} required />
-            <fieldset className="category-picker"><legend>Categoria principal</legend><div className="category-picker__grid">{catalog.categories.map((category) => <label key={category.id} className={input.categoryId === category.id ? 'is-selected' : ''}>
-              <input type="radio" name="main_category" value={category.id} aria-label={category.name} checked={input.categoryId === category.id} onChange={() => choosePrimary(category.id)} required /><CategoryIcon id={category.id} /><span>{category.name}</span>
-            </label>)}</div></fieldset>
+            <label className="form-field" htmlFor="business-category">
+              <span>Categoria principal</span>
+              <select id="business-category" value={input.categoryId} onChange={(event) => choosePrimary(event.target.value as CategoryId)} required>
+                <option value="" disabled>Selecione a categoria</option>
+                {catalog.categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
+              </select>
+            </label>
             {catalog.specialtiesAvailable === false ? <p className="field-help">As especialidades adicionais aguardam uma atualização do banco. Sua categoria principal continua disponível.</p> : <SpecialtyPicker categories={catalog.categories} primaryId={input.categoryId} selected={input.additionalCategoryIds} onChange={ids => change('additionalCategoryIds', ids)} />}
             <div className="form-field"><label htmlFor="business-description">Descrição</label><textarea id="business-description" value={input.description} placeholder="Ex.: Instalação e manutenção de ar-condicionado residencial e comercial." maxLength={3000} rows={3} onChange={(event) => change('description', event.target.value)} /><p className="field-help">Opcional. Você pode adicionar depois.</p></div>
             <CitySelect id="business-city" label="Cidade" cities={catalog.cities.map(city => ({ ...city, stateCode: city.state_code }))} value={input.cityId} required onChange={value => change('cityId', value)} />
@@ -253,6 +269,15 @@ export function ProfessionalRegistrationPage() {
             }} />
           </details>}
           {step===3&&catalog&&<section aria-label="Local de atendimento no cadastro"><label className="presence-consent"><input type="checkbox" checked={attendance!==null} onChange={e=>setAttendance(e.target.checked?{...emptyLocation}:null)}/>Configurar local de atendimento agora (opcional)</label>{attendance&&<AttendanceFields location={attendance} catalog={catalog} update={(key,value)=>setAttendance(current=>current?{...current,[key]:value,...(key==='mode'&&value==='home'?{public_address:false}:{})}:current)}/>}<p className="field-help">Você também poderá configurar endereço e equipe na edição do perfil após publicar o perfil.</p></section>}
+          {step === 3 && workRepository && <section aria-label="Foto principal" className="registration-photo-link">
+            <strong>Foto principal (opcional)</strong>
+            <p>Adicione sua foto ou logo para aparecer no perfil profissional.</p>
+            <div className="profile-photo-controls">
+              <ProfilePhotoPicker businessId={businessId ?? savedId ?? undefined} resolveBusinessId={ensureProfile}
+                path={photoPath} repository={workRepository} onSaved={setPhotoPath}
+                actionLabel={photoPath ? 'Trocar foto ou logo' : 'Adicionar foto ou logo'} />
+            </div>
+          </section>}
         </fieldset>
         <div className="registration-actions">
           {step > 1 && <button className="button button--secondary" type="button" disabled={pending} onClick={() => { setError(null); setStep(step - 1); }}><ArrowLeft size={17} aria-hidden="true" />Voltar</button>}

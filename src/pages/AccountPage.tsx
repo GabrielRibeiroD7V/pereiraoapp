@@ -185,7 +185,7 @@ function Account() {
           )}
           {!businessesLoading && !businessesError && businesses.length === 0 && <>
             <PersonalPostsPage embedded />
-            <Link className="text-link personal-professional-entry" to="/conta/profissional/cadastro">Criar perfil profissional</Link>
+            <Link className="button button--primary personal-professional-entry" to="/conta/profissional/cadastro">Criar perfil profissional</Link>
           </>}
           {selected && (
             <>

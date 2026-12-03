@@ -29,10 +29,19 @@ describe('acesso permanente à instalação na Conta', () => {
     expect(f.browser.location.reload).not.toHaveBeenCalled();
     f.controller.dispose();
   });
-  it('orienta abrir no Safari em outro navegador do iPhone', () => {
+  it('reconhece Chrome no iPhone e mostra o Compartilhar na barra de endereço', () => {
     const f = mount(pwaFixture({ ios: true, safari: false }));
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar à Tela de Início' }));
-    expect(screen.getByText(/Abra este mesmo endereço no Safari/)).toBeVisible();
+    expect(screen.getByText(/ao lado da barra de endereço/)).toBeVisible();
+    expect(screen.queryByText(/Abra este mesmo endereço no Safari/)).not.toBeInTheDocument();
+    f.controller.dispose();
+  });
+
+  it('orienta usar o menu do Chrome no Android quando o prompt está indisponível', () => {
+    const f = mount(pwaFixture());
+    fireEvent.click(screen.getByRole('button', { name: 'Instalar aplicativo' }));
+    expect(screen.getByText('três pontinhos')).toBeVisible();
+    expect(screen.getByText('Instalar e criar atalho')).toBeVisible();
     f.controller.dispose();
   });
   it('usa o evento nativo no mesmo toque mesmo com convite dispensado e só confirma por appinstalled', async () => {
@@ -54,7 +63,7 @@ describe('acesso permanente à instalação na Conta', () => {
   it('não simula prompt sem evento e mantém orientação sem criar atalhos', () => {
     const f = mount(pwaFixture());
     fireEvent.click(screen.getByRole('button', { name: 'Instalar aplicativo' }));
-    expect(screen.getByText(/não disponibilizou a instalação direta/)).toBeVisible();
+    expect(screen.getByText(/três pontinhos/)).toBeVisible();
     expect(screen.getByText(/Não é necessário criar outro atalho/)).toBeVisible();
     expect(f.controller.getSnapshot().installed).toBe(false);
     f.controller.dispose();
