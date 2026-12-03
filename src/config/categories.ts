@@ -22,9 +22,13 @@ export function categoryImage(id:string):OfficialCategoryImage|null {
   return {kind:'official-category',src:`/images/categories/illustrations/${id}.svg`,alt:'',width:160,height:112};
 }
 
-// Ordem editorial de destaque, nunca catálogo de opções: nomes/atividade vêm do Supabase.
-export const homeCategoryIds = [
-  'climatizacao','pintura','construcao','eletrica','marcenaria','limpeza',
-  'seguranca-eletronica','energia-solar','hidraulica','eventos-decoracao',
-  'materiais-ferramentas','tecnologia',
-] as const;
+// Destaques exibidos enquanto chega a lista de categorias ativas do Supabase.
+export const homeCategoryPreview = [
+  ...categories.map(({ id, name }) => ({ id, name })),
+  { id: 'seguranca-eletronica', name: 'Segurança eletrônica' },
+  { id: 'energia-solar', name: 'Energia solar' },
+  { id: 'hidraulica', name: 'Hidráulica' },
+  { id: 'eventos-decoracao', name: 'Eventos e decoração' },
+  { id: 'materiais-ferramentas', name: 'Materiais e ferramentas' },
+  { id: 'tecnologia', name: 'Tecnologia' },
+] as const satisfies readonly Pick<Category, 'id' | 'name'>[];
