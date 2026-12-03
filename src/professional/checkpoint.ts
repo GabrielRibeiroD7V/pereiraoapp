@@ -1,4 +1,4 @@
-// Somente IDs e slug; contatos e dados legais nunca são persistidos no navegador.
+// O checkpoint guarda somente o identificador e o slug do rascunho.
 export interface Checkpoint { slug: string; businessId?: string }
 const key = (uid: string) => `pereirao:registration:v1:${uid}`;
 export function readCheckpoint(uid: string): Checkpoint | null {
