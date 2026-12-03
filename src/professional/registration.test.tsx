@@ -251,14 +251,17 @@ describe('cadastro progressivo e espaço profissional', () => {
     expect(screen.getByLabelText('CNPJ')).toHaveValue('12345678000199');
   });
 
-  it('publica apenas em Guaíra quando o titular escolhe Guaíra sem outra área', async () => {
+  it('publica sem descrição e mantém somente Guaíra como área de atendimento', async () => {
     const repo = repository();
     repo.getCatalog = vi.fn(async () => ({ ...catalog, cities: [...catalog.cities, { id: 'guaira-pr', name: 'Guaíra', state_code: 'PR' }] }));
-    open(repo); await details(false, 'Elétrica', 'guaira-pr', 'PR'); await finalStep();
+    open(repo); await details(false, 'Elétrica', 'guaira-pr', 'PR');
+    fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: '' } });
+    await finalStep();
     fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
     await waitFor(() => expect(repo.saveDraft).toHaveBeenCalledWith(bid, expect.objectContaining({
-      cityId: 'guaira-pr', areaCityIds: ['guaira-pr'],
+      cityId: 'guaira-pr', areaCityIds: ['guaira-pr'], description: '',
     })));
+    await waitFor(() => expect(repo.publication).toHaveBeenCalledWith(bid, 'publish', 'draft'));
   });
 
   it('bloqueia publicação sem WhatsApp sem criar um perfil incompleto', async () => {
@@ -269,10 +272,10 @@ describe('cadastro progressivo e espaço profissional', () => {
     expect(repo.createDraft).not.toHaveBeenCalled();
   });
 
-  it('publica um rascunho completo sem editar nenhum campo', async () => {
+  it('publica um rascunho sem descrição e sem editar nenhum campo', async () => {
     const repo = repository();
     repo.getEditable = vi.fn(async () => ({ business, input: {
-      ...input, description: 'Bio presente', whatsapp: '5567999991234',
+      ...input, description: '', whatsapp: '5567999991234',
     } }));
     open(repo, `/conta/profissional/${bid}/editar`);
     const button = await screen.findByRole('button', { name: 'Publicar meu perfil' });
