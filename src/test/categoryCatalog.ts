@@ -13,3 +13,14 @@ export const categoryCatalog16 = [
   {id:'jardinagem-paisagismo',name:'Jardinagem e Paisagismo'},
   {id:'beleza-estetica',name:'Beleza e Estética'},
 ];
+
+export const categoryCatalog23 = [
+  ...categoryCatalog16,
+  {id:'comunicacao-visual',name:'Comunicação Visual'},
+  {id:'servicos-juridicos',name:'Serviços Jurídicos'},
+  {id:'pets',name:'Pets'},
+  {id:'fretes-mudancas',name:'Fretes e Mudanças'},
+  {id:'conserto-eletrodomesticos',name:'Conserto de Eletrodomésticos'},
+  {id:'comida-encomenda',name:'Comida por Encomenda'},
+  {id:'costura-ajustes',name:'Costura e Ajustes'},
+];

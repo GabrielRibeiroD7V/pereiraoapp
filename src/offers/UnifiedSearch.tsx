@@ -44,6 +44,10 @@ export function UnifiedSearch() {
     setAreaInput(area);
   }, [q, city, area]);
   const catalog = useCategoryCatalog();
+  const loadActivities = useCallback(() => area && repository?.catalog ? repository.catalog() : Promise.resolve(null), [area, repository]);
+  const activityCatalog = usePublicQuery('search-activities:' + area, loadActivities, true, 60_000).data;
+  const activityIds = new Set(activityCatalog?.links.filter(link => link.area_id === area).map(link => link.activity_id));
+  const activities = activityCatalog?.activities.filter(activity => activity.kind !== 'product' && activityIds.has(activity.id)) ?? [];
   const loadCities = useCallback(
     () => (market ? market.getCities() : Promise.resolve([])),
     [market],
@@ -140,6 +144,18 @@ export function UnifiedSearch() {
         </label>
         <button className="button button--primary">Pesquisar</button>
       </form>
+      {activities.length > 0 && <section aria-label="Subcategorias" className="search-activities">
+        <h2>Subcategorias</h2>
+        <ul>{activities.map(activity => {
+          const next = new URLSearchParams(params);
+          next.set('q', activity.name);
+          next.set('resultado', 'service');
+          next.delete('pagina');
+          return <li key={activity.id}><Link to={`?${next}`} aria-current={q === activity.name && kind === 'service' ? 'true' : undefined}>
+            {activity.name}
+          </Link></li>;
+        })}</ul>
+      </section>}
       <nav className="offer-filter-tabs" aria-label="Tipos de resultado">
         {tabs.map(([id, label]) => (
           <button

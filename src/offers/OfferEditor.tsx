@@ -178,7 +178,7 @@ export function OfferEditor({
           </label>
           <details>
             <summary>
-              Atividades relacionadas ({input.activityIds.length})
+              Subcategorias (opcional)
             </summary>
             <div className="offer-activity-options">
               {activities.map((a) => (
