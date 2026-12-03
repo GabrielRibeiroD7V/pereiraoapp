@@ -32,7 +32,7 @@ try {
   for (const file of readdirSync('supabase/migrations').filter((file) => file.endsWith('.sql')).sort()) {
     if (file.endsWith('_mini_crm_phase1.sql') || file.endsWith('_mini_crm_agenda.sql') || file.endsWith('_mini_crm_finance.sql')) continue;
     if (file.endsWith('_message_push_session_isolation.sql')) continue;
-    if (file.endsWith('_direct_publication_and_chat_profiles.sql')) continue;
+    if (file.endsWith('_direct_publication_and_chat_profiles.sql') || file.endsWith('_optional_business_description.sql')) continue;
     if (file.endsWith('_message_push_confirmation.sql')) continue; // Depende da infraestrutura de notificações.
     if (file.endsWith('_business_working_hours.sql')) continue; // Depende dos helpers de publicação aberta, aplicados abaixo.
     if(file.endsWith('_business_team_location.sql'))continue;
@@ -75,6 +75,10 @@ try {
   testFreeContainment(executable,args);
   for (const file of readdirSync('supabase/migrations').filter(f=>f.endsWith('_owner_publication.sql')||f.endsWith('_personal_posts.sql')||f.endsWith('_account_conversations.sql')).sort()){
     run(executable('psql'), [...args,'-f',resolve('supabase/migrations',file)],true);
+    if (file.endsWith('_owner_publication.sql')) {
+      const migration = readdirSync('supabase/migrations').find(name => name.endsWith('_optional_business_description.sql'));
+      run(executable('psql'), [...args,'-f',resolve('supabase/migrations',migration)],true);
+    }
     run(executable('psql'), [...args,'-f',resolve('supabase/tests',file.endsWith('_owner_publication.sql')?'owner_publication.sql':file.endsWith('_personal_posts.sql')?'personal_posts.sql':'account_conversations.sql')]);
   }
   run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261125181733_business_working_hours.sql')],true);

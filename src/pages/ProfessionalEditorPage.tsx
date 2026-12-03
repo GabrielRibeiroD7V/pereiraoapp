@@ -95,7 +95,7 @@ export function ProfessionalEditorPage() {
     event.preventDefault();
     if (!input || !catalog || !repository || busy.current || (!dirty && saved?.business.status === 'published')) return;
     if (saved?.business.status !== 'published' && !repository.publication) { setError('Publicação indisponível. Tente novamente.'); return; }
-    if (saved?.business.status !== 'published' && (input.description.trim().length < 2 || !normalizeRegistration(input).whatsapp)) { setError('Preencha a bio e o WhatsApp para publicar o perfil.'); return; }
+    if (saved?.business.status !== 'published' && !normalizeRegistration(input).whatsapp) { setError('Informe o WhatsApp para publicar o perfil.'); return; }
     if(hoursDirty||hoursBusy){setError('Salve ou cancele os horários antes de salvar os demais dados do perfil.');return;}
     const message = validateRegistration(input, catalog, 3);
     if (message) { setError(message); return; }

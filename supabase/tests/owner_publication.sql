@@ -10,7 +10,7 @@ set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000a001';
 select public.create_business('Owner publication fixture','owner-publication-fixture','autonomo','mundo-novo-ms') as bid \gset
 select test.expect_error(format('select public.owner_business_command(%L,''publish'',''draft'')',:'bid'),'23514','owner: incomplete profile cannot publish');
 reset role;
-update public.businesses set description='Real fixture description',whatsapp='67999999999',category_id='climatizacao' where id=:'bid';
+update public.businesses set description=null,whatsapp='67999999999',category_id='climatizacao' where id=:'bid';
 update auth.users set email_confirmed_at=null where id='00000000-0000-4000-8000-00000000a001';
 set local role authenticated;
 select test.expect_error(format('select public.owner_business_command(%L,''publish'',''draft'')',:'bid'),'42501','owner: confirmation required by server');
@@ -29,6 +29,7 @@ select test.assert_true((select count(*)=1 from storage.objects where bucket_id=
 set local role authenticated;set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000a001';
 select public.work_post_command('unpublish',:'bid','00000000-0000-4000-8000-00000000a020');
 select public.owner_business_command(:'bid','publish','draft');
+select test.assert_true((select status='published' and description is null from public.businesses where id=:'bid'),'owner: can publish without a description');
 select test.assert_true((select status='unpublished' from public.work_posts where business_id=:'bid'),'owner: profile publication never publishes draft post');
 set local role anon;
 set local request.jwt.claim.sub='';

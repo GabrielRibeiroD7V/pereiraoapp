@@ -107,7 +107,7 @@ export function ProfessionalRegistrationPage() {
     if (message) { setError(message); return; }
     if(step===3&&attendance&&locationError(attendance)){setError(locationError(attendance));return;}
     if (step < 3) { setStep(step + 1); return; }
-    if (input.description.trim().length < 2 || !normalizeRegistration(input).whatsapp) { setError('Preencha a descrição e o WhatsApp antes de publicar.'); return; }
+    if (!normalizeRegistration(input).whatsapp) { setError('Informe o WhatsApp antes de publicar.'); return; }
     const presentationError = validatePresentation(presentation);
     if (presentationError) { setError(presentationError); return; }
     if (!repository.publication) { setError('Publicação indisponível. Tente novamente.'); return; }
@@ -172,7 +172,7 @@ export function ProfessionalRegistrationPage() {
               <input type="radio" name="main_category" value={category.id} aria-label={category.name} checked={input.categoryId === category.id} onChange={() => choosePrimary(category.id)} required /><CategoryIcon id={category.id} /><span>{category.name}</span>
             </label>)}</div></fieldset>
             {catalog.specialtiesAvailable === false ? <p className="field-help">As especialidades adicionais aguardam uma atualização do banco. Sua categoria principal continua disponível.</p> : <SpecialtyPicker categories={catalog.categories} primaryId={input.categoryId} selected={input.additionalCategoryIds} onChange={ids => change('additionalCategoryIds', ids)} />}
-            <div className="form-field"><label htmlFor="business-description">Descrição</label><textarea id="business-description" value={input.description} placeholder="Ex.: Instalação e manutenção de ar-condicionado residencial e comercial." maxLength={3000} rows={3} onChange={(event) => change('description', event.target.value)} /></div>
+            <div className="form-field"><label htmlFor="business-description">Descrição</label><textarea id="business-description" value={input.description} placeholder="Ex.: Instalação e manutenção de ar-condicionado residencial e comercial." maxLength={3000} rows={3} onChange={(event) => change('description', event.target.value)} /><p className="field-help">Opcional. Você pode adicionar depois.</p></div>
             <CitySelect id="business-city" label="Cidade" cities={catalog.cities.map(city => ({ ...city, stateCode: city.state_code }))} value={input.cityId} required onChange={value => change('cityId', value)} />
             <p className="field-help">Escolha a cidade principal onde você atende. Adicione outras cidades somente se você trabalhar nelas.</p>
             <ServiceAreaPicker cities={catalog.cities.map(city => ({ ...city, stateCode: city.state_code }))} originId={input.cityId} selectedIds={input.areaCityIds} onChange={ids => change('areaCityIds', ids)} />
@@ -191,7 +191,7 @@ export function ProfessionalRegistrationPage() {
             <section aria-label="Revisão do cadastro" className="registration-review">
               <h3>Revise seu perfil</h3>
               <dl><dt>Nome</dt><dd>{input.name}</dd><dt>Tipo</dt><dd>{input.type === 'empresa' ? 'Empresa' : 'Profissional autônomo'}</dd>
-                <dt>Bio</dt><dd>{input.description.trim() || 'Bio não preenchida. Volte para adicionar sua apresentação.'}</dd>
+                {input.description.trim() && <><dt>Bio</dt><dd>{input.description.trim()}</dd></>}
                 <dt>Categoria</dt><dd>{catalog.categories.find((category) => category.id === input.categoryId)?.name}</dd>
                 <dt>Adicionais</dt><dd>{input.additionalCategoryIds.length ? input.additionalCategoryIds.map(id => catalog.categories.find(category => category.id === id)?.name ?? id).join(', ') : 'Nenhuma'}</dd>
                 <dt>Cidade de origem</dt><dd>{catalog.cities.filter(city => city.id === input.cityId).map(city => `${city.name}/${city.state_code}`)}</dd>
