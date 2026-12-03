@@ -19,10 +19,11 @@ export function useProfileOffers(businessId: string, includePrivate = false) {
     return [...new Map(active.map(offer => [offerKey(offer), offer])).values()];
   }, [businessId, repository, includePrivate, scope]);
   const state = usePublicQuery(`profile-offers:${businessId}:${scope}`, load);
+  const items = state.error ? undefined : state.data;
   return {
     available: !!repository,
     state,
-    services: state.data?.filter(offer => offer.kind === 'service'),
-    products: state.data?.filter(offer => offer.kind === 'product' && offer.featured),
+    services: items?.filter(offer => offer.kind === 'service'),
+    products: items?.filter(offer => offer.kind === 'product' && offer.featured),
   };
 }

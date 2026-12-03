@@ -46,7 +46,9 @@ it("exibe a identidade do perfil sem esperar serviços, fotos e publicações", 
   open(f);
   expect(await screen.findByRole("heading", { name: "Negócio de demonstração local" })).toBeVisible();
   expect(screen.queryByText("Carregando prévia…")).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Indicadores do perfil")).toHaveTextContent("Serviços—");
   await act(async () => { finishContent(); });
+  expect(screen.getByLabelText("Indicadores do perfil")).toHaveTextContent("Serviços1");
 });
 it("mostra indicadores reais, serviços principais e ações modernas no perfil", async () => {
   open();

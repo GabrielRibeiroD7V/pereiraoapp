@@ -76,7 +76,7 @@ describe('marketplace com SDK real e HTTP interceptado', () => {
   });
   it('conta indicadores públicos com filtros de visibilidade e sem buscar linhas', async () => {
     const { repository, calls } = setup();
-    expect(await repository.getProfileStats!(p.id)).toEqual({ publications: 0, cities: 0 });
+    expect(await repository.getProfileStats!(p.id)).toEqual({ publications: undefined, cities: undefined });
     expect(calls).toHaveLength(2);
     for (const { url, method } of calls) {
       expect(method).toBe('HEAD');

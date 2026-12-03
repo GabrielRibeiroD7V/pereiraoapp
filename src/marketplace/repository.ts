@@ -107,7 +107,7 @@ export function createPublicMarketplace(client: SupabaseClient<Database>): Publi
       ]);
       const failure = publications.error ?? cities.error;
       if (failure) throw failure;
-      return { publications: publications.count ?? 0, cities: cities.count ?? 0 };
+      return { publications: publications.count ?? undefined, cities: cities.count ?? undefined };
     },
     async getCities(signal) {
       return (await activeCities(client, signal)).map(city);

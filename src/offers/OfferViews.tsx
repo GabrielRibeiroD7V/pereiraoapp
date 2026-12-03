@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { useProfessionalRepository } from "../professional/ProfessionalProvider";
-import { usePublicQuery } from "../marketplace/usePublicQuery";
+import { invalidatePublicQueries, usePublicQuery } from "../marketplace/usePublicQuery";
 import { QueryStatus } from "../marketplace/QueryStatus";
 import { Modal } from "../components/Modal";
 import { formatPrice } from "../work/validation";
@@ -136,6 +136,7 @@ export function OffersPage({ embedded = false }: { embedded?: boolean }) {
     setError("");
     try {
       await repository.remove(businessId, deleting.id);
+      invalidatePublicQueries();
       setDeleting(null);
       setRevision((v) => v + 1);
     } catch (e) {

@@ -9,7 +9,7 @@ export interface PublicProvider {
 }
 export type PublicService = Pick<ServiceRow, 'id' | 'name' | 'description' | 'pricing_type' | 'price_amount_cents'>;
 export interface PublicPhoto { id: string; caption: string | null; storagePath: string; serviceName?:string|null; serviceAssociated?:boolean }
-export interface PublicProfileStats { publications: number; cities: number }
+export interface PublicProfileStats { publications?: number; cities?: number }
 export interface PublicPage<T> { items: T[]; page: number; hasNext: boolean }
 export interface PublicFilters { query: string; categoryId: string; cityId: string; type: '' | ProviderType }
 export interface PublicMarketplace {

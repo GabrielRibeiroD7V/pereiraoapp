@@ -69,3 +69,35 @@ describe.each(['público', 'proprietário'] as const)('perfil %s', view => {
     expect(getServices).not.toHaveBeenCalled();
   });
 });
+
+it('atualiza o contador ao excluir um serviço pela gestão de ofertas', async () => {
+  const fixture = createWorkFixtures();
+  let rows = [current];
+  const remove = vi.fn(async () => { rows = []; });
+  const offersRepository: OffersRepository = {
+    list: async () => rows, get: async () => null, postOffer: async () => null,
+    catalog: async () => ({ areas: [], activities: [], links: [] }),
+    search: async () => [], save: async () => current, image: async () => '',
+    linkPost: async () => {}, remove, upload: async () => {},
+  };
+  render(<MemoryRouter initialEntries={[`/conta/profissional/${fixtureBusinessId}/perfil`]}><App
+    authGateway={fixture.gateway} professionalRepository={fixture.professional}
+    workRepository={fixture.work} offersRepository={offersRepository}
+  /></MemoryRouter>);
+  await waitFor(() => expect(screen.getByLabelText('Indicadores do perfil')).toHaveTextContent('Serviços1'));
+  fireEvent.click(screen.getByRole('tab', { name: 'Serviços' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Gerenciar ofertas' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Excluir serviço' }));
+  const refresh = vi.fn();
+  window.addEventListener('pereirao:refresh', refresh, { once: true });
+  try {
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar exclusão' }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+  } finally {
+    window.removeEventListener('pereirao:refresh', refresh);
+  }
+  expect(remove).toHaveBeenCalledWith(fixtureBusinessId, current.id);
+  fireEvent.click(screen.getByRole('link', { name: 'Voltar ao perfil' }));
+  await waitFor(() => expect(screen.getByLabelText('Indicadores do perfil')).toHaveTextContent('Serviços0'));
+  expect(screen.queryByLabelText('Principais serviços')).not.toBeInTheDocument();
+});

@@ -73,8 +73,15 @@ describe('navegação do marketplace sem login', () => {
   });
   it('mantém denúncia em menu discreto sem esconder o destino de autenticação', async () => {
     open('/prestadores/prestador-simulado');
-    fireEvent.click(await screen.findByLabelText('Mais opções'));
-    expect(screen.getByRole('link', { name: 'Entrar para denunciar conteúdo' })).toHaveAttribute('href', expect.stringContaining('/entrar?next='));
+    const trigger = await screen.findByRole('button', { name: 'Mais opções' });
+    fireEvent.click(trigger);
+    const report = screen.getByRole('link', { name: 'Entrar para denunciar conteúdo' });
+    expect(report).toHaveAttribute('href', expect.stringContaining('/entrar?next='));
+    report.focus();
+    fireEvent.keyDown(report, { key: 'Escape' });
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('link', { name: 'Entrar para denunciar conteúdo' })).not.toBeInTheDocument();
   });
   it('perfil destaca principal e mostra adicionais sem mudar abas ou contatos', async () => {
     const repository = marketplaceFixture();

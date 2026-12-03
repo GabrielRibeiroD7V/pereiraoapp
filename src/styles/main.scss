@@ -444,10 +444,10 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .profile-post-tile strong { font-size:.875rem; }
 .profile-post-tile small,.profile-post-tile__kind { font-size:.75rem; color:var(--color-secondary); }
 .profile-post-tile__empty { display:grid; place-items:center; width:100%; aspect-ratio:1; background:var(--color-surface); font-size:.8125rem; }
-.public-profile:not(.profile-preview) .profile-post-public-tile { aspect-ratio:1; overflow:hidden; }
-.public-profile:not(.profile-preview) .profile-post-public-tile .profile-post-tile { height:100%; padding:0; border:0; border-radius:0; }
+.public-profile:not(.profile-preview) .profile-post-public-tile .profile-post-tile { aspect-ratio:1; padding:0; border:0; border-radius:0; }
 .public-profile:not(.profile-preview) .profile-post-public-tile .profile-post-tile img { height:100%; }
-.public-profile:not(.profile-preview) .profile-post-public-tile :is(.profile-post-tile__kind,.profile-post-tile > strong,.public-contacts) { display:none; }
+.public-profile:not(.profile-preview) .profile-post-public-tile :is(.profile-post-tile__kind,.profile-post-tile > strong) { display:none; }
+.profile-post-public-tile .public-contacts--compact { gap:.25rem; }
 .post-content { min-width:0; border:var(--border-subtle); border-radius:.75rem; overflow:hidden; background:var(--color-background); }
 .post-content__author { padding:.875rem; overflow-wrap:anywhere; }
 .post-content__author p { font-size:.8125rem; color:var(--color-secondary); margin:.25rem 0 0; }
@@ -517,6 +517,12 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .profile-preview .social-profile-actions .button { min-height:44px; padding:.625rem .75rem; font-size:.8125rem; }
 .profile-preview .social-profile-bio { line-height:1.5; white-space:pre-line; margin-block:.75rem; }
 .profile-preview > .section-tabs { margin-top:1rem; }
+.public-profile > .section-tabs .section-tabs__list { gap:clamp(.375rem, 2vw, 1.5rem); }
+.public-profile > .section-tabs [role=tab] { flex-shrink:0; }
+@media (max-width:22.5rem) {
+  .public-profile > .section-tabs .section-tabs__list { flex-wrap:wrap; }
+  .public-profile > .section-tabs [role=tab] > svg { display:none; }
+}
 .profile-preview .section-tabs__list { max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:thin; }
 .profile-preview .section-tabs__list button { flex-shrink:0; min-height:44px; }
 .photo-carousel { position:relative; }

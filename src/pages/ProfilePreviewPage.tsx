@@ -42,7 +42,7 @@ import type { PortfolioRow, ServiceRow } from '../lib/database.types';
 type ProfilePreviewCache = {
   business: EditableBusiness;
   catalog: ProfessionalCatalog;
-  services: ServiceRow[];
+  services: ServiceRow[] | null;
   photos: PortfolioRow[];
   posts: ManagedPost[];
   postsHaveNext: boolean;
@@ -83,7 +83,8 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
   const [posts, setPosts] = useState<ManagedPost[]>(cachedPreview?.posts ?? []);
   const [business, setBusiness] = useState<EditableBusiness | null>(cachedPreview?.business ?? null);
   const [catalog, setCatalog] = useState<ProfessionalCatalog | null>(cachedPreview?.catalog ?? null);
-  const [services, setServices] = useState<ServiceRow[]>(cachedPreview?.services ?? []);
+  const [serviceRows, setServices] = useState<ServiceRow[] | null>(cachedPreview?.services ?? null);
+  const services = serviceRows ?? [];
   const [photos, setPhotos] = useState<PortfolioRow[]>(cachedPreview?.photos ?? []);
   const [enlarged, setEnlarged] = useState<{id:string;url:string} | null>(null);
   const [editingPhoto,setEditingPhoto]=useState<PortfolioRow|null>(null);
@@ -101,11 +102,11 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
     const cacheKey=`${session?.user.id??'anonymous'}:${businessId}:${postPage}`,cached=previewCache?.get(cacheKey);
     setLoading(!cached); setError(''); setContentError(false); setPostsError(false);
     if(cached){setBusiness(cached.business);setCatalog(cached.catalog);setPosts(cached.posts);setPostsHaveNext(cached.postsHaveNext);setPostsTotal(cached.postsTotal);setPhotos(cached.photos);setServices(cached.services);}
-    if(lastBusiness.current!==businessId){lastBusiness.current=businessId;setEnlarged(null);if(!cached){setBusiness(null);setCatalog(null);setPosts([]);setPostsTotal(undefined);setPhotos([]);setServices([]);}setPostPage(1);}
+    if(lastBusiness.current!==businessId){lastBusiness.current=businessId;setEnlarged(null);if(!cached){setBusiness(null);setCatalog(null);setPosts([]);setPostsTotal(undefined);setPhotos([]);setServices(null);}setPostPage(1);}
     if (!professional) { setLoading(false); return; }
     void (async()=>{
       let nextBusiness=cached?.business,nextCatalog=cached?.catalog;
-      let nextServices=cached?.services??[],nextPhotos=cached?.photos??[],nextPosts=cached?.posts??[],nextPostsHaveNext=cached?.postsHaveNext??false,nextPostsTotal=cached?.postsTotal;
+      let nextServices=cached?.services??null,nextPhotos=cached?.photos??[],nextPosts=cached?.posts??[],nextPostsHaveNext=cached?.postsHaveNext??false,nextPostsTotal=cached?.postsTotal;
       const businessTask=professional.getEditable(businessId).then(result=>{
         nextBusiness=result;
         if(live){setBusiness(result);setLoading(false);}
@@ -117,7 +118,7 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
       const workTask=work?work.list(businessId).then(content=>{
         nextServices=content.services;nextPhotos=content.photos.filter(photo=>photo.media_state==='ready');
         if(live){setServices(nextServices);setPhotos(nextPhotos);}
-      }).catch(()=>{if(live)setContentError(true);}):Promise.resolve().then(()=>{if(live)setContentError(true);});
+      }).catch(()=>{nextServices=null;if(live){setServices(null);setContentError(true);}}):Promise.resolve().then(()=>{if(live)setContentError(true);});
       const postsTask=postsRepository?postsRepository.load(businessId,postPage).then(page=>{
         nextPosts=page.posts.items;nextPostsHaveNext=page.posts.hasNext;nextPostsTotal=page.posts.publishedTotal;
         if(live){setPosts(nextPosts);setPostsHaveNext(nextPostsHaveNext);setPostsTotal(nextPostsTotal);}
@@ -149,7 +150,7 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
   const productOffers = isPublished ? privateOffers : profileOffers;
   const offers = profileOffers.available;
   const activeServices=services.filter(service=>service.active);
-  const serviceCount = offers ? profileOffers.services?.length : contentError ? undefined : activeServices.length;
+  const serviceCount = offers ? profileOffers.services?.length : serviceRows ? activeServices.length : undefined;
   const featuredServices = offers
     ? profileOffers.services?.map(service => ({ id: offerKey(service), name: service.name }))
     : activeServices;
@@ -171,7 +172,7 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
         {!readOnly && !embedded && <details className="owner-settings profile-options"><summary aria-label="Opções da conta"><Ellipsis aria-hidden="true" /></summary><nav aria-label="Opções privadas"><Link to="/conta/dados">Dados da conta</Link><Link to="/conta/seguranca">Segurança e acesso</Link><Link to="/conta">Trocar perfil ou sair</Link></nav></details>}
         <div className="social-preview-identity"><div className="profile-photo-controls">{work && !readOnly ? <ProfilePhotoPicker actionLabel="Alterar foto" key={businessId} businessId={businessId} path={effectiveAvatarPath(business.business)} repository={work} onSaved={path => setBusiness(current => current?.business.id === businessId ? { ...current, business: { ...current.business, profile_avatar_path: path } } : current)} /> : <ManagedBusinessAvatar path={effectiveAvatarPath(business.business)} />}</div><div className="social-preview-identity__details">
           {embedded ? <h2>{info.name}</h2> : <h1>{info.name}</h1>}<p>{info.type === 'empresa' ? 'Empresa' : 'Profissional autônomo'} · {city ? `${city.name}/${city.state_code}` : 'Cidade não informada'}</p>
-          <dl className="social-profile-stats" aria-label="Indicadores do perfil"><div><dt>Publicações</dt><dd>{postsTotal ?? '—'}</dd></div><div><dt>Serviços</dt><dd>{serviceCount ?? '—'}</dd></div><div><dt>Cidades atendidas</dt><dd>{attendedCities.length}</dd></div></dl>
+          <dl className="social-profile-stats" aria-label="Indicadores do perfil"><div><dt>Publicações</dt><dd>{postsError ? '—' : postsTotal ?? '—'}</dd></div><div><dt>Serviços</dt><dd>{serviceCount ?? '—'}</dd></div><div><dt>Cidades atendidas</dt><dd>{catalog ? attendedCities.length : '—'}</dd></div></dl>
         </div></div>
       {!readOnly && <div className="social-profile-actions owner-profile-actions">
         <Link className="button button--primary" to={`/conta/profissional/${businessId}/editar`}>Editar perfil</Link>
@@ -189,7 +190,11 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
       <SpecialtyBadges primary={category ?? null} additional={catalog?.categories.filter(item => info.additionalCategoryIds.includes(item.id)) ?? []} />
       <p className="public-about social-profile-bio">{info.description || 'Adicione uma descrição para apresentar seu trabalho.'}</p>
       {!!featuredServices?.length && <div className="profile-featured-services" aria-label="Principais serviços"><strong>Principais serviços</strong><ul>{featuredServices.slice(0,3).map(service=><li key={service.id}>{service.name}</li>)}</ul></div>}
-      {readOnly && <div className="social-profile-actions"><button type="button" className="button button--primary" disabled>Conversar</button><button type="button" className="button button--secondary" onClick={()=>setContentSection('servicos')}>Ver serviços</button><ContactLinks compact name={info.name} whatsapp={info.whatsapp || null} instagram={info.instagram || null} /></div>}
+      {readOnly && <div className="social-profile-actions"><button type="button" className="button button--primary" disabled>Conversar</button><button type="button" className="button button--secondary" onClick={event => {
+        const section = event.currentTarget.closest('.public-profile')?.querySelector<HTMLElement>('#servicos');
+        setContentSection('servicos');
+        if (section) requestAnimationFrame(() => section.scrollIntoView?.({ block: 'start' }));
+      }}>Ver serviços</button><ContactLinks compact name={info.name} whatsapp={info.whatsapp || null} instagram={info.instagram || null} /></div>}
       {readOnly && <p className="field-help">Prévia: mensagens ficam disponíveis aos visitantes após publicação. Nenhuma conversa é iniciada aqui.</p>}
 </header>
       <div className="form-notice social-preview-notice" role="status">{business.business.status === 'published' ? 'Perfil publicado. Você está vendo sua própria versão.' : 'Rascunho privado. Só você pode ver este perfil. Seus posts publicados são públicos independentemente; rascunhos de posts continuam só seus.'}</div>
