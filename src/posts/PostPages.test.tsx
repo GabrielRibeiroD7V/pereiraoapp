@@ -49,6 +49,7 @@ it('permite excluir post na página própria somente após confirmação',async(
  await waitFor(()=>expect(command).toHaveBeenCalledWith(bid,pid,'delete'));
  await waitFor(()=>expect(screen.getByLabelText('rota')).toHaveTextContent(`/conta/profissional/${bid}/publicacoes`));
  expect(p.snapshot()).toHaveLength(0);
- fireEvent.click(await screen.findByRole('link',{name:'Voltar ao perfil'}));
+ await screen.findByRole('heading',{level:1,name:'Publicações'});
+ fireEvent.click(screen.getByRole('link',{name:'Voltar ao perfil'}));
  await waitFor(()=>expect(screen.getByLabelText('Indicadores do perfil')).toHaveTextContent('Publicações0'));
 });

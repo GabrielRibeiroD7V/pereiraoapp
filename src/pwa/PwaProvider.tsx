@@ -144,6 +144,7 @@ function InstallHelp({ state, onClose, onUnderstood }: { state: PwaState; onClos
         <li>Escolha <strong>Instalar e criar atalho</strong> ou <strong>Adicionar à tela inicial</strong>, conforme a versão do Chrome.</li>
         <li>Toque em <strong>Instalar</strong> e siga as instruções.</li>
       </ol> : <p>O navegador não disponibilizou a instalação direta nesta página. Procure <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong> no menu do navegador.</p>}
+    <p className="field-help">Se o ícone já está na tela inicial, abra por ele. Não é necessário criar outro atalho.</p>
     <button type="button" className="button button--primary" onClick={() => { onUnderstood?.(); onClose(); }}>Entendi</button>
   </Modal>;
   const chrome = state.chromeOnIos;

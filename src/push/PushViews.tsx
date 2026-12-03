@@ -12,7 +12,7 @@ const login=`/entrar?${new URLSearchParams({next:settings})}`;
 export function PushInvitation(){
   const push=usePush(),{state:pwa}=usePwa(),{pathname}=useLocation(),visit=usePushVisit(),opportunity=useInstallOpportunity(pathname,visit);
   const [dismissed,setDismissed]=useState<{userId:string;visit:number}|null>(null);
-  const installing=!pwa.installed&&(pwa.canInstall||pwa.ios||pwa.installing||pwa.installError);
+  const installing=!pwa.installed&&(pwa.canInstall||pwa.ios||pwa.android||pwa.installing||pwa.installError);
   const dismissedThisVisit=dismissed?.userId===push.userId&&dismissed.visit===visit;
   if(!opportunity||!pwa.online||installing||dismissedThisVisit||['enabled','unsupported','install-required','setup-required','loading'].includes(push.state))return null;
   return <section className="pwa-install push-invitation" aria-label="Ativar notificações do PEREIRÃO">
