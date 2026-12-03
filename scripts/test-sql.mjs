@@ -30,6 +30,7 @@ try {
   const args = ['-X', '-qAt', '-h', socket, '-p', '54329', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1'];
   run(executable('psql'), [...args, '-f', resolve('supabase/tests/bootstrap.sql')], true);
   for (const file of readdirSync('supabase/migrations').filter((file) => file.endsWith('.sql')).sort()) {
+    if (file.endsWith('_storage_rls_policy_isolation.sql')) continue;
     if (file.endsWith('_mini_crm_phase1.sql') || file.endsWith('_mini_crm_agenda.sql') || file.endsWith('_mini_crm_finance.sql')) continue;
     if (file.endsWith('_message_push_session_isolation.sql')) continue;
     if (file.endsWith('_direct_publication_and_chat_profiles.sql') || file.endsWith('_optional_business_description.sql')) continue;
@@ -136,6 +137,12 @@ try {
   await testFinanceConcurrency(executable('psql'),args);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/mini_crm_phase1.sql')]);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/mini_crm_agenda.sql')]);
+  const storageIsolationMigration = readdirSync('supabase/migrations')
+    .find((file) => file.endsWith('_storage_rls_policy_isolation.sql'));
+  if (!storageIsolationMigration) throw new Error('Migração de isolamento do Storage não encontrada.');
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/storage_policy_composition_before.sql')]);
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations',storageIsolationMigration)],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/storage_policy_isolation.sql')]);
   console.log('SQL e RLS: testes concluídos em PostgreSQL isolado; nenhum projeto remoto foi acessado.');
 } finally {
   if (started) run(executable('pg_ctl'), ['-D', join(root, 'data'), '-m', 'immediate', '-w', 'stop'], true);
