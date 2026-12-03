@@ -114,7 +114,7 @@ export function createManagedPosts(
           .single(),
         client
           .from("work_posts")
-          .select(`${POST_FIELDS},${IMAGES}`)
+          .select(`${POST_FIELDS},${IMAGES}`, { count: "exact" })
           .eq("business_id", id)
           .order("updated_at", { ascending: false })
           .order("id", { ascending: false })
@@ -140,6 +140,7 @@ export function createManagedPosts(
           items,
           page: current,
           hasNext: (result.data?.length ?? 0) > 10,
+          total: result.count ?? undefined,
         },
       };
     },

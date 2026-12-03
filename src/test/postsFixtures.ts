@@ -44,7 +44,7 @@ export function postsFixtures(businessStatus = "published", empty = false) {
           name: "Negócio simulado local",
           status: businessStatus,
         },
-        posts: { items: rows, page, hasNext: false },
+        posts: { items: rows, page, hasNext: false, total: rows.length },
       };
     },
     photos: async (id, page) => {

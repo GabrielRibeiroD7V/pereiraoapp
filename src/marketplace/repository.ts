@@ -96,6 +96,21 @@ export function createPublicMarketplace(client: SupabaseClient<Database>): Publi
       if (result.error) throw result.error;
       return result.data ? provider(result.data) : null;
     },
+    async getProfileStats(id, signal) {
+      if (!validId(id)) return { publications: 0, services: 0, cities: 0 };
+      const requestSignal = signal ?? new AbortController().signal;
+      const [publications, services, cities] = await Promise.all([
+        client.from('work_posts').select('id,business:businesses!inner(status)', { count: 'exact', head: true })
+          .eq('business_id', id).eq('status', 'published').eq('business.status', 'published').abortSignal(requestSignal),
+        client.from('services').select('id,business:businesses!inner(status)', { count: 'exact', head: true })
+          .eq('business_id', id).eq('active', true).eq('business.status', 'published').abortSignal(requestSignal),
+        client.from('business_service_areas').select('city_id,business:businesses!inner(status)', { count: 'exact', head: true })
+          .eq('business_id', id).eq('business.status', 'published').abortSignal(requestSignal),
+      ]);
+      const failure = [publications, services, cities].find(result => result.error)?.error;
+      if (failure) throw failure;
+      return { publications: publications.count ?? 0, services: services.count ?? 0, cities: cities.count ?? 0 };
+    },
     async getCities(signal) {
       return (await activeCities(client, signal)).map(city);
     },

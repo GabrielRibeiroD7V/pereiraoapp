@@ -45,19 +45,26 @@ function ProfileContent({ provider }: { provider: PublicProvider }) {
   const services = useCallback((page: number, signal: AbortSignal) => repository.getServices(provider.id, page, signal), [repository, provider.id]);
   const photos = useCallback((page: number, signal: AbortSignal) => repository.getPhotos(provider.id, page, signal), [repository, provider.id]);
   const areas = useCallback((page: number, signal: AbortSignal) => repository.getAreas(provider.id, page, signal), [repository, provider.id]);
+  const loadStats = useCallback((signal: AbortSignal) => repository.getProfileStats ? repository.getProfileStats(provider.id, signal) : Promise.resolve(null), [repository, provider.id]);
+  const loadFeaturedServices = useCallback((signal: AbortSignal) => repository.getServices(provider.id, 1, signal), [repository, provider.id]);
+  const stats = usePublicQuery(`profile-stats:${provider.id}`, loadStats);
+  const featuredServices = usePublicQuery(`profile-services:${provider.id}`, loadFeaturedServices);
   return <>
     <header className="social-profile-header">
+      <div className="profile-header-menu"><ReportContent kind="business" id={provider.id}/></div>
       <div className="public-profile-heading"><span className="provider-item__avatar">{provider.avatarPath ? <PublicImage businessId={provider.id} path={provider.avatarPath} alt="" avatar /> : <UserRound aria-hidden="true" />}</span><div><PageHeader title={provider.name} /><p>{provider.type === 'empresa' ? 'Empresa' : 'Profissional autônomo'}</p><p>{provider.city.name}{provider.city.state && `/${provider.city.state}`}</p></div></div>
+      {stats.data && <dl className="social-profile-stats" aria-label="Indicadores do perfil"><div><dt>Publicações</dt><dd>{stats.data.publications}</dd></div><div><dt>Serviços</dt><dd>{stats.data.services}</dd></div><div><dt>Cidades atendidas</dt><dd>{stats.data.cities}</dd></div></dl>}
       <PresentationIdentity data={presentation.data} company={provider.type === 'empresa'} />
       {presentation.data.headline && <p className="professional-headline">{presentation.data.headline}</p>}
       <SpecialtyBadges primary={provider.categoryId ? { id: provider.categoryId, name: provider.specialty } : null} additional={provider.additionalSpecialties ?? []} />
       {provider.description && <p className="public-about social-profile-bio">{provider.description}</p>}
-      <div className="social-profile-actions"><Link className="button button--secondary" to={`/mensagens/iniciar/${provider.id}`}><MessageCircle size={18} aria-hidden="true" />Mensagem pelo PEREIRÃO</Link><ContactLinks compact name={provider.name} whatsapp={provider.whatsapp} instagram={provider.instagram} /></div>
+      {!!featuredServices.data?.items.length && <div className="profile-featured-services" aria-label="Principais serviços"><strong>Principais serviços</strong><ul>{featuredServices.data.items.slice(0, 3).map(service => <li key={service.id}>{service.name}</li>)}</ul></div>}
+      <div className="social-profile-actions"><Link className="button button--primary" to={`/mensagens/iniciar/${provider.id}`}><MessageCircle size={18} aria-hidden="true" />Conversar</Link><button type="button" className="button button--secondary" onClick={()=>setTab('servicos')}>Ver serviços</button><ContactLinks compact name={provider.name} whatsapp={provider.whatsapp} instagram={provider.instagram} /></div>
     </header>
     {presentation.error && <p role="status">Informações adicionais indisponíveis no momento.</p>}
     <SectionTabs label="Conteúdo do perfil" selectedId={tab} onSelect={setTab} sections={[
       { id: 'trabalhos', label: 'Trabalhos', icon: <Flame size={16} aria-hidden="true" />, content: <>
-    <ReportContent kind="business" id={provider.id}/><PublishedWorks key={provider.id} businessId={provider.id} provider={provider} coversOnly/>
+    <PublishedWorks key={provider.id} businessId={provider.id} provider={provider} coversOnly/>
     <PagedSection<PublicPhoto> title="Fotos de trabalhos" load={photos} empty="O prestador ainda não adicionou fotografias públicas." render={(items) => <ul className="public-gallery">{items.map((item) => <li key={item.id}><Link className="public-gallery-open" to={`/prestadores/${provider.slug}/fotos/${item.id}`} aria-label={`Abrir fotografia ${item.caption ?? 'do trabalho'}`}><PublicImage businessId={provider.id} path={item.storagePath} alt={item.caption ?? 'Trabalho do prestador'} /></Link>{item.caption && <p>{item.caption}</p>}</li>)}</ul>} />
       </> },
       {id:'servicos',label:'Serviços',icon:<Wrench size={16} aria-hidden="true" />,content:offers?<OffersSection business={provider.id} kind="service"/>:<PagedSection<PublicService> title="Serviços e preços" load={services} empty="Nenhum serviço disponível no momento." render={(items) => <ul className="public-services">{items.map((item) => <li key={item.id}><div><h3>{item.name}</h3>{item.description && <p>{item.description}</p>}</div><strong className="service-price">{formatPrice(item.pricing_type, item.price_amount_cents)}</strong></li>)}</ul>} />},

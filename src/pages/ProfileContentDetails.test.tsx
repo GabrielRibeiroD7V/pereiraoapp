@@ -48,6 +48,12 @@ it("exibe a identidade do perfil sem esperar serviços, fotos e publicações", 
   expect(screen.queryByText("Carregando prévia…")).not.toBeInTheDocument();
   await act(async () => { finishContent(); });
 });
+it("mostra indicadores reais, serviços principais e ações modernas no perfil", async () => {
+  open();
+  expect(await screen.findByLabelText("Indicadores do perfil")).toHaveTextContent("Publicações1Serviços1Cidades atendidas0");
+  expect(screen.getByLabelText("Principais serviços")).toHaveTextContent("Instalação de ar-condicionado");
+  expect(screen.getByRole("link", { name: "Editar perfil" })).toHaveClass("button--primary");
+});
 it("abre imagem, legenda e serviço; edição cancela sem gravar", async () => {
   const { f } = open(),
     save = vi.spyOn(f.work, "savePhotoDetails");
