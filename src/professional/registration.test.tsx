@@ -9,6 +9,9 @@ import { emptyRegistration, normalizeRegistration, validateRegistration, createR
 import { readCheckpoint, writeCheckpoint } from './checkpoint';
 import { regionalCityFixture } from '../test/regionalCities';
 import { categoryCatalog16 } from '../test/categoryCatalog';
+import { createWorkFixtures } from '../test/workFixtures';
+import { postsFixtures } from '../test/postsFixtures';
+import { readRegistrationSession } from './registrationSession';
 
 const bid = '00000000-0000-0000-0000-000000000004';
 const catalog: ProfessionalCatalog = {
@@ -32,13 +35,12 @@ function repository(): ProfessionalRepository {
     getEditable: vi.fn(async () => ({ business: current, input })), createDraft: vi.fn(async () => { current = { ...business }; return bid; }),
     saveDraft: vi.fn(async () => {}), publication: vi.fn(async () => { current = { ...current, status: 'published' }; }) };
 }
-function open(repo: ProfessionalRepository, path = '/conta/profissional/cadastro', auth = gateway(), hoursRepository?: import('../hours/model').HoursRepository) {
-  return render(<MemoryRouter initialEntries={[path]}><App authGateway={auth} professionalRepository={repo} hoursRepository={hoursRepository} /></MemoryRouter>);
+function open(repo: ProfessionalRepository, path = '/conta/profissional/cadastro', auth = gateway(), hoursRepository?: import('../hours/model').HoursRepository, content?: Pick<Parameters<typeof App>[0], 'workRepository' | 'managedPosts'>) {
+  return render(<MemoryRouter initialEntries={[path]}><App authGateway={auth} professionalRepository={repo} hoursRepository={hoursRepository} {...content} /></MemoryRouter>);
 }
 async function details(company = false, categoryName = 'Elétrica', city = 'mundo-novo-ms', uf = 'MS') {
   await screen.findByRole('radio', { name: 'Empresa' });
   if (company) fireEvent.click(screen.getByRole('radio', { name: 'Empresa' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
   fireEvent.change(screen.getByLabelText(company ? 'Nome da empresa' : 'Nome profissional'), { target: { value: 'Nome de teste' } });
   expect(screen.getByLabelText('Cidade', { exact: true })).toHaveValue('');
   fireEvent.change(screen.getByLabelText('Estado', { exact: true }), { target: { value: uf } });
@@ -51,6 +53,59 @@ async function finalStep() {
   fireEvent.change(await screen.findByLabelText('WhatsApp'), { target: { value: '5567999991234' } });
 }
 beforeEach(() => { sessionStorage.clear(); });
+
+it('oferece foto ou logo antes da publicação sem criar negócios duplicados', async () => {
+  const repo = repository();
+  open(repo, undefined, undefined, undefined, { workRepository: createWorkFixtures().work, managedPosts: postsFixtures().managed });
+  await details();
+  await finalStep();
+  expect(repo.createDraft).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Adicionar foto ou logo agora' }));
+  await waitFor(() => expect(repo.createDraft).toHaveBeenCalledOnce());
+  expect(repo.publication).not.toHaveBeenCalled();
+  expect(await screen.findByText('Foto principal (opcional)')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
+  await screen.findByRole('heading', { level: 1, name: input.name });
+  expect(repo.createDraft).toHaveBeenCalledOnce();
+  expect(repo.publication).toHaveBeenCalledWith(bid,'publish','draft');
+  expect(screen.getByRole('link',{name:'Adicionar meu primeiro serviço'})).toBeInTheDocument();
+  expect(screen.getByRole('link',{name:'Adicionar foto de trabalho'})).toBeInTheDocument();
+  const picker = screen.getByLabelText('Selecionar fotos para nova publicação');
+  const choose = vi.spyOn(picker, 'click');
+  fireEvent.click(screen.getByRole('button', { name: 'Criar primeira publicação' }));
+  expect(choose).toHaveBeenCalledOnce();
+});
+
+it('recupera edições recentes após recarga com falha de rede e publica o mesmo rascunho', async () => {
+  const repo = repository();
+  const backup = {
+    read: vi.fn<NonNullable<ProfessionalRepository['registrationBackup']>['read']>(async () => null),
+    save: vi.fn().mockRejectedValue(new TypeError('offline')),
+    clear: vi.fn(async () => {}),
+  };
+  repo.registrationBackup = backup;
+  const first = open(repo, undefined, undefined, undefined, { workRepository: createWorkFixtures().work });
+  await details(true);
+  expect(within(screen.getByRole('list', { name: 'Etapas do cadastro' })).getAllByRole('listitem')).toHaveLength(2);
+  await finalStep();
+  fireEvent.click(screen.getByRole('button', { name: 'Adicionar foto ou logo agora' }));
+  await screen.findByText('Seus dados foram preservados. Ao tentar novamente, continuaremos no mesmo perfil.');
+  fireEvent.change(screen.getByLabelText('WhatsApp'), { target: { value: '5567998880000' } });
+  await waitFor(() => expect(readRegistrationSession('registration-user')?.backup.input.whatsapp).toBe('5567998880000'));
+  first.unmount();
+
+  backup.read.mockRejectedValueOnce(new TypeError('offline'));
+  vi.mocked(repo.getCatalog).mockRejectedValueOnce(new TypeError('offline'));
+  open(repo, '/conta/profissional');
+  await screen.findByText('Seu progresso foi recuperado.');
+  expect(screen.getByLabelText('WhatsApp')).toHaveValue('5567998880000');
+  expect(repo.createDraft).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
+  await waitFor(() => expect(repo.publication).toHaveBeenCalledWith(bid, 'publish', 'draft'));
+  expect(repo.createDraft).toHaveBeenCalledOnce();
+  expect(repo.saveDraft).toHaveBeenLastCalledWith(bid, expect.objectContaining({ whatsapp: '5567998880000' }));
+  expect(readRegistrationSession('registration-user')).toBeNull();
+});
 
 it.each([false,true])('oferece as 16 categorias no primeiro cadastro (empresa=%s)',async company=>{
   const repo=repository();
@@ -222,7 +277,6 @@ describe('cadastro progressivo e espaço profissional', () => {
   it('valida campos e preserva dados ao voltar etapas', async () => {
     const repo = repository(); open(repo);
     await screen.findByRole('radio', { name: 'Profissional autônomo' });
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.change(screen.getByLabelText('Nome profissional'), { target: { value: 'Nome de teste' } });
     fireEvent.submit(screen.getByRole('button', { name: 'Continuar' }).closest('form')!);
     expect(screen.getByRole('alert')).toHaveTextContent('Selecione uma categoria');

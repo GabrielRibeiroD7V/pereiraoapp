@@ -8,9 +8,9 @@ export function useRegistrationBackup(uid: string, repository?: RegistrationBack
   const closed = useRef(false);
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
 
-  const initialize = useCallback((value: RegistrationBackup, restored: boolean) => {
-    lastSaved.current = JSON.stringify(value);
-    if (restored) setStatus('saved');
+  const initialize = useCallback((value: RegistrationBackup, restored: boolean, pending = false) => {
+    lastSaved.current = pending ? '' : JSON.stringify(value);
+    setStatus(restored && !pending ? 'saved' : 'idle');
   }, []);
 
   const persist = useCallback((value: RegistrationBackup) => {
