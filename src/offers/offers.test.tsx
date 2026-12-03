@@ -147,6 +147,22 @@ describe("ofertas reais, sem inferir tipo pela categoria", () => {
     expect(screen.queryByText("Limpeza de telhados")).not.toBeInTheDocument();
     expect(screen.getByText(/Sem carrinho/)).toBeVisible();
   });
+  it("mostra subcategorias da área escolhida e preserva a cidade ao tocar", async () => {
+    const repo = fixtureOffers();
+    render(
+      <MemoryRouter initialEntries={["/buscar?categoria=limpeza&cidade=guaira-pr&pagina=2"]}>
+        <OffersProvider repository={repo}><UnifiedSearch /></OffersProvider>
+      </MemoryRouter>,
+    );
+    const section = await screen.findByRole("region", { name: "Subcategorias" });
+    const link = section.querySelector("a")!;
+    expect(link).toHaveTextContent("Limpeza de telhados");
+    fireEvent.click(link);
+    await waitFor(() => expect(repo.search).toHaveBeenLastCalledWith(expect.objectContaining({
+      area: "limpeza", city: "guaira-pr", kind: "service", page: 1, query: "Limpeza de telhados",
+    })));
+  });
+
   it("busca Tudo distingue tipo e preserva cidade ao trocar filtro", async () => {
     const repo = fixtureOffers();
     render(
