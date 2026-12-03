@@ -94,6 +94,12 @@ export type WorkPostRow = {
 export interface Database {
   public: {
     Tables: {
+      professional_registration_backups: {
+        Row: { user_id: string; data: Json; updated_at: string };
+        Insert: { user_id: string; data: Json; updated_at?: string };
+        Update: { data?: Json; updated_at?: string };
+        Relationships: [];
+      };
       business_working_hours: Table<{business_id:string;enabled:boolean;timezone:string;schedule:Json;accepts_outside_hours:boolean;updated_at:string}>;
       business_presentations: Table<
         import("../presentation/model").Presentation & { business_id: string }

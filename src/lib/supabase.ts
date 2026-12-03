@@ -15,6 +15,11 @@ const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 
 // Mantém o prazo até o término da leitura do corpo da resposta.
 const boundedFetch: typeof fetch = (input, init) => {
+  const url = new URL(input instanceof Request ? input.url : String(input));
+  const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
+  if (method === 'POST' && url.pathname === '/rest/v1/professional_registration_backups') {
+    init = { ...init, keepalive: true };
+  }
   const source = init?.signal ?? (input instanceof Request ? input.signal : undefined);
   if (typeof AbortSignal.timeout === 'function' && typeof AbortSignal.any === 'function') {
     const timeout = AbortSignal.timeout(25_000);

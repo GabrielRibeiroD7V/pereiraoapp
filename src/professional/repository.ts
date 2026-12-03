@@ -1,7 +1,8 @@
 import { missingSpecialties } from '../lib/specialtiesSchema';
 import { activeCities } from '../locations/catalog';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Database } from '../lib/database.types';
+import type { RegistrationBackup } from './registrationBackup';
+import type { Database, Json } from '../lib/database.types';
 import type { CategoryId } from '../types/domain';
 import type { ProfessionalCatalog, ProfessionalRepository, RegistrationInput } from './types';
 import { normalizeRegistration, validateRegistration } from './validation';
@@ -46,6 +47,24 @@ export function createProfessionalRepository(client: SupabaseClient<Database>): 
     return data?.status === 'draft' ? data.id : null;
   }
   return {
+    registrationBackup: {
+      async read(uid) {
+        const { data, error } = await client.from('professional_registration_backups')
+          .select('data').eq('user_id', uid).maybeSingle();
+        if (error) throw error;
+        return data ? data.data as unknown as RegistrationBackup : null;
+      },
+      async save(uid, value) {
+        const { error } = await client.from('professional_registration_backups').upsert({
+          user_id: uid, data: value as unknown as Json, updated_at: new Date().toISOString(),
+        });
+        if (error) throw error;
+      },
+      async clear(uid) {
+        const { error } = await client.from('professional_registration_backups').delete().eq('user_id', uid);
+        if (error) throw error;
+      },
+    },
     async publication(id, command, expectedState) {
       const {error}=await client.rpc('owner_business_command',{target_business:id,command,expected_state:expectedState});
       if(error)throw error;
