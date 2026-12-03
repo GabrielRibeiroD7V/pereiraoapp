@@ -13,7 +13,7 @@ export function marketplaceFixture(): PublicMarketplace {
     getCategories: async () => categories.map(({id,name})=>({id,name})),
     search: async (_filters, page) => ({ items: page === 1 ? [p, { ...p, id: '00000000-0000-4000-8000-000000000002', slug: 'empresa-simulada', name: 'Empresa simulada', type: 'empresa' }] : [], page, hasNext: page === 1 }),
     getProvider: async (slug) => slug === p.slug ? p : null,
-    getProfileStats: async () => ({ publications: 1, services: 3, cities: 1 }),
+    getProfileStats: async () => ({ publications: 1, cities: 1 }),
     getCities: async () => [p.city],
     getAreas: async (_id, page) => ({ items: [p.city], page, hasNext: false }),
     getServices: async (_id, page) => ({ items: [

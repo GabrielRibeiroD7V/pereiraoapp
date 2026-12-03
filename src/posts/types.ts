@@ -60,7 +60,7 @@ export interface ManagedPosts {
     signal?: AbortSignal,
   ): Promise<{
     business: { id: string; name: string; status: string };
-    posts: PublicPage<ManagedPost> & { total?: number };
+    posts: PublicPage<ManagedPost> & { publishedTotal?: number };
   }>;
   photos(
     businessId: string,

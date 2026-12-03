@@ -50,7 +50,9 @@ it("exibe a identidade do perfil sem esperar serviços, fotos e publicações", 
 });
 it("mostra indicadores reais, serviços principais e ações modernas no perfil", async () => {
   open();
-  expect(await screen.findByLabelText("Indicadores do perfil")).toHaveTextContent("Publicações1Serviços1Cidades atendidas0");
+  const indicators = await screen.findByLabelText("Indicadores do perfil");
+  await waitFor(() => expect(indicators).toHaveTextContent("Publicações0Serviços1Cidades atendidas0"));
+  expect(screen.getByText("Rascunho — só você vê")).toBeInTheDocument();
   expect(screen.getByLabelText("Principais serviços")).toHaveTextContent("Instalação de ar-condicionado");
   expect(screen.getByRole("link", { name: "Editar perfil" })).toHaveClass("button--primary");
 });

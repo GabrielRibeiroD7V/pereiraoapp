@@ -15,6 +15,7 @@ function setup(
     rows?: unknown;
     rpcFail?: boolean;
     missingProfile?: boolean;
+    publishedCount?: number;
   } = {},
 ) {
   const calls: { url: URL; method: string; body: unknown }[] = [];
@@ -52,7 +53,11 @@ function setup(
           } else if (options.error) {
             result = { code: "400", message: "unavailable" };
             status = 400;
-          } else if (url.pathname.endsWith("/work_posts"))
+          } else if (options.publishedCount !== undefined && url.pathname.endsWith("/businesses"))
+            result = { id: bid, name: "Negócio", status: "published" };
+          else if (url.pathname.endsWith("/work_posts") && method === "HEAD")
+            return new Response(null, { headers: { "Content-Range": `*/${options.publishedCount ?? 0}` } });
+          else if (url.pathname.endsWith("/work_posts"))
             result = options.rows ?? [];
           return new Response(JSON.stringify(result), {
             status,
@@ -81,6 +86,15 @@ function setup(
   };
 }
 describe("publicações: SDK real com transporte interceptado", () => {
+  it("conta somente publicações, independentemente da página de rascunhos e posts", async () => {
+    const { managed, calls } = setup({ publishedCount: 17 });
+    const result = await managed.load(bid, 2);
+    expect(result.posts).toMatchObject({ items: [], page: 2, publishedTotal: 17 });
+    const count = calls.find(call => call.method === "HEAD");
+    expect(count?.url.searchParams.get("status")).toBe("eq.published");
+    expect(count?.url.searchParams.get("business_id")).toBe(`eq.${bid}`);
+    expect(count?.url.searchParams.has("offset")).toBe(false);
+  });
   it("bloqueia gravação sem gerente ou antes da migração", async () => {
     for (const options of [{ member: false }, { missing: true }]) {
       const { managed, calls } = setup(options);

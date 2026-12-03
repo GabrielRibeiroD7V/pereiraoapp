@@ -81,6 +81,6 @@ it('Home reconsulta trabalhos publicados quando a aba retorna, sem consultar pos
 });
 it('link de serviços aguarda a seção do negócio e posiciona o destino',async()=>{
  const scroll=vi.fn();Element.prototype.scrollIntoView=scroll;
- open('/prestadores/prestador-simulado#servicos',true);const services=await screen.findByRole('region',{name:'Serviços e preços'});expect(within(services).getByText('Instalação simulada')).toBeVisible();await waitFor(()=>expect(scroll).toHaveBeenCalled());
+ open('/prestadores/prestador-simulado#servicos',true);const services=await screen.findByRole('region',{name:'Serviços e preços'});expect(await within(services).findByText('Instalação simulada')).toBeVisible();await waitFor(()=>expect(scroll).toHaveBeenCalled());
  expect(services).toHaveAttribute('id','servicos');delete (Element.prototype as {scrollIntoView?:unknown}).scrollIntoView;
 });

@@ -12,6 +12,7 @@ import { useOffers, offersError } from "./OffersProvider";
 import { OfferEditor } from "./OfferEditor";
 import { kindLabel } from "./model";
 import type { Offer, OfferKind } from "./model";
+import { offerKey } from "./useProfileOffers";
 export function OfferPhoto({
   path,
   privateView = false,
@@ -41,28 +42,19 @@ export function OfferPhoto({
 export function OffersSection({
   business,
   kind,
+  state,
+  items,
   privateView = false,
-  featuredOnly = false,
   manage = false,
 }: {
   business: string;
   kind: OfferKind;
+  state: { loading: boolean; error?: boolean; retry: () => void };
+  items?: Offer[];
   privateView?: boolean;
-  featuredOnly?: boolean;
   manage?: boolean;
 }) {
-  const repository = useOffers(privateView);
-  const load = useCallback(
-    () =>
-      repository ? repository.list(business, privateView) : Promise.resolve([]),
-    [business, privateView, repository],
-  );
-  const state = usePublicQuery(`offers:${business}:${privateView}`, load);
-  useSectionAnchor(kind === "service" && !!state.data);
-  const items =
-    state.data?.filter(
-      (o) => o.kind === kind && o.active && (!featuredOnly || o.featured),
-    ) ?? [];
+  useSectionAnchor(kind === "service" && !!items);
   return (
     <section
       id={kind === "service" ? "servicos" : "produtos"}
@@ -71,10 +63,10 @@ export function OffersSection({
     >
       <h2>{kind === "service" ? "Serviços" : "Produtos em destaque"}</h2>
       <QueryStatus {...state} />
-      {state.data && !items.length && <p>Nenhuma oferta ativa nesta seção.</p>}
+      {items?.length === 0 && <p>Nenhuma oferta ativa nesta seção.</p>}
       <ul className="offer-list">
-        {items.map((o) => (
-          <li key={`${o.source}:${o.id}`}>
+        {items?.map((o) => (
+          <li key={offerKey(o)}>
             <Link
               to={
                 privateView

@@ -97,19 +97,17 @@ export function createPublicMarketplace(client: SupabaseClient<Database>): Publi
       return result.data ? provider(result.data) : null;
     },
     async getProfileStats(id, signal) {
-      if (!validId(id)) return { publications: 0, services: 0, cities: 0 };
+      if (!validId(id)) return { publications: 0, cities: 0 };
       const requestSignal = signal ?? new AbortController().signal;
-      const [publications, services, cities] = await Promise.all([
+      const [publications, cities] = await Promise.all([
         client.from('work_posts').select('id,business:businesses!inner(status)', { count: 'exact', head: true })
           .eq('business_id', id).eq('status', 'published').eq('business.status', 'published').abortSignal(requestSignal),
-        client.from('services').select('id,business:businesses!inner(status)', { count: 'exact', head: true })
-          .eq('business_id', id).eq('active', true).eq('business.status', 'published').abortSignal(requestSignal),
         client.from('business_service_areas').select('city_id,business:businesses!inner(status)', { count: 'exact', head: true })
           .eq('business_id', id).eq('business.status', 'published').abortSignal(requestSignal),
       ]);
-      const failure = [publications, services, cities].find(result => result.error)?.error;
+      const failure = publications.error ?? cities.error;
       if (failure) throw failure;
-      return { publications: publications.count ?? 0, services: services.count ?? 0, cities: cities.count ?? 0 };
+      return { publications: publications.count ?? 0, cities: cities.count ?? 0 };
     },
     async getCities(signal) {
       return (await activeCities(client, signal)).map(city);
@@ -125,11 +123,11 @@ export function createPublicMarketplace(client: SupabaseClient<Database>): Publi
     async getServices(id, value, signal) {
       if (!validId(id)) return empty(value);
       const current = pageNumber(value);
-      const { data, error } = await client.from('services').select('id,name,description,pricing_type,price_amount_cents,business:businesses!inner(status)')
+      const { data, error, count } = await client.from('services').select('id,name,description,pricing_type,price_amount_cents,business:businesses!inner(status)', { count: 'exact' })
         .eq('business_id', id).eq('active', true).eq('business.status', 'published').order('name').order('id')
         .range((current - 1) * DETAIL_SIZE, current * DETAIL_SIZE).abortSignal(signal ?? new AbortController().signal).overrideTypes<PublicService[], { merge: false }>();
       if (error) throw error;
-      return page((data ?? []).map(({ id, name, description, pricing_type, price_amount_cents }) => ({ id, name, description, pricing_type, price_amount_cents })), current, DETAIL_SIZE);
+      return { ...page((data ?? []).map(({ id, name, description, pricing_type, price_amount_cents }) => ({ id, name, description, pricing_type, price_amount_cents })), current, DETAIL_SIZE), total: count ?? undefined };
     },
     async getPhotos(id, value, signal) {
       if (!validId(id)) return empty(value);

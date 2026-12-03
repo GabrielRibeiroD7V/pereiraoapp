@@ -9,7 +9,7 @@ export interface PublicProvider {
 }
 export type PublicService = Pick<ServiceRow, 'id' | 'name' | 'description' | 'pricing_type' | 'price_amount_cents'>;
 export interface PublicPhoto { id: string; caption: string | null; storagePath: string; serviceName?:string|null; serviceAssociated?:boolean }
-export interface PublicProfileStats { publications: number; services: number; cities: number }
+export interface PublicProfileStats { publications: number; cities: number }
 export interface PublicPage<T> { items: T[]; page: number; hasNext: boolean }
 export interface PublicFilters { query: string; categoryId: string; cityId: string; type: '' | ProviderType }
 export interface PublicMarketplace {
@@ -20,7 +20,7 @@ export interface PublicMarketplace {
   getProfileStats?(id: string, signal?: AbortSignal): Promise<PublicProfileStats>;
   getCities(signal?: AbortSignal): Promise<City[]>;
   getAreas(id: string, page: number, signal?: AbortSignal): Promise<PublicPage<City>>;
-  getServices(id: string, page: number, signal?: AbortSignal): Promise<PublicPage<PublicService>>;
+  getServices(id: string, page: number, signal?: AbortSignal): Promise<PublicPage<PublicService> & { total?: number }>;
   getPhotos(id: string, page: number, signal?: AbortSignal): Promise<PublicPage<PublicPhoto>>;
   getPhoto(id: string, photoId: string, signal?: AbortSignal): Promise<PublicPhoto | null>;
   getImageUrl(id: string, path: string): Promise<string>;

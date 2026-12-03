@@ -76,15 +76,14 @@ describe('marketplace com SDK real e HTTP interceptado', () => {
   });
   it('conta indicadores públicos com filtros de visibilidade e sem buscar linhas', async () => {
     const { repository, calls } = setup();
-    expect(await repository.getProfileStats!(p.id)).toEqual({ publications: 0, services: 0, cities: 0 });
-    expect(calls).toHaveLength(3);
+    expect(await repository.getProfileStats!(p.id)).toEqual({ publications: 0, cities: 0 });
+    expect(calls).toHaveLength(2);
     for (const { url, method } of calls) {
       expect(method).toBe('HEAD');
       expect(url.searchParams.get('business_id')).toBe(`eq.${p.id}`);
       expect(url.searchParams.get('business.status')).toBe('eq.published');
     }
     expect(calls.find(call=>call.url.pathname.endsWith('/work_posts'))?.url.searchParams.get('status')).toBe('eq.published');
-    expect(calls.find(call=>call.url.pathname.endsWith('/services'))?.url.searchParams.get('active')).toBe('eq.true');
   });
   it('assina somente caminhos canônicos por 60s e não gera URL pública', async () => {
     const path = `${p.id}/portfolio/${photoFixtureId}.webp`;
