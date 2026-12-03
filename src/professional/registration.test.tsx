@@ -264,6 +264,39 @@ describe('cadastro progressivo e espaço profissional', () => {
     await waitFor(() => expect(repo.publication).toHaveBeenCalledWith(bid, 'publish', 'draft'));
   });
 
+
+  it('recupera etapa, campos e horários ao reabrir e limpa o backup ao publicar', async () => {
+    const repo = repository();
+    type Backup = import('./registrationBackup').RegistrationBackup;
+    let saved: Backup | null = null;
+    const backup = {
+      read: vi.fn(async () => saved),
+      save: vi.fn(async (_uid: string, value: Backup) => { saved = value; }),
+      clear: vi.fn(async () => { saved = null; }),
+    };
+    repo.registrationBackup = backup;
+    const hours = { available: vi.fn(async () => true), get: vi.fn(async () => ({ available: true, data: null })), save: vi.fn(async () => {}) };
+    const first = open(repo, undefined, undefined, hours);
+    await details();
+    await finalStep();
+    fireEvent.click(screen.getByText('Horários de atendimento (opcional)', { selector: 'summary' }));
+    fireEvent.click(screen.getByLabelText('Informar dias e horários'));
+    fireEvent.click(screen.getByLabelText('Segunda-feira'));
+    fireEvent.change(screen.getByLabelText('Início de Segunda-feira, intervalo 1'), { target: { value: '09:30' } });
+    await waitFor(() => expect(backup.save).toHaveBeenLastCalledWith('registration-user',
+      expect.objectContaining({ step: 3, hours: expect.objectContaining({ enabled: true }) })), { timeout: 1800 });
+    first.unmount();
+    open(repo, undefined, undefined, hours);
+    expect(await screen.findByText('Seu progresso foi recuperado.')).toBeInTheDocument();
+    expect(screen.getByLabelText('WhatsApp')).toHaveValue('5567999991234');
+    fireEvent.click(screen.getByText('Horários de atendimento (opcional)', { selector: 'summary' }));
+    expect(screen.getByLabelText('Início de Segunda-feira, intervalo 1')).toHaveValue('09:30');
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
+    await waitFor(() => expect(backup.clear).toHaveBeenCalledWith('registration-user'));
+    expect(repo.publication).toHaveBeenCalledWith(bid, 'publish', 'draft');
+    expect(saved).toBeNull();
+  });
+
   it('bloqueia publicação sem WhatsApp sem criar um perfil incompleto', async () => {
     const repo = repository(); open(repo); await details(); await finalStep();
     fireEvent.change(screen.getByLabelText('WhatsApp'), { target: { value: '' } });

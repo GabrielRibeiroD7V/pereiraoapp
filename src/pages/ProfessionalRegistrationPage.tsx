@@ -5,7 +5,7 @@ import {AttendanceFields} from '../businessPresence/AttendanceFields';
 import {usePresenceSource} from '../businessPresence/PresenceProvider';
 import {emptyLocation,locationError} from '../businessPresence/model';
 import type {Location} from '../businessPresence/model';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { PageHeader } from '../components/PageHeader';
@@ -18,6 +18,8 @@ import { invalidatePublicQueries } from '../marketplace/usePublicQuery';
 import { useProfessionalRepository } from '../professional/ProfessionalProvider';
 import type { ProfessionalCatalog, RegistrationInput } from '../professional/types';
 import { createRegistrationSlug, emptyRegistration, normalizeRegistration, professionalError, validateRegistration } from '../professional/validation';
+import { useRegistrationBackup, useRegistrationBackupAutosave } from '../professional/useRegistrationBackup';
+import type { RegistrationBackup } from '../professional/registrationBackup';
 import { clearCheckpoint, readCheckpoint, writeCheckpoint } from '../professional/checkpoint';
 import type { Checkpoint } from '../professional/checkpoint';
 import { ArrowLeft, ArrowRight, Building2, ShieldCheck, UserRound } from 'lucide-react';
@@ -42,6 +44,11 @@ export function ProfessionalRegistrationPage() {
   const { businessId } = useParams();
   const { search } = useLocation();
   const navigate = useNavigate();
+  const backupRepository = businessId ? undefined : repository?.registrationBackup;
+  const { initialize, persist, finish, hasUnsavedChanges, status: backupStatus } = useRegistrationBackup(uid, backupRepository);
+  const [restored, setRestored] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [attendance, setAttendance] = useState<Location | null>(null);
   const [catalog, setCatalog] = useState<ProfessionalCatalog | null>(null);
   const [input, setInput] = useState<RegistrationInput>({ ...emptyRegistration });
   const [step, setStep] = useState(1);
@@ -57,11 +64,23 @@ export function ProfessionalRegistrationPage() {
     setLoading(true); setError(null); setCatalog(null);
     if (!repository) { setLoading(false); return; }
     async function load() {
-      const values = await repository!.getCatalog();
-      const saved = businessId ? null : readCheckpoint(uid);
+      const [values, backup] = await Promise.all([
+        repository!.getCatalog(),
+        uid && backupRepository ? backupRepository.read(uid) : null,
+      ]);
+      const localCheckpoint = businessId ? null : readCheckpoint(uid);
+      const saved = localCheckpoint?.businessId ? localCheckpoint : backup?.checkpoint ?? localCheckpoint;
       const id = businessId ?? saved?.businessId;
       const existing = id ? await repository!.getEditable(id) : null;
-      if (id && presentationRepository) {
+      if (!live) return;
+      if (!businessId && existing?.business.status === 'published' && id) {
+        clearCheckpoint(uid);
+        void finish().catch(() => {});
+        navigate(`/conta/profissional/${id}/perfil`, { replace: true });
+        return;
+      }
+      presentationDirty.current = backup?.presentationDirty ?? false;
+      if (id && presentationRepository && !presentationDirty.current) {
         void presentationRepository.get(id).then(result => {
           if (live && !presentationDirty.current && result.available) setPresentation(result.data);
         }).catch(() => {});
@@ -71,17 +90,29 @@ export function ProfessionalRegistrationPage() {
 
       if (!live) return;
       setHoursAvailable(hoursAvailable&&!hoursFailed);setHoursLoadError(hoursFailed);
-      setHours(hoursData??emptyHours(values.cities.find(c=>c.id===existing?.input.cityId)?.state_code));
+      const nextInput = backup?.input ?? existing?.input ?? { ...emptyRegistration };
+      const nextHours = backup?.hours ?? hoursData ?? emptyHours(values.cities.find(c => c.id === nextInput.cityId)?.state_code);
+      const nextStep = backup
+        ? backup.step === 3 && validateRegistration(nextInput, values, 2) ? 2 : Math.max(1, Math.min(3, backup.step))
+        : existing && new URLSearchParams(search).get('secao') === 'bio' ? 2 : 1;
+      const nextAttendance = backup?.attendance ?? null;
+      const nextPresentation = backup?.presentation ?? emptyPresentation;
+      initialize({ input: nextInput, step: nextStep, hours: nextHours, attendance: nextAttendance,
+        presentation: nextPresentation, presentationDirty: presentationDirty.current, checkpoint: saved }, !!backup);
+      setRestored(!!backup);
+      setHours(nextHours);
+      setAttendance(nextAttendance);
+      setPresentation(nextPresentation);
+      setStep(nextStep);
       checkpoint.current = saved;
       setSavedId(id ?? null);
       setCatalog(values);
-      setInput(existing?.input ?? { ...emptyRegistration });
-      if (existing && new URLSearchParams(search).get('secao') === 'bio') setStep(2);
+      setInput(nextInput);
     }
     void load().catch((cause: unknown) => { if (live) setError(professionalError(cause)); })
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, [repository, hoursRepository, presentationRepository, businessId, uid, search]);
+  }, [repository, hoursRepository, presentationRepository, businessId, uid, search, backupRepository, initialize, finish, navigate, loadAttempt]);
   useEffect(() => { if (step > 1) heading.current?.focus(); }, [step]);
 
   function change<K extends keyof RegistrationInput>(name: K, value: RegistrationInput[K]) {
@@ -99,7 +130,10 @@ export function ProfessionalRegistrationPage() {
     setError(null);
   }
   const presence=usePresenceSource();
-  const [attendance,setAttendance]=useState<Location|null>(null);
+  const snapshot = useMemo<RegistrationBackup | null>(() => !catalog || loading || !backupRepository ? null : {
+    input, step, hours, attendance, presentation, presentationDirty: presentationDirty.current, checkpoint: checkpoint.current,
+  }, [catalog, loading, backupRepository, input, step, hours, attendance, presentation, savedId]);
+  useRegistrationBackupAutosave(snapshot, persist, hasUnsavedChanges);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!catalog || !repository || submitting.current) return;
@@ -119,10 +153,12 @@ export function ProfessionalRegistrationPage() {
       const attempt = checkpoint.current ?? { slug: createRegistrationSlug(input.name) };
       checkpoint.current = attempt;
       if (!businessId) writeCheckpoint(uid, attempt);
+      if (snapshot) persist({ ...snapshot, checkpoint: attempt });
       const id = businessId ?? savedId ?? await repository.createDraft(normalized, attempt.slug);
       setSavedId(id);
       checkpoint.current = { ...attempt, businessId: id };
       if (!businessId) writeCheckpoint(uid, checkpoint.current);
+      if (snapshot) persist({ ...snapshot, checkpoint: checkpoint.current });
       await repository.saveDraft(id, normalized);
       if(hoursAvailable && (hours.enabled || hours.updatedAt)){savingHours=true;if(!hoursRepository||!hoursAvailable)throw Error('Horários indisponíveis. Os dados do perfil foram preservados.');await hoursRepository.save(id,hours);savingHours=false;}
       if(attendance){
@@ -137,10 +173,12 @@ export function ProfessionalRegistrationPage() {
       if (editable.business.status !== 'published') await repository.publication(id, 'publish', editable.business.status);
       invalidatePublicQueries();
       if (!businessId || readCheckpoint(uid)?.businessId === id) clearCheckpoint(uid);
+      void finish().catch(() => {});
       navigate(`/conta/profissional/${id}/perfil`, { replace: true, state: { published: true, businessId: id } });
     } catch (cause) {
       if (typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === '23505' && !checkpoint.current?.businessId) {
         checkpoint.current = null; clearCheckpoint(uid);
+        if (snapshot) persist({ ...snapshot, checkpoint: null });
       }
       setError(savingHours?'Os dados do perfil foram preservados, mas não foi possível confirmar os horários. Recarregue o cadastro salvo antes de tentar novamente.':professionalError(cause));
     } finally { submitting.current = false; setPending(false); }
@@ -152,6 +190,12 @@ export function ProfessionalRegistrationPage() {
     {loading && <p role="status">Carregando informações do cadastro…</p>}
     {!repository && <p role="status" className="form-notice">O cadastro ainda está sendo preparado. Continue explorando o PEREIRÃO.</p>}
     {error && <p role="alert" className="form-error">{error}</p>}
+    {!loading && !catalog && repository && error && <button type="button" className="button button--secondary" onClick={() => setLoadAttempt(attempt => attempt + 1)}>Tentar carregar novamente</button>}
+    {restored && <p className="form-notice">Seu progresso foi recuperado.</p>}
+    {catalog && backupRepository && <p role="status" className="field-help">{
+      backupStatus === 'error' ? 'Não foi possível salvar o progresso. ' : backupStatus === 'saving'
+        ? 'Salvando progresso…' : backupStatus === 'saved' ? 'Progresso salvo na sua conta.' : 'Seu progresso é salvo automaticamente na sua conta.'
+    }{backupStatus === 'error' && snapshot && <button type="button" className="text-link" onClick={() => persist(snapshot)}>Tentar salvar novamente</button>}</p>}
     {savedId && !businessId && <p className="form-notice">Seus dados foram preservados. Ao tentar novamente, continuaremos no mesmo perfil.</p>}
     {(businessId || savedId) && <div className="registration-photo-link"><strong>Seu perfil</strong><p>Veja como ele aparece para os clientes. A prévia mostra os dados já salvos.</p><div className="registration-preview-actions"><Link className="button button--primary" to={`/conta/profissional/${businessId ?? savedId}/previa`}>Ver prévia do perfil</Link><Link className="button button--secondary" to={`/conta/profissional/${businessId ?? savedId}/editar?secao=conteudo`}>Gerenciar conteúdo</Link></div></div>}
     {!businessId && !savedId && <p className="field-help">Depois de publicar, você poderá adicionar fotos e escolher a foto principal.</p>}

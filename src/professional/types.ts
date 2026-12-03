@@ -1,3 +1,4 @@
+import type { RegistrationBackupRepository } from './registrationBackup';
 import type { BusinessRow } from '../lib/database.types';
 import type { CategoryId, ProviderType } from '../types/domain';
 
@@ -25,6 +26,7 @@ export interface EditableBusiness {
   input: RegistrationInput;
 }
 export interface ProfessionalRepository {
+  registrationBackup?: RegistrationBackupRepository;
   publication?(id: string, command: 'publish' | 'unpublish' | 'delete', expectedState: string): Promise<void>;
   getCatalog(): Promise<ProfessionalCatalog>;
   listMine(): Promise<readonly BusinessRow[]>;
