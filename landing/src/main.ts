@@ -62,7 +62,7 @@ setupDemo('crm', '#crm-image', 'crm', {
 
 const help = document.querySelector('#installation-help');
 if (help && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
-  help.textContent = 'No iPhone ou iPad, abra o Pereirão no Safari e toque em Compartilhar → Adicionar à Tela de Início → Adicionar.';
+  help.textContent = 'Para instalar no iPhone ou iPad: abra o aplicativo no Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar. Se estiver em outro navegador, copie o endereço do aplicativo e abra no Safari.';
 } else if (help) {
-  help.textContent = 'Abra o Pereirão. Se seu navegador oferecer instalação, use o convite no Pereirão ou a opção Instalar aplicativo no menu do navegador. Você também pode usar o app no navegador.';
+  help.textContent = 'No Android, abra o aplicativo no Chrome e escolha Instalar app ou Adicionar à tela inicial. No computador, use a opção Instalar na barra de endereço ou no menu do navegador, quando disponível.';
 }
