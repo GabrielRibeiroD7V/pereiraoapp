@@ -27,6 +27,10 @@ button { font: inherit; }
 .header nav a:hover, .footer a:hover { color: var(--cyan); }
 .button { display: inline-flex; min-height: 50px; justify-content: center; align-items: center; gap: 14px; border-radius: 10px; padding: 11px 17px; border: 1px solid transparent; font-size: .92rem; font-weight: 750; line-height: 1.2; text-align: center; transition: background-color .2s, border-color .2s, transform .2s; }
 .button.small { min-height: 44px; padding-inline: 13px; }
+.header-install { flex: none; white-space: nowrap; box-shadow: 0 0 0 1px #62edfb24; }
+.header-install:hover { box-shadow: 0 0 0 2px #62edfb55; }
+.hero-install-link { gap: .5rem; text-underline-offset: .25rem; }
+.install-layout .actions { align-items: stretch; }
 .button:hover { transform: translateY(-2px); }
 .primary { background: var(--cyan); color: #06172a; }
 .primary:hover { background: #a0f6ff; }
