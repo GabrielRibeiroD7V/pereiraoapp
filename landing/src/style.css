@@ -133,3 +133,7 @@ button[aria-pressed="true"] { border-color: var(--cyan); background: #163859; }
   .awaiting-reveal { opacity: 1; translate: none; }
   .hero-art, .button:hover { transform: none; }
 }
+
+/* Ação principal clara e responsiva no cabeçalho. */
+.header-install { max-width: 100%; white-space: normal; }
+@media (max-width: 470px) { .header-install { font-size: .82rem; min-height: 44px; padding-inline: 10px; } }
