@@ -60,9 +60,3 @@ setupDemo('crm', '#crm-image', 'crm', {
   financeiro: 'Módulo Financeiro do Minha Gestão com dados sintéticos',
 });
 
-const help = document.querySelector('#installation-help');
-if (help && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
-  help.textContent = 'Para instalar no iPhone ou iPad: abra o aplicativo no Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar. Se estiver em outro navegador, copie o endereço do aplicativo e abra no Safari.';
-} else if (help) {
-  help.textContent = 'No Android, abra o aplicativo no Chrome e escolha Instalar app ou Adicionar à tela inicial. No computador, use a opção Instalar na barra de endereço ou no menu do navegador, quando disponível.';
-}
