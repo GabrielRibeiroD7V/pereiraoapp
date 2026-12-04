@@ -15,4 +15,5 @@ export interface AuthGateway {
   updatePassword(password: string): Promise<void>;
   signOut(): Promise<void>;
   completeCallback(code: string): Promise<void>;
+  confirmSignup?(tokenHash: string): Promise<void>;
 }

@@ -8,6 +8,7 @@ export function authErrorMessage(error: unknown): string {
     over_email_send_rate_limit: 'Aguarde alguns minutos antes de solicitar outro e-mail.',
     same_password: 'Escolha uma senha diferente da anterior.',
     otp_expired: 'Este link expirou. Solicite um novo e-mail.',
+    pkce_code_verifier_not_found: 'O link foi aberto em outro navegador. Volte ao navegador do cadastro ou entre com seu e-mail e senha se sua conta já estiver confirmada.',
     flow_state_not_found: 'Abra o link no mesmo navegador usado para iniciar a solicitação ou solicite um novo link.',
     flow_state_expired: 'Este link expirou. Solicite um novo e-mail.',
   };

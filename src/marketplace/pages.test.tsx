@@ -42,8 +42,13 @@ describe('navegação do marketplace sem login', () => {
     const repository = marketplaceFixture();
     repository.getAreas = async () => ({ items: regionalCityFixture.filter(city => ['mundo-novo-ms', 'guaira-pr', 'eldorado-ms'].includes(city.id)).map(city => ({ id: city.id, name: city.name, state: city.stateCode })), page: 1, hasNext: false });
     open('/prestadores/prestador-simulado', repository);
-    fireEvent.click(await screen.findByRole('button', { name: /Ver cidades/ }));
-    expect(screen.getByRole('tab', { name: 'Sobre' })).toHaveAttribute('aria-selected', 'true');
+    const cities = await screen.findByRole('list', { name: 'Cidades atendidas' });
+    await within(cities).findByText('Guaíra/PR');
+    expect(within(cities).getAllByRole('listitem')[0]).toHaveTextContent('Mundo Novo/MSPrincipal');
+    expect(within(cities).getAllByRole('listitem')).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver serviços' }));
+    expect(screen.getByRole('tab', { name: 'Serviços' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Sobre' }));
     const region = await screen.findByRole('region', { name: 'Área de atendimento' });
     expect(await within(region).findByText('Guaíra/PR')).toBeVisible();
     expect(within(region).getByText('Mundo Novo/MS')).toBeVisible();

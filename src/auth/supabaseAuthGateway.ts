@@ -22,6 +22,7 @@ export function callbackUrl(origin: string, recovery = false) {
 
 export function createAuthGateway(client: SupabaseClient<Database>, origin: () => string): AuthGateway {
   let sessionSnapshot:Session|null=null;
+  let confirmation: { tokenHash: string; pending: Promise<void> } | null = null;
   let callback: { code: string; pending: Promise<void> } | null = null;
   return {
     async getProfile() {
@@ -78,6 +79,16 @@ export function createAuthGateway(client: SupabaseClient<Database>, origin: () =
       // Local scope clears this browser even offline and preserves other devices.
       const {error}=await client.auth.signOut({scope:'local'});
       if(error && (await client.auth.getSession()).data.session)throw error;
+    },
+    confirmSignup(tokenHash) {
+      if (confirmation?.tokenHash === tokenHash) return confirmation.pending;
+      const pending = (async () => {
+        const { data, error } = await client.auth.verifyOtp({ type: 'email', token_hash: tokenHash });
+        if (error) throw error;
+        if (!data.session) throw { code: 'otp_expired' };
+      })();
+      confirmation = { tokenHash, pending };
+      return pending;
     },
     completeCallback(code) {
       // Uma troca por código, inclusive com efeitos duplicados do StrictMode.

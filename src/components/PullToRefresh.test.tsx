@@ -22,3 +22,26 @@ it('revalida a tela após soltar um gesto vertical; ignora gestos laterais', () 
     window.removeEventListener('pereirao:refresh', refresh);
   }
 });
+
+it('preserva controles de autenticação e ignora o gesto enquanto um campo está em edição', () => {
+  const refresh = vi.fn();
+  const submit = vi.fn((event) => event.preventDefault());
+  window.addEventListener('pereirao:refresh', refresh);
+  try {
+    render(<><PullToRefresh/><form onSubmit={submit}><input aria-label="E-mail" /><button>Entrar</button></form><div data-testid="surface" /></>);
+    function pull(element: HTMLElement) {
+      fireEvent.touchStart(element, { touches: [{ clientX: 10, clientY: 10 }] });
+      expect(fireEvent.touchMove(element, { touches: [{ clientX: 10, clientY: 150 }] })).toBe(true);
+      fireEvent.touchEnd(element);
+    }
+    const button = screen.getByRole('button', { name: 'Entrar' });
+    pull(button);
+    fireEvent.click(button);
+    expect(submit).toHaveBeenCalledOnce();
+    screen.getByRole('textbox', { name: 'E-mail' }).focus();
+    pull(screen.getByTestId('surface'));
+    expect(refresh).not.toHaveBeenCalled();
+  } finally {
+    window.removeEventListener('pereirao:refresh', refresh);
+  }
+});

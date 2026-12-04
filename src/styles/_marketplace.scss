@@ -186,11 +186,25 @@
     .button { min-height: 44px; padding: .5rem .65rem; font-size: .8rem; }
     .client-profile-whatsapp { color: #076329; border-color: #89be9c; background: #eefaf1; }
   }
-  .client-profile-shortcuts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 .8rem;
-    button { min-height: 44px; padding: 0; font-size: .8rem; }
+  .client-profile-cities {
+    display: grid;
+    gap: .35rem;
+    color: #164578;
+    font-size: .8rem;
+    p { display: flex; align-items: center; gap: .3rem; margin: 0; font-weight: 650; }
+    ul { display: flex; flex-wrap: wrap; gap: .3rem; padding: 0; margin: 0; list-style: none; }
+    li { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem; padding: .25rem .55rem; border-radius: .65rem; background: #e5effb; }
+    li.is-primary { font-weight: 700; background: #cfe4ff; }
+    li span { font-size: .7rem; font-weight: 600; }
+    > .button { justify-self: start; }
+  }
+  .client-profile-shortcuts > .button {
+    min-height: 44px;
+    padding: .5rem .75rem;
+    font-size: .8rem;
+    background: #fff;
+    color: #164578;
+    border-color: #8caace;
   }
   .client-preview-notice {
     font-size: .78rem;

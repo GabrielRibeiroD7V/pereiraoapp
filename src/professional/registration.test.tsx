@@ -134,6 +134,7 @@ it('edita categoria nova e adicionais com dados salvos, sem recriar o negócio',
   expect(primary).toHaveValue('serralheria-metalurgica');
   fireEvent.click(screen.getByText(/^Categorias adicionais/));
   expect(screen.getByRole('checkbox',{name:'Jardinagem e Paisagismo'})).toBeChecked();
+  expect(screen.getAllByRole('checkbox')[0]).toHaveAccessibleName('Jardinagem e Paisagismo');
   fireEvent.change(primary,{target:{value:'mecanica-automotivo'}});
   fireEvent.click(screen.getByRole('checkbox',{name:'Beleza e Estética'}));
   fireEvent.click(screen.getByRole('button',{name:'Salvar alterações'}));
