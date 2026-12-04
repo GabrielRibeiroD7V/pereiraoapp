@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
@@ -15,6 +15,7 @@ const titles: Record<Mode, string> = {
 export function AuthPage({ mode, defaultNext }: { mode: Mode; defaultNext?: string }) {
   const { gateway, session, loading } = useAuth();
   const [pending, setPending] = useState(false);
+  const submitting = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [params] = useSearchParams();
@@ -30,7 +31,7 @@ export function AuthPage({ mode, defaultNext }: { mode: Mode; defaultNext?: stri
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!gateway || pending || loading) return;
+    if (!gateway || submitting.current || loading) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const email = String(data.get('email') ?? '').trim();
@@ -44,6 +45,7 @@ export function AuthPage({ mode, defaultNext }: { mode: Mode; defaultNext?: stri
     if (mode === 'password' && password !== String(data.get('password_confirm') ?? '')) {
       setError('As senhas precisam ser iguais.'); return;
     }
+    submitting.current = true;
     setPending(true);
     try {
       if (mode === 'login') {
@@ -66,7 +68,7 @@ export function AuthPage({ mode, defaultNext }: { mode: Mode; defaultNext?: stri
         navigate(`/entrar?${new URLSearchParams({ senha: 'atualizada', next })}`, { replace: true });
       }
     } catch (cause) { setError(authErrorMessage(cause)); }
-    finally { setPending(false); }
+    finally { submitting.current = false; setPending(false); }
   }
 
   return (

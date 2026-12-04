@@ -3,6 +3,8 @@ import { RefreshCw } from 'lucide-react';
 import { invalidatePublicQueries } from '../marketplace/usePublicQuery';
 
 const threshold = 72;
+const editable = 'input, textarea, select, [contenteditable]';
+const controls = `form, a, button, label, summary, [role="button"], [role="tab"], ${editable}`;
 
 export function PullToRefresh() {
   const [distance, setDistance] = useState(0);
@@ -20,11 +22,12 @@ export function PullToRefresh() {
     }
 
     function touchStart(event: TouchEvent) {
+      if (start) clear();
       const touch = event.touches[0];
       const target = event.target;
       if (timer || !touch || event.touches.length !== 1 || window.scrollY > 0 ||
         document.querySelector('dialog[open], [aria-modal="true"]') ||
-        !(target instanceof Element) || target.closest('input, textarea, select, [contenteditable]')) return;
+        !(target instanceof Element) || target.closest(controls) || document.activeElement?.matches(editable)) return;
       for (let node: Element | null = target; node && node !== document.body; node = node.parentElement) {
         if (node.scrollHeight > node.clientHeight && /^(auto|scroll)$/.test(getComputedStyle(node).overflowY)) return;
       }

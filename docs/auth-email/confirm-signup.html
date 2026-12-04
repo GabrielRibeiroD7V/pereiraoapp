@@ -6,7 +6,7 @@
     <p style="margin:0 0 24px;color:#0b1739;font-size:24px;font-weight:800">PEREIRÃO<span style="color:#00bfc9">.</span></p>
     <h1 style="font-size:24px;line-height:1.25;margin:0 0 16px">Confirme seu e-mail</h1>
     <p style="font-size:16px;line-height:1.5">Para começar a usar sua conta, confirme o endereço de e-mail que você informou no PEREIRÃO.</p>
-    <p style="margin:32px 0"><a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#0068c9;color:#fff;text-decoration:none;font-size:16px;font-weight:700;padding:14px 22px;border-radius:10px">Confirmar conta</a></p>
+    <p style="margin:32px 0"><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;background:#0068c9;color:#fff;text-decoration:none;font-size:16px;font-weight:700;padding:14px 22px;border-radius:10px">Confirmar conta</a></p>
     <p style="font-size:14px;line-height:1.5;color:#43536e">Se você não criou uma conta, pode ignorar esta mensagem.</p>
   </div>
 </body>

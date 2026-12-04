@@ -174,7 +174,8 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
         name={info.name} city={city ? city.name + '/' + city.state_code : ''}
         company={info.type === 'empresa'} bio={info.description} headline={presentation.data.headline}
         primary={category ?? null} additional={catalog?.categories.filter(item => info.additionalCategoryIds.includes(item.id)) ?? []}
-        cityCount={catalog ? attendedCities.length : undefined}
+        primaryCity={city && { id: city.id, name: city.name, state: city.state_code }}
+        attendedCities={attendedCities.map(item => ({ id: item.id, name: item.name, state: item.state_code }))}
         avatar={<ManagedBusinessAvatar path={effectiveAvatarPath(business.business)} />}
         conversation={<button type="button" className="button button--primary" disabled><MessageCircle size={18} aria-hidden="true" />Conversar</button>}
         whatsapp={info.whatsapp || null} instagram={info.instagram || null} onSelect={setContentSection}

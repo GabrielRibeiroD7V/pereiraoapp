@@ -194,6 +194,16 @@ describe('autenticação e rotas', () => {
     expect(screen.getByLabelText('URL de teste')).toHaveTextContent(/^\/conta$/);
   });
 
+  it('confirma cadastro aberto em outro navegador sem o código PKCE local', async () => {
+    const { gateway, emit } = mockGateway();
+    gateway.confirmSignup = vi.fn(async () => { emit(session); });
+    open('/auth/retorno?token_hash=signup-test-hash&type=email', gateway);
+    expect(await screen.findByRole('button', { name: /Sair da conta/ })).toBeInTheDocument();
+    expect(gateway.confirmSignup).toHaveBeenCalledWith('signup-test-hash');
+    expect(gateway.completeCallback).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('URL de teste')).toHaveTextContent(/^\/conta$/);
+  });
+
   it('link de recuperação permite redefinir a senha e encerra sessão', async () => {
     const { gateway } = mockGateway();
     open('/auth/retorno?code=recovery-test&flow=recovery', gateway);

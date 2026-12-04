@@ -47,6 +47,8 @@ function ProfileContent({ provider }: { provider: PublicProvider }) {
   const services = useCallback((page: number, signal: AbortSignal) => repository.getServices(provider.id, page, signal), [repository, provider.id]);
   const photos = useCallback((page: number, signal: AbortSignal) => repository.getPhotos(provider.id, page, signal), [repository, provider.id]);
   const areas = useCallback((page: number, signal: AbortSignal) => repository.getAreas(provider.id, page, signal), [repository, provider.id]);
+  const loadFirstAreas = useCallback((signal: AbortSignal) => areas(1, signal), [areas]);
+  const firstAreas = usePublicQuery(`profile-areas:${provider.id}`, loadFirstAreas);
   const loadStats = useCallback((signal: AbortSignal) => repository.getProfileStats ? repository.getProfileStats(provider.id, signal) : Promise.resolve(null), [repository, provider.id]);
   const loadLegacyServices = useCallback((signal: AbortSignal) => offers.available ? Promise.resolve(null) : services(1, signal), [offers.available, services]);
   const stats = usePublicQuery(`profile-stats:${provider.id}`, loadStats);
@@ -61,7 +63,7 @@ function ProfileContent({ provider }: { provider: PublicProvider }) {
     <ClientProfileHeader name={provider.name} city={provider.city.name + (provider.city.state ? '/' + provider.city.state : '')}
       company={provider.type === 'empresa'} bio={provider.description ?? ''} headline={presentation.data.headline}
       primary={provider.categoryId ? { id: provider.categoryId, name: provider.specialty } : null}
-      additional={provider.additionalSpecialties ?? []} cityCount={counters?.cities}
+      additional={provider.additionalSpecialties ?? []} primaryCity={provider.city} attendedCities={firstAreas.data?.items ?? []} moreCities={firstAreas.data?.hasNext}
       avatar={provider.avatarPath ? <PublicImage businessId={provider.id} path={provider.avatarPath} alt="" avatar /> : <UserRound aria-hidden="true" />}
       menu={<ReportContent kind="business" id={provider.id}/>}
       conversation={<Link className="button button--primary" to={'/mensagens/iniciar/' + provider.id}><MessageCircle size={18} aria-hidden="true" />Conversar</Link>}
@@ -83,7 +85,7 @@ function ProfileContent({ provider }: { provider: PublicProvider }) {
     {!!featuredServices?.length && <div className="profile-featured-services" aria-label="Principais serviços"><strong>Principais serviços</strong><ul>{featuredServices.slice(0, 3).map(service => <li key={service.id}>{service.name}</li>)}</ul></div>}
     {tab==='sobre'&&<WorkingHoursDisplay businessId={provider.id} publicOnly/>}
     <PresenceSections businessId={provider.id} company={provider.type === 'empresa'}/><PresentationSections data={presentation.data} company={provider.type === 'empresa'} />
-    <div id="atendimento"><PagedSection<City> title="Área de atendimento" load={areas} empty="Consulte o prestador sobre as localidades atendidas." render={(items) => <ul className="public-areas">{items.map((item) => <li key={item.id}>{item.name}/{item.state}</li>)}</ul>} /></div>
+    <div id="atendimento"><PagedSection<City> title="Área de atendimento" load={areas} firstPage={firstAreas} empty="Consulte o prestador sobre as localidades atendidas." render={(items) => <ul className="public-areas">{items.map((item) => <li key={item.id}>{item.name}/{item.state}</li>)}</ul>} /></div>
       </> },
     ]} />
   </>;

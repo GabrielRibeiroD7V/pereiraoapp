@@ -25,9 +25,12 @@ describe('e-mails de autenticação do PEREIRÃO', () => {
     expect(image?.getAttribute('alt')).toBe('PEREIRÃO');
     expect(existsSync(`public${officialLogo}`)).toBe(true);
     expect(email.querySelectorAll('a')).toHaveLength(1);
-    expect(anchor?.getAttribute('href')).toBe('{{ .ConfirmationURL }}');
+    const signup = type === 'signup';
+    expect(anchor?.getAttribute('href')).toBe(signup
+      ? '{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email'
+      : '{{ .ConfirmationURL }}');
     expect(anchor?.textContent).toBe(action);
-    expect(html.match(/{{[^{}]+}}/g)).toEqual(['{{ .ConfirmationURL }}']);
+    expect(html.match(/{{[^{}]+}}/g)).toEqual(signup ? ['{{ .RedirectTo }}', '{{ .TokenHash }}'] : ['{{ .ConfirmationURL }}']);
     expect(email.body.textContent).not.toMatch(/Supabase|ConfirmationURL/i);
     expect(email.querySelector('script, form, iframe, link[rel=stylesheet]')).toBeNull();
 
@@ -37,10 +40,13 @@ describe('e-mails de autenticação do PEREIRÃO', () => {
     const url = new URL('https://example.supabase.co/auth/v1/verify');
     url.searchParams.set('type', type);
     url.searchParams.set('redirect_to', redirect);
+    const example = signup
+      ? html.replace('{{ .RedirectTo }}', redirect).replace('{{ .TokenHash }}', 'test-hash')
+      : html.replace('{{ .ConfirmationURL }}', url.href.replaceAll('&', '&amp;'));
     const rendered = new DOMParser().parseFromString(
-      html.replace('{{ .ConfirmationURL }}', url.href.replaceAll('&', '&amp;')),
+      example,
       'text/html',
     );
-    expect(rendered.querySelector('a')?.getAttribute('href')).toBe(url.href);
+    expect(rendered.querySelector('a')?.getAttribute('href')).toBe(signup ? redirect + '?token_hash=test-hash&type=email' : url.href);
   });
 });

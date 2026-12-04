@@ -27,7 +27,7 @@
               <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td align="center" bgcolor="#0053B3" style="background-color:#0053B3;border-radius:8px;mso-padding-alt:14px 20px;">
-                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 20px;mso-padding-alt:0;color:#ffffff;font-size:16px;line-height:20px;font-weight:bold;text-decoration:none;">Confirmar minha conta</a>
+                    <a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;padding:14px 20px;mso-padding-alt:0;color:#ffffff;font-size:16px;line-height:20px;font-weight:bold;text-decoration:none;">Confirmar minha conta</a>
                   </td>
                 </tr>
               </table>
