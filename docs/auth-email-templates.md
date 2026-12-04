@@ -4,7 +4,7 @@ Os arquivos HTML são independentes, prontos para copiar no painel. Usam o PNG o
 
 | Template do Supabase | Assunto | HTML |
 | --- | --- | --- |
-| **Confirm sign up** | Confirme sua conta \| PEREIRÃO | [confirmation.html](../supabase/templates/confirmation.html) |
+| **Confirm sign up** | Ative sua conta no Pereirão | [confirmation.html](../supabase/templates/confirmation.html) |
 | **Reset password** | Redefina sua senha \| PEREIRÃO | [recovery.html](../supabase/templates/recovery.html) |
 
 ## Remetente e SMTP
@@ -32,7 +32,7 @@ Referências: [SMTP do Resend](https://resend.com/docs/send-with-smtp), [verific
    - `https://app.pereirao.app.br/auth/retorno`
    - `https://app.pereirao.app.br/auth/retorno?flow=recovery`
 
-2. Em **Authentication → Emails**, copie o assunto e o HTML de cada template. Na confirmação de cadastro, preserve `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email` no botão. O app confirma e abre a sessão no navegador que recebeu o link, usando Conta como destino padrão. Ative esse modelo depois de publicar o callback atualizado. Para recuperação de senha, mantenha `{{ .ConfirmationURL }}` e use o navegador que iniciou a recuperação.
+2. Em **Authentication → Emails**, copie o assunto e o HTML de cada template. Na confirmação de cadastro, preserve `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email` no botão e no link alternativo. O app confirma e abre a sessão no navegador que recebeu o link, usando Conta como destino padrão. Ative esse modelo depois de publicar o callback atualizado. Para recuperação de senha, mantenha `{{ .ConfirmationURL }}` e use o navegador que iniciou a recuperação.
 3. Use contas de homologação para receber os dois e-mails em Gmail, Outlook e Apple Mail, incluindo celular. Confira nome, endereço, assunto, logo, legibilidade com imagens bloqueadas e botão. Confirme que o cadastro volta à etapa esperada e preserva o progresso já salvo. Na recuperação, confirme a abertura da tela de nova senha e o acesso com a senha atualizada. Confira SPF, DKIM e DMARC nos cabeçalhos sem registrar links de ação ou códigos.
 4. Se um teste com Outlook/Defender falhar com link já usado, investigue o pré-acesso do filtro de e-mail antes de alterar o fluxo de autenticação. Esses templates preservam links de uso único. Notificações opcionais, como aviso de senha alterada, são templates separados no painel.
 
