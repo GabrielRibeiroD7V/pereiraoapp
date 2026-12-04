@@ -12,3 +12,10 @@ it.each(categoryCatalog23)('SVG próprio de $id é local, completo e sem conteú
  const xml=readFileSync('public'+image!.src,'utf8');expect(xml).toContain('viewBox="0 0 160 112"');expect(xml).not.toMatch(/<script|<foreignObject|<image|https?:\/\/(?!www.w3.org)|onload=|onclick=/i);
 });
 it('seleciona somente 12 destaques distintos sem redefinir as 16 opções',()=>{expect(homeCategoryPreview).toHaveLength(12);expect(new Set(homeCategoryPreview.map(item => item.id)).size).toBe(12);expect(categoryCatalog16).toHaveLength(16);expect(categoryImage('inventada')).toBeNull();});
+
+it('tem uma ilustração própria para funilaria e pintura automotiva', () => {
+  const image = categoryImage('funilaria-pintura-automotiva');
+  expect(image?.src).toMatch(/funilaria-pintura-automotiva\.png$/);
+  expect(readFileSync('public' + image!.src).subarray(1, 4).toString()).toBe('PNG');
+  expect(image?.src).not.toBe(categoryImage('mecanica-automotivo')?.src);
+});

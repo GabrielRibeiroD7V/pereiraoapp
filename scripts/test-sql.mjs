@@ -30,7 +30,7 @@ try {
   const args = ['-X', '-qAt', '-h', socket, '-p', '54329', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1'];
   run(executable('psql'), [...args, '-f', resolve('supabase/tests/bootstrap.sql')], true);
   for (const file of readdirSync('supabase/migrations').filter((file) => file.endsWith('.sql')).sort()) {
-    if (file.endsWith('_self_service_account_deletion.sql') || file.endsWith('_border_service_cities.sql')) continue;
+    if (file.endsWith('_self_service_account_deletion.sql') || file.endsWith('_border_service_cities.sql') || file.endsWith('_automotive_bodywork_category.sql')) continue;
     if (file.endsWith('_mini_crm_phase1.sql') || file.endsWith('_mini_crm_agenda.sql') || file.endsWith('_mini_crm_finance.sql')) continue;
     if (file.endsWith('_message_push_session_isolation.sql')) continue;
     if (file.endsWith('_direct_publication_and_chat_profiles.sql') || file.endsWith('_optional_business_description.sql')) continue;
@@ -150,6 +150,8 @@ try {
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/account_deletion.sql')]);
   run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261204220000_border_service_cities.sql')],true);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/border_cities.sql')]);
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261204221000_automotive_bodywork_category.sql')],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/automotive_bodywork_category.sql')]);
   console.log('SQL e RLS: testes concluídos em PostgreSQL isolado; nenhum projeto remoto foi acessado.');
 } finally {
   if (started) run(executable('pg_ctl'), ['-D', join(root, 'data'), '-m', 'immediate', '-w', 'stop'], true);
