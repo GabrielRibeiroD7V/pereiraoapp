@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, it, expect, vi } from "vitest";
 import { OfferEditor } from "./OfferEditor";
 import { MarketplaceProvider } from "../marketplace/MarketplaceProvider";
@@ -181,6 +181,31 @@ describe("ofertas reais, sem inferir tipo pela categoria", () => {
     const fullResult = await screen.findByRole("heading", { name: "Forno Instalações" });
     await waitFor(() => expect(fullResult.closest("li")?.querySelector("img")).toBeInTheDocument());
   });
+  it("substitui resultados antigos ao digitar e mantém o link disponível após desfocar", async () => {
+    const repo = fixtureOffers();
+    const previous = (await repo.search({ query: "", city: "", area: "", kind: "", page: 1, providerType: "" }))[0];
+    vi.mocked(repo.search).mockImplementation(async ({ query }) => query === "eletri"
+      ? [{ ...previous, kind: "provider", title: "Fernando instalações", url: "/prestadores/fernando" }]
+      : [{ ...previous, title: "Barba" }]);
+    render(<MemoryRouter initialEntries={["/buscar"]}>
+      <OffersProvider repository={repo}>
+        <Routes>
+          <Route path="/buscar" element={<UnifiedSearch />} />
+          <Route path="/prestadores/fernando" element={<h1>Perfil do Fernando</h1>} />
+        </Routes>
+      </OffersProvider>
+    </MemoryRouter>);
+    await screen.findByRole("heading", { name: "Barba" });
+    const input = screen.getByRole("searchbox");
+    fireEvent.change(input, { target: { value: "eletri" } });
+    expect(screen.queryByRole("heading", { name: "Barba" })).not.toBeInTheDocument();
+    const suggestions = await screen.findByRole("list", { name: "Sugestões de busca" });
+    expect(screen.getByRole("heading", { name: "Fernando instalações" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Barba" })).not.toBeInTheDocument();
+    fireEvent.blur(input, { relatedTarget: null });
+    fireEvent.click(within(suggestions).getByRole("link", { name: /Fernando instalações/i }));
+    expect(await screen.findByRole("heading", { name: "Perfil do Fernando" })).toBeInTheDocument();
+  });
   it("mostra subcategorias da área escolhida e preserva a cidade ao tocar", async () => {
     const repo = fixtureOffers();
     render(
@@ -194,7 +219,7 @@ describe("ofertas reais, sem inferir tipo pela categoria", () => {
     fireEvent.click(link);
     await waitFor(() => expect(repo.search).toHaveBeenLastCalledWith(expect.objectContaining({
       area: "limpeza", city: "guaira-pr", kind: "service", page: 1, query: "Limpeza de telhados",
-    })));
+    }), expect.any(AbortSignal)));
   });
 
   it("busca Tudo distingue tipo e preserva cidade ao trocar filtro", async () => {
@@ -206,18 +231,20 @@ describe("ofertas reais, sem inferir tipo pela categoria", () => {
         </OffersProvider>
       </MemoryRouter>,
     );
-    await screen.findByRole("link", { name: "Limpeza de telhados" });
+    await screen.findByRole("heading", { name: "Limpeza de telhados" });
     expect(repo.search).toHaveBeenCalledWith(
       expect.objectContaining({
         query: "telhados",
         city: "guaira-pr",
         kind: "",
       }),
+      expect.any(AbortSignal),
     );
     fireEvent.click(screen.getByRole("button", { name: "Produtos" }));
     await waitFor(() =>
       expect(repo.search).toHaveBeenCalledWith(
         expect.objectContaining({ kind: "product", city: "guaira-pr" }),
+        expect.any(AbortSignal),
       ),
     );
   });
