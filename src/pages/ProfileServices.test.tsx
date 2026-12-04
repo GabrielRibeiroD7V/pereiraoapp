@@ -55,6 +55,7 @@ describe.each(['público', 'proprietário'] as const)('perfil %s', view => {
 
     const indicators = await screen.findByLabelText('Indicadores do perfil');
     await waitFor(() => expect(indicators).toHaveTextContent(`Serviços${expected.length}`));
+    if (!owner) fireEvent.click(screen.getByRole('tab', { name: 'Sobre' }));
     if (expected.length) {
       const featured = screen.getByLabelText('Principais serviços');
       expect(within(featured).getAllByRole('listitem').map(item => item.textContent)).toEqual(expected);

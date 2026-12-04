@@ -41,8 +41,11 @@ describe('área central do perfil existente', () => {
     expect(await screen.findByRole('heading', { name: 'Perfil salvo' })).toBeVisible();
     expect(await screen.findByText('Arquiteto', { exact: false })).toBeVisible();
     fireEvent.click(screen.getByRole('link', { name: 'Ver como cliente' }));
-    expect(await screen.findByRole('link', { name: /LinkedIn/ })).toHaveAttribute('href', 'https://www.linkedin.com/in/exemplo');
+    expect(await screen.findByRole('button', { name: 'Conversar' })).toBeDisabled();
+    fireEvent.click(screen.getByText('Prévia para cliente'));
     expect(screen.getByText(/Rascunho privado/)).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'Sobre' }));
+    expect(await screen.findByRole('link', { name: /LinkedIn/ })).toHaveAttribute('href', 'https://www.linkedin.com/in/exemplo');
     expect(screen.getByText('Bio salva')).toBeVisible();
   });
 
