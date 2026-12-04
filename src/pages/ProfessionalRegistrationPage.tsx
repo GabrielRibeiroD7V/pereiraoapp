@@ -243,7 +243,7 @@ export function ProfessionalRegistrationPage() {
             <ServiceAreaPicker cities={catalog.cities.map(city => ({ ...city, stateCode: city.state_code }))} originId={input.cityId} selectedIds={input.areaCityIds} onChange={ids => change('areaCityIds', ids)} />
           </>}
           {step === 3 && <>
-            <FormField id="business-whatsapp" label="WhatsApp" type="tel" autoComplete="tel" placeholder="55 + DDD + número" value={input.whatsapp} maxLength={24} onChange={(event) => change('whatsapp', event.target.value)} />
+            <FormField id="business-whatsapp" label="WhatsApp" type="tel" autoComplete="tel" placeholder={catalog.cities.find(city => city.id === input.cityId)?.state_code === 'PY' ? '+595 + número' : '+55 + DDD + número'} value={input.whatsapp} maxLength={24} onChange={(event) => change('whatsapp', event.target.value)} />
             <p className="field-help">Obrigatório para publicar seu perfil.</p>
             <details className="registration-hours"><summary>Horários de atendimento (opcional)</summary><p className="field-help">Empresas e autônomos podem informar os horários. Sem preencher, o perfil mostra “Horário não informado”.</p><HoursFields value={hours} onChange={setHours} disabled={!hoursAvailable}/>{!hoursAvailable&&<p className="field-help">{hoursLoadError?'Horários indisponíveis agora. O perfil pode ser salvo sem alterar horários existentes.':'Horários aguardam ativação. Você pode continuar o cadastro.'}</p>}</details>
             <FormField id="business-instagram" label="Instagram (opcional)" placeholder="usuario" value={input.instagram} maxLength={31} onChange={(event) => change('instagram', event.target.value)} />

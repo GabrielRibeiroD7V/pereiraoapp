@@ -11,13 +11,17 @@ export type PresenceRepository = {
  upload(path:string,file:Blob):Promise<void>;
  image(path:string,owner:boolean):Promise<string>;
 };
-export function locationError(value: Location) {
- if(value.postal_code && !/^\d{8}$/.test(value.postal_code)) return 'Informe um CEP com oito dígitos.';
- if(value.public_address && (value.mode==='home'||!value.street.trim()||!value.number.trim()||!value.neighborhood.trim()||!value.city_id||!value.postal_code)) return 'Para exibir o endereço, confirme o atendimento presencial e preencha CEP, rua, número, bairro e cidade.';
+export function locationError(value: Location, state = value.state) {
+ const paraguay = state === 'PY';
+ const postalPattern = paraguay ? /^\d{6}$/ : /^\d{8}$/;
+ if(value.postal_code && !postalPattern.test(value.postal_code)) {
+  return paraguay ? 'Informe um código postal com seis dígitos.' : 'Informe um CEP com oito dígitos.';
+ }
+ if(value.public_address && (value.mode==='home'||!value.street.trim()||!value.number.trim()||!value.neighborhood.trim()||!value.city_id||!value.postal_code)) return 'Para exibir o endereço, confirme o atendimento presencial e preencha o código postal, a rua, o número, o bairro e a cidade.';
  return '';
 }
 export function mapLinks(value:Location):{google:string;apple:string}|null {
  if(!value.public_address || value.mode==='home' || !value.street?.trim() || !value.number?.trim() || !value.city || !value.state || !value.postal_code) return null;
- const destination=[value.street,value.number,value.neighborhood,value.complement,`${value.city}/${value.state}`,value.postal_code,'Brasil'].filter(Boolean).join(', ');
+ const destination=[value.street,value.number,value.neighborhood,value.complement,`${value.city}/${value.state}`,value.postal_code,value.state === 'PY' ? 'Paraguay' : 'Brasil'].filter(Boolean).join(', ');
  return {google:`https://www.google.com/maps/dir/?${new URLSearchParams({api:'1',destination})}`,apple:`https://maps.apple.com/?${new URLSearchParams({daddr:destination,dirflg:'d'})}`};
 }

@@ -37,6 +37,8 @@ it.each([
   ['+55 (67) 99999-1234','5567999991234'],
   ['5567999991234','5567999991234'],
   ['+1 (202) 555-0123','12025550123'],
+  ['595981234567','595981234567'],
+  ['+595 46 243 123','59546243123'],
 ])('monta WhatsApp internacional sem alterar telefone persistido: %s', (value,expected)=>{
   expect(new URL(whatsappLink(value,'Perfil local')!).pathname).toBe('/'+expected);
   expect(new URL(whatsappLink(value,'Perfil local')!).searchParams.get('text')).toContain('Perfil local');
