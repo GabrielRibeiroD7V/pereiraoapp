@@ -47,7 +47,7 @@ it.each([false,true])('as 16 opções e URLs não dependem das seis ilustraçõe
   fireEvent.submit(screen.getByRole('search'));
   await waitFor(()=>expect(screen.getByLabelText('URL de teste')).toHaveTextContent('categoria=mecanica-automotivo'));
   expect(screen.getByLabelText('URL de teste')).toHaveTextContent('cidade=guaira-pr');
-  if(unified)await waitFor(()=>expect(f.offers.search).toHaveBeenLastCalledWith(expect.objectContaining({area:'mecanica-automotivo',city:'guaira-pr'})));
+  if(unified)await waitFor(()=>expect(f.offers.search).toHaveBeenLastCalledWith(expect.objectContaining({area:'mecanica-automotivo',city:'guaira-pr'}),expect.any(AbortSignal)));
   else await waitFor(()=>expect(f.market.search).toHaveBeenLastCalledWith(expect.objectContaining({categoryId:'mecanica-automotivo',cityId:'guaira-pr'}),1,expect.any(AbortSignal)));
   fireEvent.click(screen.getByRole('button',{name:/Próxima/}));
   expect(screen.getByLabelText('URL de teste')).toHaveTextContent('pagina=2');
