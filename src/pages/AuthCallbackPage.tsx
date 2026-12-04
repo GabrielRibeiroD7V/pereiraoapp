@@ -24,7 +24,13 @@ export function AuthCallbackPage() {
     void completion.then(() => {
       if (live) {
         clearAuthReturn();
-        navigate(recovery ? `/redefinir-senha?${new URLSearchParams({ next })}` : next, { replace: true });
+        if (recovery) {
+          navigate(`/redefinir-senha?${new URLSearchParams({ next })}`, { replace: true });
+        } else if (next === '/conta' || next === '/') {
+          navigate('/', { replace: true, state: { emailConfirmed: true } });
+        } else {
+          navigate(next, { replace: true });
+        }
       }
     }).catch((cause: unknown) => { if (live) setError(authErrorMessage(cause)); });
     return () => { live = false; };

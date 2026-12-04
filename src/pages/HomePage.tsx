@@ -1,14 +1,21 @@
 import { ArrowRight, BriefcaseBusiness } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { HomeBannerCarousel } from "../components/HomeBannerCarousel";
 import { HomeCategories } from "../categories/HomeCategories";
 import { HomeProviders } from "../marketplace/HomeProviders";
 import { SocialFeed } from "../social/SocialFeed";
 
 export function HomePage() {
+  const { state } = useLocation();
   return (
     <div className="home-page">
       <div className="home-content">
+        {state?.emailConfirmed === true && (
+          <div className="form-notice">
+            <p role="status">E-mail confirmado. Você já pode usar o Pereirão.</p>
+            <Link className="button button--secondary" to="/conta">Abrir minha conta</Link>
+          </div>
+        )}
         <HomeBannerCarousel/>
         <section className="home-professional-entry" aria-label="É profissional ou tem uma empresa?">
           <Link to="/conta/profissional" aria-label="É profissional ou tem uma empresa? Cadastre-se">

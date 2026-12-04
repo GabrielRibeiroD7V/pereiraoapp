@@ -189,19 +189,20 @@ describe('autenticação e rotas', () => {
   it('confirma código e remove a URL de callback ao concluir', async () => {
     const { gateway } = mockGateway();
     open('/auth/retorno?code=local-test-code', gateway);
-    expect(await screen.findByRole('button', { name: /Sair da conta/ })).toBeInTheDocument();
+    expect(await screen.findByText('E-mail confirmado. Você já pode usar o Pereirão.')).toBeInTheDocument();
     expect(gateway.completeCallback).toHaveBeenCalledWith('local-test-code');
-    expect(screen.getByLabelText('URL de teste')).toHaveTextContent(/^\/conta$/);
+    expect(screen.getByLabelText('URL de teste')).toHaveTextContent(/^\/$/);
   });
 
   it('confirma cadastro aberto em outro navegador sem o código PKCE local', async () => {
     const { gateway, emit } = mockGateway();
     gateway.confirmSignup = vi.fn(async () => { emit(session); });
     open('/auth/retorno?token_hash=signup-test-hash&type=email', gateway);
-    expect(await screen.findByRole('button', { name: /Sair da conta/ })).toBeInTheDocument();
+    expect(await screen.findByText('E-mail confirmado. Você já pode usar o Pereirão.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir minha conta' })).toHaveAttribute('href', '/conta');
     expect(gateway.confirmSignup).toHaveBeenCalledWith('signup-test-hash');
     expect(gateway.completeCallback).not.toHaveBeenCalled();
-    expect(screen.getByLabelText('URL de teste')).toHaveTextContent(/^\/conta$/);
+    expect(screen.getByLabelText('URL de teste')).toHaveTextContent(/^\/$/);
   });
 
   it('link de recuperação permite redefinir a senha e encerra sessão', async () => {
