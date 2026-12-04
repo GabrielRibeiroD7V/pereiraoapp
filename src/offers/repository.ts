@@ -59,8 +59,8 @@ export function createOffersRepository(
         (r.data as unknown as Offer[]).find((o) => o.source === source) ?? null
       );
     },
-    async search(f) {
-      const r = await client.rpc("search_unified", {
+    async search(f, signal) {
+      const query = client.rpc("search_unified", {
         p_query: f.query,
         p_city: f.city,
         p_area: f.area,
@@ -68,6 +68,7 @@ export function createOffersRepository(
         p_page: f.page,
         p_provider_type: f.providerType,
       });
+      const r = await (signal ? query.abortSignal(signal) : query);
       if (r.error) throw r.error;
       return r.data as unknown as Awaited<
         ReturnType<OffersRepository["search"]>

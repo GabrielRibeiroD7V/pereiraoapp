@@ -11,6 +11,7 @@ import { useCategoryCatalog } from '../categories/catalog';
 import { formatPrice } from "../work/validation";
 import { useOffers, offersError } from "./OffersProvider";
 import { kindLabel } from "./model";
+import { SearchResultAvatar, SearchSuggestionInput } from "./SearchSuggestions";
 import type { ResultKind } from "./model";
 const tabs = [
   ["", "Tudo"],
@@ -37,12 +38,14 @@ export function UnifiedSearch() {
       : "";
   const [term, setTerm] = useState(q),
     [cityInput, setCityInput] = useState(city === "todas" ? "" : city),
-    [areaInput,setAreaInput]=useState(area);
+    [areaInput,setAreaInput]=useState(area),
+    [typeInput,setTypeInput]=useState(type);
   useEffect(() => {
     setTerm(q);
     setCityInput(city === "todas" ? "" : city);
     setAreaInput(area);
-  }, [q, city, area]);
+    setTypeInput(type);
+  }, [q, city, area, type]);
   const catalog = useCategoryCatalog();
   const loadActivities = useCallback(() => area && repository?.catalog ? repository.catalog() : Promise.resolve(null), [area, repository]);
   const activityCatalog = usePublicQuery('search-activities:' + area, loadActivities, true, 60_000).data;
@@ -100,17 +103,12 @@ export function UnifiedSearch() {
           setParams(next);
         }}
       >
-        <label className="form-field public-search-input">
-          O que você procura?
-          <input
-            name="q"
-            type="search"
-            maxLength={200}
-            defaultValue={q}
-            onChange={(e) => setTerm(e.target.value)}
-            placeholder="Telhados, câmera, tinta…"
-          />
-        </label>
+        <div className="form-field public-search-input">
+          <label htmlFor="offers-query">O que você procura?</label>
+          <SearchSuggestionInput id="offers-query" value={term} onChange={setTerm}
+            city={cityInput || 'todas'} area={areaInput} kind={kind} providerType={typeInput}
+            submitted={q} placeholder="Telhados, câmera, tinta…" />
+        </div>
         <label className="form-field">
           Área
           <select name="area" value={areaInput} onChange={e=>setAreaInput(e.target.value)}>
@@ -136,7 +134,7 @@ export function UnifiedSearch() {
         />
         <label className="form-field">
           Tipo de prestador
-          <select name="tipo" defaultValue={type}>
+          <select name="tipo" value={typeInput} onChange={e=>setTypeInput(e.target.value)}>
             <option value="">Todos</option>
             <option value="autonomo">Autônomos</option>
             <option value="empresa">Empresas</option>
@@ -184,10 +182,13 @@ export function UnifiedSearch() {
           <ul className="offer-search-results">
             {state.data.slice(0, 20).map((r) => (
               <li key={`${r.kind}:${r.url}`}>
-                <span className="offer-kind">{kindLabel[r.kind]}</span>
-                <h2>
-                  <Link to={r.url}>{r.title}</Link>
-                </h2>
+                <div className="search-result-heading">
+                  <SearchResultAvatar result={r} />
+                  <div>
+                    <span className="offer-kind">{kindLabel[r.kind]}</span>
+                    <h2><Link to={r.url}>{r.title}</Link></h2>
+                  </div>
+                </div>
                 <p>{r.author}</p>
                 <p>{r.description}</p>
                 {r.pricing_type && (

@@ -52,6 +52,7 @@ export interface SearchResult {
   pricing_type: Offer["pricing_type"] | null;
   price_amount_cents: number | null;
   score: number;
+  avatar_path?: string | null;
 }
 export interface OfferFilters {
   query: string;
@@ -67,7 +68,7 @@ export interface OffersRepository {
   catalog(): Promise<OfferCatalog>;
   list(business: string, privateView: boolean): Promise<Offer[]>;
   get(id: string, source: string): Promise<Offer | null>;
-  search(filters: OfferFilters): Promise<SearchResult[]>;
+  search(filters: OfferFilters, signal?: AbortSignal): Promise<SearchResult[]>;
   save(business: string, id: string, input: OfferInput): Promise<Offer>;
   remove(business: string, id: string): Promise<void>;
   image(path: string): Promise<string>;
