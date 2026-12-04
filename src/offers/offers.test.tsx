@@ -183,7 +183,8 @@ describe("ofertas reais, sem inferir tipo pela categoria", () => {
   });
   it("substitui resultados antigos ao digitar e mantém o link disponível após desfocar", async () => {
     const repo = fixtureOffers();
-    const previous = (await repo.search({ query: "", city: "", area: "", kind: "", page: 1, providerType: "" }))[0];
+    const [previous] = await repo.search({ query: "", city: "", area: "", kind: "", page: 1, providerType: "" });
+    if (!previous) throw new Error("A busca de teste precisa de um resultado inicial.");
     vi.mocked(repo.search).mockImplementation(async ({ query }) => query === "eletri"
       ? [{ ...previous, kind: "provider", title: "Fernando instalações", url: "/prestadores/fernando" }]
       : [{ ...previous, title: "Barba" }]);
