@@ -42,7 +42,8 @@ describe('navegação do marketplace sem login', () => {
     const repository = marketplaceFixture();
     repository.getAreas = async () => ({ items: regionalCityFixture.filter(city => ['mundo-novo-ms', 'guaira-pr', 'eldorado-ms'].includes(city.id)).map(city => ({ id: city.id, name: city.name, state: city.stateCode })), page: 1, hasNext: false });
     open('/prestadores/prestador-simulado', repository);
-    fireEvent.click(await screen.findByRole('tab', { name: 'Sobre' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Ver cidades/ }));
+    expect(screen.getByRole('tab', { name: 'Sobre' })).toHaveAttribute('aria-selected', 'true');
     const region = await screen.findByRole('region', { name: 'Área de atendimento' });
     expect(await within(region).findByText('Guaíra/PR')).toBeVisible();
     expect(within(region).getByText('Mundo Novo/MS')).toBeVisible();
@@ -87,6 +88,10 @@ describe('navegação do marketplace sem login', () => {
     const repository = marketplaceFixture();
     repository.getProvider = async () => ({ ...p, categoryId: 'construcao', specialty: 'Construção', additionalSpecialties: [{ id: 'pintura', name: 'Pintura' }, { id: 'eletrica', name: 'Elétrica' }] });
     open('/prestadores/prestador-simulado', repository);
+    const highlights = await screen.findByRole('list', { name: 'Categorias em destaque' });
+    expect(highlights).toHaveTextContent('ConstruçãoPintura');
+    expect(within(highlights).queryByText('Elétrica')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Sobre' }));
     const badges = await screen.findByRole('list', { name: 'Especialidades selecionadas' });
     expect(badges).toHaveTextContent('ConstruçãoPrincipalPinturaElétrica');
     fireEvent.click(screen.getByRole('tab',{name:'Serviços'}));
