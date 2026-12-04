@@ -266,12 +266,18 @@ describe("manifesto e build do PWA", () => {
     expect(apple.readUInt32BE(20)).toBe(180);
     expect(manifest.icons.some((i) => i.purpose === "maskable")).toBe(true);
   });
+  it("instala a Administração com identidade própria e abertura dentro do painel", async () => {
+    const manifest = JSON.parse(await readFile("public/admin.webmanifest", "utf8"));
+    expect(manifest).toMatchObject({ id: "/admin/", start_url: "/admin/", scope: "/admin/", display: "standalone", name: "Pereirão Admin" });
+    const config = JSON.parse(await readFile("vercel.json", "utf8"));
+    expect(config.rewrites).toContainEqual({ source: "/admin/:path*", destination: "/admin-shell.html" });
+  });
   it("gera versão determinística e a altera quando qualquer recurso muda", async () => {
     const directory = await mkdtemp(join(tmpdir(), "pereirao-pwa-"));
     try {
       await cp("public", directory, { recursive: true });
       await mkdir(join(directory, "assets"));
-      await writeFile(join(directory,"index.html"),"<html><head></head><body></body></html>");
+      await writeFile(join(directory,"index.html"),await readFile("index.html", "utf8"));
       await writeFile(
         join(directory, "assets", "app-123.js"),
         'console.log("public")',
@@ -279,6 +285,10 @@ describe("manifesto e build do PWA", () => {
       await writeFile(join(directory, "assets", "private.map"), "not cached");
       const first = await buildPwa(directory),
         same = await buildPwa(directory);
+      const adminShell = await readFile(join(directory, "admin-shell.html"), "utf8");
+      expect(adminShell).toContain('href="/admin.webmanifest"');
+      expect(adminShell).not.toContain('href="/manifest.webmanifest"');
+      expect(adminShell).toContain('<title>Pereirão Admin</title>');
       expect(same.version).toBe(first.version);
       expect(JSON.parse(await readFile(join(directory,'version.json'),'utf8'))).toEqual({version:first.version});
       expect(await readFile(join(directory,'index.html'),'utf8')).toContain(`name="pereirao-build" content="${first.version}"`);

@@ -40,6 +40,14 @@ describe("administração protegida", () => {
     expect(safeReturnPath("/admin")).toBe("/admin");
     expect(safeReturnPath("/admin-malicioso")).toBe("/conta");
   });
+  it("oferece instalação separada sem consultar dados privados e mantém o link de entrada", async () => {
+    const fixture = adminFixture();
+    const query = vi.spyOn(fixture.repo, "query");
+    open("/admin/instalar", fixture, true);
+    expect(await screen.findByRole("heading", { name: "Instalar Pereirão Admin" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Acessar o painel" })).toHaveAttribute("href", "/admin/");
+    expect(query).not.toHaveBeenCalled();
+  });
   it("nega usuário comum antes de consultar dados", async () => {
     const f = adminFixture({ allowed: false });
     const query = vi.spyOn(f.repo, "query");

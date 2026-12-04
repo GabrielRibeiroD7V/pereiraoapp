@@ -161,9 +161,10 @@ export function AdminPage() {
         <Link to="/conta">Voltar ao aplicativo</Link>
       </header>
       <main id="admin-main" className="admin-main">
-        <PageHeader title="Painel administrativo">
-          <p>Acompanhe e revise os cadastros do PEREIRÃO.</p>
-        </PageHeader>
+        <div className="admin-title-row">
+          <PageHeader title="Painel administrativo" />
+          {access.data?.allowed && <Link reloadDocument to="/admin/instalar" className="button button--secondary">Instalar painel</Link>}
+        </div>
         {access.loading ? (
           <p role="status">Verificando autorização administrativa…</p>
         ) : access.error || !access.data?.allowed ? (
@@ -352,35 +353,34 @@ function AdminContent() {
           >
             {(data) => (
               <>
-                <div className="admin-metrics">
-                  {[
+                <dl className="admin-metrics admin-overview" aria-label="Indicadores principais">
+                  {([
                     ["Usuários cadastrados", data.users],
-                    ["Cadastros no período", data.newUsers],
-                    ["Autônomos", data.autonomos],
-                    ["Empresas", data.empresas],
                     ["Prestadores publicados", data.published],
-                    ["Perfis em rascunho", data.drafts],
-                    ["Prestadores suspensos", data.suspended],
                     ["Publicações de trabalhos", data.posts],
-                    ["Conversas", data.conversations],
                     ["Denúncias abertas", data.openReports],
-                    ["Assinaturas", data.subscriptions],
-                  ].map(([label, value]) => (
-                    <article key={label}>
-                      <Activity size={17} aria-hidden="true" />
-                      <span>{label}</span>
-                      <strong>{value ?? "Indisponível"}</strong>
-                    </article>
+                  ] as const).map(([label, value]) => (
+                    <div key={label}><dt>{label}</dt><dd>{value ?? "Indisponível"}</dd></div>
                   ))}
-                </div>
-                <p className="field-help">
-                  Perfis em rascunho incluem cadastros incompletos e não são uma
-                  fila de aprovação. Cada responsável decide quando publicar.
-                </p>
-                <p className="form-notice">
-                  Usuários ativos em 7 e 30 dias: indisponível. Ainda não
-                  existem eventos confiáveis de atividade.
-                </p>
+                </dl>
+                <details className="admin-overview-details">
+                  <summary>Ver todos os indicadores</summary>
+                  <dl>
+                    {([
+                      ["Cadastros no período", data.newUsers],
+                      ["Autônomos", data.autonomos],
+                      ["Empresas", data.empresas],
+                      ["Perfis em rascunho", data.drafts],
+                      ["Prestadores suspensos", data.suspended],
+                      ["Conversas", data.conversations],
+                      ["Assinaturas", data.subscriptions],
+                    ] as const).map(([label, value]) => (
+                      <div key={label}><dt>{label}</dt><dd>{value ?? "Indisponível"}</dd></div>
+                    ))}
+                  </dl>
+                  <p className="field-help">Cada responsável decide quando publicar o perfil em rascunho.</p>
+                  <p className="field-help">Usuários ativos em 7 e 30 dias: indisponível.</p>
+                </details>
                 {!data.postsAvailable && (
                   <p className="form-notice">
                     Publicações aguardam a ativação da migração de trabalhos. Os
