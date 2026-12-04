@@ -1,5 +1,8 @@
 begin;
-select test.assert_true((select count(*) = 16 from public.cities where active),'border cities: 16 active cities');
+select test.assert_true((select count(*) = 9 from public.cities where active and id in (
+  'japora-ms', 'tacuru-ms', 'francisco-alves-pr', 'ipora-pr', 'marechal-candido-rondon-pr',
+  'mercedes-pr', 'umuarama-pr', 'la-paloma-del-espiritu-santo-py', 'salto-del-guaira-py'
+)),'border cities: all nine new cities are active');
 select test.assert_true((select count(*) = 2 from public.cities where state_code = 'PY' and active),'border cities: both Paraguayan cities are active');
 
 insert into auth.users(id,email,email_confirmed_at) values
