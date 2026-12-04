@@ -72,6 +72,15 @@ export function createAuthGateway(client: SupabaseClient<Database>, origin: () =
       const { error } = await client.auth.updateUser({ password });
       if (error) throw error;
     },
+    async deleteAccount(password) {
+      const { error } = await client.functions.invoke('delete-account', { body: { password } });
+      if (error) {
+        const response = 'context' in error ? error.context : undefined;
+        if (response instanceof Response && response.status === 401) throw { code: 'invalid_credentials' };
+        throw error;
+      }
+      await client.auth.signOut({ scope: 'local' });
+    },
     async signOut() {
       let current=sessionSnapshot;
       try{const {data}=await pushTimeout(client.auth.getSession());current=data.session??current;}catch{}

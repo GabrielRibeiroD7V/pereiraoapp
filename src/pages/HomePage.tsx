@@ -10,6 +10,7 @@ export function HomePage() {
   return (
     <div className="home-page">
       <div className="home-content">
+        {state?.accountDeleted === true && <p role="status" className="form-notice">Sua conta foi excluída.</p>}
         {state?.emailConfirmed === true && (
           <div className="form-notice">
             <p role="status">E-mail confirmado. Você já pode usar o Pereirão.</p>

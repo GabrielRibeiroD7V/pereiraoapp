@@ -6,6 +6,7 @@ import {usePush} from './PushProvider';
 import {usePwa,InstallAppAccess,VersionDiagnostics} from '../pwa/PwaProvider';
 import {useInstallOpportunity} from '../pwa/useInstallOpportunity';
 import {usePushVisit} from './usePushVisit';
+import { DeleteAccountControl } from '../auth/DeleteAccountControl';
 import {PageHeader} from '../components/PageHeader';
 const settings='/conta/configuracoes/notificacoes';
 const login=`/entrar?${new URLSearchParams({next:settings})}`;
@@ -38,7 +39,7 @@ export function PushControl({compact=false}:{compact?:boolean}){
     </>}
   </div>;
 }
-export function AccountSettingsPage(){return <><PageHeader title="Configurações"/><Link className="button button--secondary" to={settings}><Bell size={18} aria-hidden="true"/>Notificações</Link></>;}
+export function AccountSettingsPage(){return <><PageHeader title="Configurações"/><Link className="button button--secondary" to={settings}><Bell size={18} aria-hidden="true"/>Notificações</Link><DeleteAccountControl /></>;}
 export function NotificationSettingsPage(){return <div className="notification-settings"><Link className="back-link" to="/conta/configuracoes">Voltar às configurações</Link><PageHeader title="Notificações"/><p>Gerencie as mensagens Push deste dispositivo. A permissão do navegador e a inscrição vinculada à sua conta precisam estar confirmadas.</p><PushControl/><p className="field-help">A tela bloqueada mostra um aviso de nova mensagem, sem o nome ou o texto privado. Abra o PEREIRÃO para ler a conversa. Alterar esta preferência não afeta seus outros dispositivos.</p><VersionDiagnostics/></div>;}
 
 export function PushSafetyNotice(){
