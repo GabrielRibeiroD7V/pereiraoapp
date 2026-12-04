@@ -37,7 +37,7 @@ try {
     if (file.endsWith('_business_working_hours.sql')) continue; // Depende dos helpers de publicação aberta, aplicados abaixo.
     if(file.endsWith('_business_team_location.sql'))continue;
     if(file.endsWith('_admin_oneoff_payment_tests.sql')||file.endsWith('_admin_oneoff_rejected_checkout_recovery.sql')||file.endsWith('_admin_oneoff_payer_rejection_recovery.sql'))continue;
-    if(file.endsWith('_marketplace_sixteen_categories.sql') || file.endsWith('_expand_local_service_categories.sql') || file.endsWith('_search_prefix_and_new_categories.sql'))continue; // Depende de offers_unified_search, aplicada abaixo.
+    if(file.endsWith('_marketplace_sixteen_categories.sql') || file.endsWith('_expand_local_service_categories.sql') || file.endsWith('_search_prefix_and_new_categories.sql') || file.endsWith('_beach_tennis_category.sql'))continue; // Depende de offers_unified_search, aplicada abaixo.
     if (file.endsWith('_admin_monetization_policy.sql')) continue;
     if (file.endsWith('_sandbox_monthly_1990.sql')) continue;
     if (file.endsWith('_offers_unified_search.sql') || file.endsWith('_realtime_messaging_and_notifications.sql')) continue;
@@ -142,6 +142,9 @@ try {
   const searchPrefix = readdirSync('supabase/migrations').find(file => file.endsWith('_search_prefix_and_new_categories.sql'));
   run(executable('psql'), [...args,'-f',resolve('supabase/migrations',searchPrefix)],true);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/search_prefix_and_new_categories.sql')]);
+  const beachTennis = readdirSync('supabase/migrations').find(file => file.endsWith('_beach_tennis_category.sql'));
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations',beachTennis)],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/beach_tennis_category.sql')]);
   console.log('SQL e RLS: testes concluídos em PostgreSQL isolado; nenhum projeto remoto foi acessado.');
 } finally {
   if (started) run(executable('pg_ctl'), ['-D', join(root, 'data'), '-m', 'immediate', '-w', 'stop'], true);

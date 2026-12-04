@@ -11,7 +11,7 @@ import { useCategoryCatalog } from '../categories/catalog';
 import { formatPrice } from "../work/validation";
 import { useOffers, offersError } from "./OffersProvider";
 import { kindLabel } from "./model";
-import { SearchResultAvatar, SearchSuggestionInput } from "./SearchSuggestions";
+import { isSearchSuggestionTerm, SearchResultAvatar, SearchSuggestionInput } from "./SearchSuggestions";
 import type { ResultKind } from "./model";
 const tabs = [
   ["", "Tudo"],
@@ -56,29 +56,39 @@ export function UnifiedSearch() {
     [market],
   );
   const cities = usePublicQuery("cities", loadCities);
-  const load = useCallback(
-    () =>
-      repository
-        ? repository.search({
-            query: q,
-            city,
-            area,
-            kind,
-            page,
-            providerType: type,
-          })
-        : Promise.resolve([]),
-    [repository, q, city, area, kind, page, type],
-  );
+  const query = term.trim().slice(0, 200);
+  const editing = query !== q;
+  const queryCity = editing ? cityInput || 'todas' : city;
+  const queryArea = editing ? areaInput : area;
+  const queryType = editing ? typeInput : type;
+  const queryPage = editing ? 1 : page;
+  const readyToSearch = !editing || isSearchSuggestionTerm(query);
+  const load = useCallback(async (signal: AbortSignal) => {
+    if (!repository || !readyToSearch) return [];
+    if (editing) {
+      await new Promise<void>(resolve => {
+        const timer = window.setTimeout(resolve, 250);
+        signal.addEventListener('abort', () => { window.clearTimeout(timer); resolve(); }, { once: true });
+      });
+    }
+    if (signal.aborted) return [];
+    return repository.search({
+      query, city: queryCity, area: queryArea, kind, page: queryPage, providerType: queryType,
+    }, signal);
+  }, [repository, readyToSearch, editing, query, queryCity, queryArea, kind, queryPage, queryType]);
   const state = usePublicQuery(
-    JSON.stringify([q, city, area, kind, page, type]),
+    JSON.stringify([query, queryCity, queryArea, kind, queryPage, queryType]),
     load,
   );
-  function changeTab(value: string) {
-    const next = new URLSearchParams(params);
-    next.set("resultado", value);
-    next.delete("pagina");
-    setParams(next);
+  function searchParams(resultKind: string, resultPage = 1) {
+    const next = new URLSearchParams();
+    if (query) next.set('q', query);
+    next.set('cidade', cityInput || 'todas');
+    if (areaInput) next.set('categoria', areaInput);
+    if (typeInput) next.set('tipo', typeInput);
+    if (resultKind) next.set('resultado', resultKind);
+    if (resultPage > 1) next.set('pagina', String(resultPage));
+    return next;
   }
   return (
     <div className="public-marketplace">
@@ -91,23 +101,14 @@ export function UnifiedSearch() {
         className="public-filters"
         onSubmit={(e) => {
           e.preventDefault();
-          const values = new FormData(e.currentTarget),
-            next = new URLSearchParams();
-          if (term.trim()) next.set("q", term.trim());
-          next.set("cidade", cityInput || "todas");
-          const a = String(values.get("area") ?? "");
-          if (a) next.set("categoria", a);
-          const t = String(values.get("tipo") ?? "");
-          if (t) next.set("tipo", t);
-          if (kind) next.set("resultado", kind);
-          setParams(next);
+          setParams(searchParams(kind));
         }}
       >
         <div className="form-field public-search-input">
           <label htmlFor="offers-query">O que você procura?</label>
           <SearchSuggestionInput id="offers-query" value={term} onChange={setTerm}
             city={cityInput || 'todas'} area={areaInput} kind={kind} providerType={typeInput}
-            submitted={q} placeholder="Telhados, câmera, tinta…" />
+            submitted={q} liveResults={state.data ?? []} placeholder="Telhados, câmera, tinta…" />
         </div>
         <label className="form-field">
           Área
@@ -160,17 +161,17 @@ export function UnifiedSearch() {
             key={id}
             type="button"
             aria-pressed={kind === id}
-            onClick={() => changeTab(id)}
+            onClick={() => setParams(searchParams(id))}
           >
             {label}
           </button>
         ))}
       </nav>
-      <QueryStatus {...state} />
+      {readyToSearch ? <QueryStatus {...state} /> : <p role="status">Digite pelo menos três caracteres para ver resultados.</p>}
       {(catalog.error || state.error) && (
         <p role="status">{offersError(catalog.error || state.error)}{catalog.error && <button type="button" className="text-link" onClick={catalog.retry}>Recarregar categorias</button>}</p>
       )}
-      {state.data && (
+      {readyToSearch && state.data && (
         <>
           <p className="field-help">
             Correspondência no nome primeiro; somente atividades declaradas.
@@ -182,13 +183,13 @@ export function UnifiedSearch() {
           <ul className="offer-search-results">
             {state.data.slice(0, 20).map((r) => (
               <li key={`${r.kind}:${r.url}`}>
-                <div className="search-result-heading">
+                <Link className="search-result-heading" aria-label={r.title} to={r.url}>
                   <SearchResultAvatar result={r} />
                   <div>
                     <span className="offer-kind">{kindLabel[r.kind]}</span>
-                    <h2><Link to={r.url}>{r.title}</Link></h2>
+                    <h2>{r.title}</h2>
                   </div>
-                </div>
+                </Link>
                 <p>{r.author}</p>
                 <p>{r.description}</p>
                 {r.pricing_type && (
@@ -200,13 +201,9 @@ export function UnifiedSearch() {
             ))}
           </ul>
           <Pagination
-            page={page}
+            page={queryPage}
             hasNext={state.data.length > 20}
-            onChange={(p) => {
-              const next = new URLSearchParams(params);
-              next.set("pagina", String(p));
-              setParams(next);
-            }}
+            onChange={(p) => setParams(searchParams(kind, p))}
             label="resultados"
           />
         </>

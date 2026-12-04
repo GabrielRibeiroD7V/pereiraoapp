@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ProfileAvatar } from '../components/ProfileAvatar';
 import { PublicImage } from '../marketplace/PublicImage';
@@ -14,21 +14,26 @@ export function SearchResultAvatar({ result }: { result: SearchResult }) {
   </span>;
 }
 
-export function SearchSuggestionInput({ id, value, onChange, placeholder, city, area = '', kind = '', providerType = '', submitted = '' }: {
+export const isSearchSuggestionTerm = (value: string) => value.replace(/[^\p{L}\p{N}]/gu, '').length >= 3;
+
+export function SearchSuggestionInput({ id, value, onChange, placeholder, city, area = '', kind = '', providerType = '', submitted = '', liveResults }: {
   id: string;
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
   submitted?: string;
+  liveResults?: SearchResult[];
 } & Pick<OfferFilters, 'city'> & Partial<Pick<OfferFilters, 'area' | 'kind' | 'providerType'>>) {
   const repository = useOffers(), listId = useId();
+  const field = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [response, setResponse] = useState<{ key: string; results: SearchResult[] } | null>(null);
   const query = value.trim().slice(0, 200);
   const key = JSON.stringify([query, city, area, kind, providerType]);
-  const eligible = open && query !== submitted && query.replace(/[^\p{L}\p{N}]/gu, '').length >= 3;
+  const eligible = open && query !== submitted && isSearchSuggestionTerm(query);
+  const usesLiveResults = liveResults !== undefined;
   useEffect(() => {
-    if (!eligible || !repository) return;
+    if (usesLiveResults || !eligible || !repository) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
@@ -39,10 +44,20 @@ export function SearchSuggestionInput({ id, value, onChange, placeholder, city, 
       }
     }, 250);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [eligible, repository, key, query, city, area, kind, providerType]);
-  const results = eligible && response?.key === key ? response.results : [];
-  return <div className="search-suggestion-field"
-    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
+  }, [usesLiveResults, eligible, repository, key, query, city, area, kind, providerType]);
+  useEffect(() => {
+    if (!open) return;
+    function dismissOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !field.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', dismissOutside);
+    return () => document.removeEventListener('pointerdown', dismissOutside);
+  }, [open]);
+  const results = eligible ? (liveResults ?? (response?.key === key ? response.results : [])).slice(0, 5) : [];
+  return <div className="search-suggestion-field" ref={field}
+    onBlur={event => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    }}
     onKeyDown={event => {
       if (event.key === 'Escape' && open) {
         event.preventDefault();
@@ -56,7 +71,12 @@ export function SearchSuggestionInput({ id, value, onChange, placeholder, city, 
     <span className="visually-hidden" role="status">{results.length ? results.length + ' sugestões de busca' : ''}</span>
     {results.length > 0 && <ul id={listId} className="search-suggestions" aria-label="Sugestões de busca">
       {results.map(result => <li key={result.kind + ':' + result.url}>
-        <Link to={result.url} onClick={() => setOpen(false)}>
+        <Link to={result.url}
+          onPointerDown={event => {
+            // O toque no Safari pode desfocar o campo antes de o link receber o clique.
+            if (event.button === 0) event.preventDefault();
+          }}
+          onClick={() => setOpen(false)}>
           <SearchResultAvatar result={result} />
           <span><strong>{result.title}</strong><small>{kindLabel[result.kind]}</small></span>
         </Link>
