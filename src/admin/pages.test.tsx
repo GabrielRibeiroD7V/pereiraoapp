@@ -71,9 +71,11 @@ describe("administração protegida", () => {
   it("mostra métricas reais do adaptador e identifica métricas indisponíveis", async () => {
     open("/admin", adminFixture({ pendingPosts: true }));
     expect(await screen.findByText("Usuários cadastrados")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Ainda não existem eventos confiáveis/),
-    ).toBeInTheDocument();
+    const unavailable = screen.getByText(/Usuários ativos em 7 e 30 dias: indisponível/);
+    const more = screen.getByText("Ver todos os indicadores");
+    expect(more.closest("details")).not.toHaveAttribute("open");
+    fireEvent.click(more);
+    expect(unavailable).toBeVisible();
     expect(
       screen.getByText(/Publicações aguardam a ativação/),
     ).toBeInTheDocument();
