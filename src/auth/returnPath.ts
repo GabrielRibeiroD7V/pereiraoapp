@@ -8,6 +8,7 @@ export function safeReturnPath(value: string | null) {
   return value &&
     ([
       "/admin",
+      "/admin/",
       "/conta",
       "/conta/publicacoes",
       "/conta/assinaturas",

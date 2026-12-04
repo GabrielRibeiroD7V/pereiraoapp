@@ -157,6 +157,9 @@ const PublicWorkPage = lazy(() =>
   })),
 );
 
+const AdminInstallPage = lazy(() =>
+  import("../admin/AdminInstallPage").then((module) => ({ default: module.AdminInstallPage })),
+);
 const AdminPage = lazy(() =>
   import("../admin/AdminPage").then((module) => ({
     default: module.AdminPage,
@@ -209,6 +212,9 @@ const titles: Record<string, string> = {
   "/conta/configuracoes": "Configurações",
   "/conta/configuracoes/notificacoes": "Notificações",
   "/admin": "Administração",
+  "/admin/": "Administração",
+  "/admin/instalar": "Instalar Pereirão Admin",
+  "/admin/entrar": "Entrar no Pereirão Admin",
   "/conta/assinaturas": "Assinaturas",
   "/mensagens": "Mensagens",
 };
@@ -296,7 +302,9 @@ function AppRoutes() {
 
   return (
     <Routes>
-      <Route element={<RequireAuth />}>
+      <Route path="/admin/instalar" element={<Suspense fallback={<LoadingState>Carregando instalação…</LoadingState>}><AdminInstallPage /></Suspense>} />
+      <Route path="/admin/entrar" element={<main className="page-container"><Suspense fallback={<LoadingState>Carregando acesso…</LoadingState>}><AuthPage mode="login" defaultNext="/admin/" /></Suspense></main>} />
+      <Route element={<RequireAuth loginPath="/admin/entrar" />}>
         <Route
           path="/admin"
           element={

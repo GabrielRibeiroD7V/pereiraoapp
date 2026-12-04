@@ -40,6 +40,14 @@ describe("administração protegida", () => {
     expect(safeReturnPath("/admin")).toBe("/admin");
     expect(safeReturnPath("/admin-malicioso")).toBe("/conta");
   });
+  it("oferece instalação separada sem consultar dados privados e mantém o link de entrada", async () => {
+    const fixture = adminFixture();
+    const query = vi.spyOn(fixture.repo, "query");
+    open("/admin/instalar", fixture, true);
+    expect(await screen.findByRole("heading", { name: "Instalar Pereirão Admin" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Acessar o painel" })).toHaveAttribute("href", "/admin/");
+    expect(query).not.toHaveBeenCalled();
+  });
   it("nega usuário comum antes de consultar dados", async () => {
     const f = adminFixture({ allowed: false });
     const query = vi.spyOn(f.repo, "query");
@@ -63,9 +71,11 @@ describe("administração protegida", () => {
   it("mostra métricas reais do adaptador e identifica métricas indisponíveis", async () => {
     open("/admin", adminFixture({ pendingPosts: true }));
     expect(await screen.findByText("Usuários cadastrados")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Ainda não existem eventos confiáveis/),
-    ).toBeInTheDocument();
+    const unavailable = screen.getByText(/Usuários ativos em 7 e 30 dias: indisponível/);
+    const more = screen.getByText("Ver todos os indicadores");
+    expect(more.closest("details")).not.toHaveAttribute("open");
+    fireEvent.click(more);
+    expect(unavailable).toBeVisible();
     expect(
       screen.getByText(/Publicações aguardam a ativação/),
     ).toBeInTheDocument();

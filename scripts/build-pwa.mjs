@@ -29,7 +29,8 @@ export async function buildPwa(directory = resolve("dist")) {
   const hash = createHash("sha256")
     .update(index)
     .update(template)
-    .update(await readFile(resolve(directory, "manifest.webmanifest")));
+    .update(await readFile(resolve(directory, "manifest.webmanifest")))
+    .update(await readFile(resolve(directory, "admin.webmanifest")));
   for (const file of staticFiles)
     hash.update(file).update(await readFile(resolve(directory, file)));
   const version = hash.digest("hex").slice(0, 20);
@@ -40,7 +41,12 @@ export async function buildPwa(directory = resolve("dist")) {
       JSON.stringify(staticFiles.map((file) => "/" + file)),
     );
   await writeFile(resolve(directory, "sw.js"), worker);
-  await writeFile(indexPath, index.replace('</head>', `<meta name="pereirao-build" content="${version}">\n</head>`));
+  const shell = index.replace('</head>', `<meta name="pereirao-build" content="${version}">\n</head>`);
+  await writeFile(indexPath, shell);
+  await writeFile(resolve(directory, "admin-shell.html"), shell
+    .replace('/manifest.webmanifest', '/admin.webmanifest')
+    .replace('name="apple-mobile-web-app-title" content="PEREIRÃO"', 'name="apple-mobile-web-app-title" content="Pereirão Admin"')
+    .replace(/<title>[^<]*<\/title>/, '<title>Pereirão Admin</title>'));
   await writeFile(resolve(directory, "version.json"), JSON.stringify({ version }));
   return { version, assets: staticFiles.length };
 }

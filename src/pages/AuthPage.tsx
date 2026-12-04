@@ -12,14 +12,14 @@ const titles: Record<Mode, string> = {
   login: 'Entrar', signup: 'Criar conta', recovery: 'Recuperar senha', password: 'Definir nova senha',
 };
 
-export function AuthPage({ mode }: { mode: Mode }) {
+export function AuthPage({ mode, defaultNext }: { mode: Mode; defaultNext?: string }) {
   const { gateway, session, loading } = useAuth();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const next = safeReturnPath(params.get('next'));
+  const next = safeReturnPath(params.get('next') ?? defaultNext ?? null);
   const registeringBusiness = next === '/conta/profissional';
   const description = registeringBusiness && mode === 'login'
     ? 'Entre ou crie uma conta para cadastrar seu negócio. Se você já tem um perfil profissional, vamos abrir a Central do Perfil.'
