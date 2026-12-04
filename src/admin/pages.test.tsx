@@ -40,13 +40,24 @@ describe("administração protegida", () => {
     expect(safeReturnPath("/admin")).toBe("/admin");
     expect(safeReturnPath("/admin-malicioso")).toBe("/conta");
   });
-  it("oferece instalação separada sem consultar dados privados e mantém o link de entrada", async () => {
-    const fixture = adminFixture();
-    const query = vi.spyOn(fixture.repo, "query");
-    open("/admin/instalar", fixture, true);
-    expect(await screen.findByRole("heading", { name: "Instalar Pereirão Admin" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "Acessar o painel" })).toHaveAttribute("href", "/admin/");
+  it("pede login para instalar o painel e preserva o retorno", async () => {
+    open("/admin/instalar", adminFixture(), true);
+    expect(await screen.findByRole("heading", { name: "Entrar" })).toBeVisible();
+    expect(safeReturnPath("/admin/instalar")).toBe("/admin/instalar");
+    expect(document.querySelector('link[href="/admin.webmanifest"]')).toBeNull();
+  });
+  it("reserva a instalação administrativa à conta autorizada", async () => {
+    const denied = open("/admin/instalar", adminFixture({ allowed: false }));
+    const query = vi.spyOn(denied.repo, "query");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Acesso restrito");
+    expect(document.querySelector('link[href="/admin.webmanifest"]')).toBeNull();
     expect(query).not.toHaveBeenCalled();
+  });
+  it("ativa o manifesto próprio após verificar a autorização", async () => {
+    open("/admin/instalar");
+    expect(await screen.findByRole("heading", { name: "Instalar Pereirão Admin" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Acessar o painel" })).toHaveAttribute("href", "/admin/painel");
+    await waitFor(() => expect(document.querySelector('link[rel="manifest"][href="/admin.webmanifest"]')).not.toBeNull());
   });
   it("nega usuário comum antes de consultar dados", async () => {
     const f = adminFixture({ allowed: false });

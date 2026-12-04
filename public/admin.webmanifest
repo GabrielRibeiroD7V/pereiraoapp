@@ -4,7 +4,7 @@
   "short_name": "Pereirão Admin",
   "description": "Painel administrativo do Pereirão",
   "lang": "pt-BR",
-  "start_url": "/admin/",
+  "start_url": "/admin/painel",
   "scope": "/admin/",
   "display": "standalone",
   "background_color": "#FFFFFF",
