@@ -3,6 +3,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../app/App';
 import type { AuthGateway } from '../auth/types';
+import { clearAuthReturn, rememberAuthReturn } from '../auth/flowState';
+import { emptyHours } from '../hours/model';
+import { emptyPresentation } from '../presentation/model';
 import type { BusinessRow } from '../lib/database.types';
 import type { ProfessionalCatalog, ProfessionalRepository, RegistrationInput } from './types';
 import { emptyRegistration, normalizeRegistration, validateRegistration, createRegistrationSlug } from './validation';
@@ -145,9 +148,32 @@ describe('cadastro progressivo e espaço profissional', () => {
     expect(screen.queryByRole('button', { name: 'Continuar' })).not.toBeInTheDocument();
     expect(repo.createDraft).not.toHaveBeenCalled();
   });
-  it('confirmação de e-mail retorna ao cadastro solicitado', async () => {
-    open(repository(), '/auth/retorno?code=local-test&next=%2Fconta%2Fprofissional%2Fcadastro');
-    expect(await screen.findByRole('radio', { name: 'Profissional autônomo' })).toBeInTheDocument();
+  it('confirmação PKCE usa o destino salvo e recupera o cadastro sem criar outro perfil', async () => {
+    const repo = repository();
+    const auth = gateway(false);
+    repo.registrationBackup = {
+      read: vi.fn(async () => ({
+        input: { ...input, whatsapp: '5567999991234' },
+        step: 3,
+        hours: emptyHours(),
+        attendance: null,
+        presentation: emptyPresentation,
+        presentationDirty: false,
+        checkpoint: null,
+      })),
+      save: vi.fn(async () => {}),
+      clear: vi.fn(async () => {}),
+    };
+    rememberAuthReturn('/conta/profissional/cadastro');
+    try {
+      open(repo, '/auth/retorno?code=local-test', auth);
+      expect(await screen.findByText('Seu progresso foi recuperado.')).toBeVisible();
+      expect(screen.getByLabelText('WhatsApp')).toHaveValue('5567999991234');
+      expect(auth.completeCallback).toHaveBeenCalledWith('local-test');
+      expect(repo.createDraft).not.toHaveBeenCalled();
+    } finally {
+      clearAuthReturn();
+    }
   });
   it('visitante é autenticado e retorna ao cadastro', async () => {
     const repo = repository();
