@@ -157,9 +157,6 @@ const PublicWorkPage = lazy(() =>
   })),
 );
 
-const AdminInstallPage = lazy(() =>
-  import("../admin/AdminInstallPage").then((module) => ({ default: module.AdminInstallPage })),
-);
 const AdminPage = lazy(() =>
   import("../admin/AdminPage").then((module) => ({
     default: module.AdminPage,
@@ -311,11 +308,11 @@ function AppRoutes() {
 
   return (
     <Routes>
-      <Route path="/admin/instalar" element={<Suspense fallback={<LoadingState>Carregando instalação…</LoadingState>}><AdminInstallPage /></Suspense>} />
       <Route path="/admin/entrar" element={<main className="page-container"><Suspense fallback={<LoadingState>Carregando acesso…</LoadingState>}><AuthPage mode="login" defaultNext="/admin/painel" /></Suspense></main>} />
       <Route element={<RequireAuth loginPath="/admin/entrar" />}>
         <Route path="/admin" element={adminPanel} />
         <Route path="/admin/painel" element={adminPanel} />
+        <Route path="/admin/instalar" element={<RouteBoundary><Suspense fallback={<LoadingState>Carregando instalação…</LoadingState>}><AdminPage install /></Suspense></RouteBoundary>} />
       </Route>
       <Route element={<AppShell />}>
         <Route path={routes.home} element={<HomePage />} />

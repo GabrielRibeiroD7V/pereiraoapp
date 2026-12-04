@@ -44,7 +44,7 @@ export async function buildPwa(directory = resolve("dist")) {
   const shell = index.replace('</head>', `<meta name="pereirao-build" content="${version}">\n</head>`);
   await writeFile(indexPath, shell);
   await writeFile(resolve(directory, "admin-shell.html"), shell
-    .replace('/manifest.webmanifest', '/admin.webmanifest')
+    .replace(/<link rel="manifest" href="\/manifest\.webmanifest"\s*\/?>\s*/, '')
     .replace('name="apple-mobile-web-app-title" content="PEREIRÃO"', 'name="apple-mobile-web-app-title" content="Pereirão Admin"')
     .replace(/<title>[^<]*<\/title>/, '<title>Pereirão Admin</title>'));
   await writeFile(resolve(directory, "version.json"), JSON.stringify({ version }));

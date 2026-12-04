@@ -1,3 +1,4 @@
+import { AdminInstallPage } from "./AdminInstallPage";
 import { FinanceArea } from "./FinanceArea";
 import { OneoffPanel } from "./OneoffPanel";
 import { MonetizationPanel } from "./MonetizationPanel";
@@ -135,7 +136,7 @@ function Resource<T>({
     );
   return state.data?.data !== undefined ? children(state.data.data) : null;
 }
-export function AdminPage() {
+export function AdminPage({ install = false }: { install?: boolean }) {
   const repo = useAdmin(),
     { session } = useAuth();
   const accessLoad = useCallback(
@@ -150,6 +151,9 @@ export function AdminPage() {
     [repo],
   );
   const access = usePublicQuery(session?.user.id ?? "", accessLoad);
+  if (install && !access.loading && !access.error && access.data?.allowed) {
+    return <AdminInstallPage />;
+  }
   return (
     <div className="admin-app">
       <a className="skip-link" href="#admin-main">

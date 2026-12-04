@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Brand } from '../components/Brand';
 import { PageHeader } from '../components/PageHeader';
@@ -5,6 +6,19 @@ import { usePwa } from '../pwa/PwaProvider';
 
 export function AdminInstallPage() {
   const { controller, state } = usePwa();
+
+  useEffect(() => {
+    const current = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    const previous = current?.getAttribute('href') ?? null;
+    const manifest = current ?? document.createElement('link');
+    manifest.rel = 'manifest';
+    manifest.setAttribute('href', '/admin.webmanifest');
+    if (!current) document.head.append(manifest);
+    return () => {
+      if (previous) manifest.setAttribute('href', previous);
+      else manifest.remove();
+    };
+  }, []);
 
   return <div className="admin-app">
     <header className="admin-header"><Brand inverse /><span>Administração</span><Link to="/admin/painel">Abrir painel</Link></header>

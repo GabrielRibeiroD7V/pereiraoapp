@@ -10,6 +10,7 @@ export function safeReturnPath(value: string | null) {
       "/admin",
       "/admin/",
       "/admin/painel",
+      "/admin/instalar",
       "/conta",
       "/conta/publicacoes",
       "/conta/assinaturas",

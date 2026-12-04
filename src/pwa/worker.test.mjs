@@ -286,7 +286,7 @@ describe("manifesto e build do PWA", () => {
       const first = await buildPwa(directory),
         same = await buildPwa(directory);
       const adminShell = await readFile(join(directory, "admin-shell.html"), "utf8");
-      expect(adminShell).toContain('href="/admin.webmanifest"');
+      expect(adminShell).not.toContain('href="/admin.webmanifest"');
       expect(adminShell).not.toContain('href="/manifest.webmanifest"');
       expect(adminShell).toContain('<title>Pereirão Admin</title>');
       expect(same.version).toBe(first.version);
