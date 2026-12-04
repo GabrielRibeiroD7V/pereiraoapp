@@ -27,10 +27,6 @@ begin
         select 1 from public.business_members m
         where m.business_id = b.id and m.user_id = new.id and m.role = 'owner'
       )
-      and not exists (
-        select 1 from public.business_members m join auth.users u on u.id = m.user_id
-        where m.business_id = b.id and m.user_id <> new.id and m.role = 'owner' and u.deleted_at is null
-      )
       returning b.id
   )
   update public.work_posts

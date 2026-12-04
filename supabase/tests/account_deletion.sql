@@ -9,7 +9,7 @@ insert into public.businesses(id,name,slug,type,city_id) values
   (:'shared','Shared fixture','delete-shared-fixture','empresa','mundo-novo-ms');
 insert into public.business_members(business_id,user_id,role) values
   (:'exclusive','00000000-0000-4000-8000-00000000d401','owner'),
-  (:'shared','00000000-0000-4000-8000-00000000d401','owner'),
+  (:'shared','00000000-0000-4000-8000-00000000d401','admin'),
   (:'shared','00000000-0000-4000-8000-00000000d402','owner');
 update auth.users set deleted_at=now() where id='00000000-0000-4000-8000-00000000d401';
 
