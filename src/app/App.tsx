@@ -213,6 +213,7 @@ const titles: Record<string, string> = {
   "/conta/configuracoes/notificacoes": "Notificações",
   "/admin": "Administração",
   "/admin/": "Administração",
+  "/admin/painel": "Administração",
   "/admin/instalar": "Instalar Pereirão Admin",
   "/admin/entrar": "Entrar no Pereirão Admin",
   "/conta/assinaturas": "Assinaturas",
@@ -300,25 +301,21 @@ function AppRoutes() {
     document.title = `${pathname.startsWith("/conta/gestao") ? "Minha Gestão" : titles[pathname] ?? (pathname.startsWith("/trabalhos/") ? "Trabalho realizado" : pathname.endsWith("/publicacoes") ? "Publicações" : pathname.startsWith("/prestadores/") ? "Perfil profissional" : pathname.endsWith("/servicos") ? "Meus serviços" : pathname.endsWith("/trabalhos") ? "Fotos e trabalhos" : pathname.startsWith("/conta/profissional") ? "Meu perfil profissional" : "Página não encontrada")} | PEREIRÃO`;
   }, [pathname]);
 
+  const adminPanel = (
+    <RouteBoundary>
+      <Suspense fallback={<LoadingState>Carregando administração…</LoadingState>}>
+        <AdminPage />
+      </Suspense>
+    </RouteBoundary>
+  );
+
   return (
     <Routes>
       <Route path="/admin/instalar" element={<Suspense fallback={<LoadingState>Carregando instalação…</LoadingState>}><AdminInstallPage /></Suspense>} />
-      <Route path="/admin/entrar" element={<main className="page-container"><Suspense fallback={<LoadingState>Carregando acesso…</LoadingState>}><AuthPage mode="login" defaultNext="/admin/" /></Suspense></main>} />
+      <Route path="/admin/entrar" element={<main className="page-container"><Suspense fallback={<LoadingState>Carregando acesso…</LoadingState>}><AuthPage mode="login" defaultNext="/admin/painel" /></Suspense></main>} />
       <Route element={<RequireAuth loginPath="/admin/entrar" />}>
-        <Route
-          path="/admin"
-          element={
-            <RouteBoundary>
-              <Suspense
-                fallback={
-                  <LoadingState>Carregando administração…</LoadingState>
-                }
-              >
-                <AdminPage />
-              </Suspense>
-            </RouteBoundary>
-          }
-        />
+        <Route path="/admin" element={adminPanel} />
+        <Route path="/admin/painel" element={adminPanel} />
       </Route>
       <Route element={<AppShell />}>
         <Route path={routes.home} element={<HomePage />} />

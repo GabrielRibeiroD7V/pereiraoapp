@@ -28,6 +28,7 @@
     { "source": "/api/production-billing-recovery", "destination": "/api/production-billing-recovery" },
     { "source": "/api/admin-oneoff-billing", "destination": "/api/admin-oneoff-billing" },
     { "source": "/api/asaas-admin-oneoff-webhook", "destination": "/api/asaas-admin-oneoff-webhook" },
+    { "source": "/admin/", "destination": "/admin-shell.html" },
     { "source": "/admin", "destination": "/admin-shell.html" },
     { "source": "/admin/:path*", "destination": "/admin-shell.html" },
     { "source": "/(.*)", "destination": "/index.html" }

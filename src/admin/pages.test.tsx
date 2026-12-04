@@ -45,7 +45,7 @@ describe("administração protegida", () => {
     const query = vi.spyOn(fixture.repo, "query");
     open("/admin/instalar", fixture, true);
     expect(await screen.findByRole("heading", { name: "Instalar Pereirão Admin" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "Acessar o painel" })).toHaveAttribute("href", "/admin/");
+    expect(screen.getByRole("link", { name: "Acessar o painel" })).toHaveAttribute("href", "/admin/painel");
     expect(query).not.toHaveBeenCalled();
   });
   it("nega usuário comum antes de consultar dados", async () => {

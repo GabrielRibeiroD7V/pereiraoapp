@@ -268,7 +268,7 @@ describe("manifesto e build do PWA", () => {
   });
   it("instala a Administração com identidade própria e abertura dentro do painel", async () => {
     const manifest = JSON.parse(await readFile("public/admin.webmanifest", "utf8"));
-    expect(manifest).toMatchObject({ id: "/admin/", start_url: "/admin/", scope: "/admin/", display: "standalone", name: "Pereirão Admin" });
+    expect(manifest).toMatchObject({ id: "/admin/", start_url: "/admin/painel", scope: "/admin/", display: "standalone", name: "Pereirão Admin" });
     const config = JSON.parse(await readFile("vercel.json", "utf8"));
     expect(config.rewrites).toContainEqual({ source: "/admin/:path*", destination: "/admin-shell.html" });
   });

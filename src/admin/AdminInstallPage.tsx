@@ -7,7 +7,7 @@ export function AdminInstallPage() {
   const { controller, state } = usePwa();
 
   return <div className="admin-app">
-    <header className="admin-header"><Brand inverse /><span>Administração</span><Link to="/admin/">Abrir painel</Link></header>
+    <header className="admin-header"><Brand inverse /><span>Administração</span><Link to="/admin/painel">Abrir painel</Link></header>
     <main className="admin-main admin-install">
       <PageHeader title="Instalar Pereirão Admin">
         Acesse o painel pelo ícone na tela inicial. Entre com a sua conta administrativa para continuar.
@@ -22,7 +22,7 @@ export function AdminInstallPage() {
         <li>Escolha <strong>Adicionar à Tela de Início</strong>.</li>
         <li>Mantenha <strong>Abrir como App</strong> ativado se aparecer e toque em <strong>Adicionar</strong>.</li>
       </ol> : <p className="field-help">Use <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong> no menu do navegador, quando disponível.</p>}
-      <Link to="/admin/" className="button button--secondary">Acessar o painel</Link>
+      <Link to="/admin/painel" className="button button--secondary">Acessar o painel</Link>
     </main>
   </div>;
 }
