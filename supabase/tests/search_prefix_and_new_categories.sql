@@ -1,0 +1,22 @@
+begin;
+select test.assert_true(private.offer_score('instala came¿?','Instalação de câmeras','','') > 0,'multiple prefixes ignore punctuation');
+select test.assert_true(private.offer_score('eletri','Profissional','Elétrica','') > 0,'category prefix');
+select test.assert_true(private.offer_score(U&'ca\0302meras','Instalação de câmeras','','') > 0,'decomposed accent');
+select test.assert_true(private.offer_score('??','Serviço','','')=0,'punctuation alone is not a match');
+insert into auth.users(id,email_confirmed_at) values('00000000-0000-4000-8000-000000009801',now());
+set local role authenticated;
+set local request.jwt.claim.sub='00000000-0000-4000-8000-000000009801';
+select public.create_business('Forno Busca Fixture','forno-busca-fixture','autonomo','mundo-novo-ms') as bid \gset
+reset role;
+update public.businesses set category_id='eletrica', description='Instalo câmeras', profile_avatar_path=id::text||'/profile/00000000-0000-4000-8000-000000009802.webp' where id=:'bid';
+set local role anon;
+set local request.jwt.claim.sub='';
+select test.assert_true(not exists(select 1 from jsonb_array_elements(public.search_unified('came','','','provider')) as items(item) where item->>'id'=:'bid'),'draft profile and photo hidden');
+reset role;
+update public.businesses set status='published' where id=:'bid';
+set local role anon;
+select test.assert_true(exists(select 1 from jsonb_array_elements(public.search_unified('came','mundo-novo-ms','','provider')) as items(item) where item->>'id'=:'bid' and item->>'avatar_path'=:'bid'||'/profile/00000000-0000-4000-8000-000000009802.webp'),'provider matches public bio and includes photo');
+select test.assert_true(exists(select 1 from jsonb_array_elements(public.search_unified('eletri??','mundo-novo-ms','','provider')) as items(item) where item->>'id'=:'bid'),'provider matches category without accents');
+select test.assert_true((select count(*)=2 from public.categories where id in ('personal-trainer','digitalizacao') and active),'new active categories');
+select test.assert_true((select count(*)=2 from public.offer_areas where id in ('personal-trainer','digitalizacao') and active),'new active offer areas');
+rollback;

@@ -1,7 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi } from "vitest";
 import { OfferEditor } from "./OfferEditor";
+import { MarketplaceProvider } from "../marketplace/MarketplaceProvider";
+import { marketplaceFixture } from "../test/marketplaceFixtures";
 import { UnifiedSearch } from "./UnifiedSearch";
 import { OffersProvider } from "./OffersProvider";
 import type { Offer, OfferCatalog, OffersRepository } from "./model";
@@ -146,6 +148,38 @@ describe("ofertas reais, sem inferir tipo pela categoria", () => {
     expect(screen.getByText("Tintas")).toBeInTheDocument();
     expect(screen.queryByText("Limpeza de telhados")).not.toBeInTheDocument();
     expect(screen.getByText(/Sem carrinho/)).toBeVisible();
+  });
+  it("sugere um profissional antes do envio e mostra sua logo na sugestão e no resultado", async () => {
+    const repo = fixtureOffers();
+    const businessId = "00000000-0000-4000-8000-000000009801";
+    const path = businessId + "/profile/00000000-0000-4000-8000-000000009802.webp";
+    const market = marketplaceFixture();
+    const getImageUrl = vi.spyOn(market, "getImageUrl");
+    vi.mocked(repo.search).mockImplementation(async filters => filters.query.startsWith("came") ? [{
+      id: businessId, kind: "provider", title: "Forno Instalações", description: "Instalação de câmeras",
+      author: "Forno Instalações", url: "/prestadores/forno", business_id: businessId,
+      avatar_path: path, price_amount_cents: null, pricing_type: null, score: 75,
+    }] : []);
+    render(<MemoryRouter initialEntries={["/buscar?cidade=guaira-pr"]}>
+      <MarketplaceProvider repository={market}>
+        <OffersProvider repository={repo}><UnifiedSearch /></OffersProvider>
+      </MarketplaceProvider>
+    </MemoryRouter>);
+    const input = screen.getByRole("searchbox");
+    fireEvent.change(input, { target: { value: "ca" } });
+    expect(screen.queryByRole("list", { name: "Sugestões de busca" })).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "came" } });
+    const suggestions = await screen.findByRole("list", { name: "Sugestões de busca" });
+    const result = within(suggestions).getByRole("link", { name: /Forno Instalações/ });
+    expect(result).toHaveAttribute("href", "/prestadores/forno");
+    expect(repo.search).toHaveBeenLastCalledWith(expect.objectContaining({ query: "came", city: "guaira-pr" }), expect.any(AbortSignal));
+    await waitFor(() => expect(result.querySelector("img")).toBeInTheDocument());
+    expect(getImageUrl).toHaveBeenCalledWith(businessId, path);
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(suggestions).not.toBeInTheDocument();
+    fireEvent.submit(input.closest("form")!);
+    const fullResult = await screen.findByRole("heading", { name: "Forno Instalações" });
+    await waitFor(() => expect(fullResult.closest("li")?.querySelector("img")).toBeInTheDocument());
   });
   it("mostra subcategorias da área escolhida e preserva a cidade ao tocar", async () => {
     const repo = fixtureOffers();
