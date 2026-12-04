@@ -7,6 +7,10 @@ describe('horários e fuso',()=>{
  it('não inventa horários para perfil sem cadastro',()=>{expect(validateHours(emptyHours())).toBe('');expect(openAt(emptyHours())).toBeNull();expect(validateHours({...emptyHours(),enabled:true})).toMatch(/pelo menos um dia/);});
  it('aceita intervalos de almoço e rejeita sobreposição e horário inválido',()=>{const v=configured();expect(validateHours(v)).toBe('');v.schedule[1]![1]!.start='11:00';expect(validateHours(v)).toMatch(/sobrepostos/);v.schedule[1]![1]!.start='25:00';expect(validateHours(v)).toMatch(/Preencha/);});
  it('respeita abertura inclusiva, fechamento exclusivo e intervalo',()=>{const h=configured();expect(openAt(h,new Date('2026-11-23T12:00:00Z'))).toBe(true);expect(openAt(h,new Date('2026-11-23T16:00:00Z'))).toBe(false);expect(openAt(h,new Date('2026-11-23T17:00:00Z'))).toBe(true);expect(openAt(h,new Date('2026-11-23T22:00:00Z'))).toBe(false);});
+ it('usa o fuso do Paraguai para novos horários em Canindeyú', () => {
+  expect(emptyHours('PY').timezone).toBe('America/Asuncion');
+  expect(openAt({...configured(),timezone:'America/Asuncion'}, new Date('2026-11-23T11:30:00Z'))).toBe(true);
+ });
  it('usa fuso do negócio, não o fuso do visitante',()=>{const h=configured(),at=new Date('2026-11-23T11:30:00Z');expect(openAt(h,at)).toBe(false);expect(openAt({...h,timezone:'America/Sao_Paulo'},at)).toBe(true);});
  it('calcula madrugada e detecta sobreposição na virada da semana',()=>{const h={...emptyHours(),enabled:true};h.schedule[6]=[{start:'22:00',end:'06:00'}];expect(openAt(h,new Date('2026-11-22T05:00:00Z'))).toBe(true);expect(openAt(h,new Date('2026-11-22T10:00:00Z'))).toBe(false);h.schedule[0]=[{start:'05:00',end:'07:00'}];expect(validateHours(h)).toMatch(/sobrepostos/);});
  it('24 horas é explícito e funciona no dia seguinte',()=>{const h={...emptyHours(),enabled:true};h.schedule[1]=[{start:'08:00',end:'08:00'}];expect(periodLabel(h.schedule[1][0]!)).toBe('24 horas');expect(openAt(h,new Date('2026-11-24T11:59:00Z'))).toBe(true);expect(openAt(h,new Date('2026-11-24T12:00:00Z'))).toBe(false);expect(periodLabel({start:'22:00',end:'06:00'})).toContain('dia seguinte');});

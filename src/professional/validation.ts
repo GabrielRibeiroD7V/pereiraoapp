@@ -25,7 +25,7 @@ export function validateRegistration(input: RegistrationInput, catalog: Professi
   if (data.areaCityIds.some((id) => !catalog.cities.some((city) => city.id === id))) return 'Selecione apenas cidades disponíveis para atendimento.';
   if (data.description.length > 3000) return 'A descrição deve ter até 3000 caracteres.';
   if (step < 3) return null;
-  if (input.whatsapp.trim() && !/^[1-9][0-9]{9,14}$/.test(data.whatsapp)) return 'Informe o WhatsApp com código do país e DDD (ex.: 55…).';
+  if (input.whatsapp.trim() && !/^[1-9][0-9]{9,14}$/.test(data.whatsapp)) return 'Informe o WhatsApp com o código do país e o número completo (ex.: +55 ou +595).';
   if (data.instagram && !/^[A-Za-z0-9._]{1,30}$/.test(data.instagram)) return 'Informe apenas o usuário do Instagram, sem o endereço do site.';
   if (data.legalName.length > 200) return 'A razão social deve ter até 200 caracteres.';
   if (input.type === 'empresa' && input.taxId.trim() && !/^\d{14}$/.test(data.taxId)) return 'O CNPJ deve conter 14 números, conforme o formato aceito neste cadastro.';

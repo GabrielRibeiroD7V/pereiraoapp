@@ -56,7 +56,7 @@ export function PresenceEditor(){
  {(error||failure)&&!member&&!photo&&<p className="form-error" role="alert">{failure||error}</p>}{message&&<p className="form-notice" role="status">{message}</p>}
  {!data&&!error&&<p role="status">Carregando dados salvos…</p>}
  {data&&repository&&business&&catalog&&<>
- <form className="auth-form" onSubmit={e=>{e.preventDefault();const text=locationError(location);if(text){setFailure(text);return;}void run(()=>repository.command(businessId,'location',{...location}),'Local de atendimento salvo.');}}><fieldset disabled={pending}><legend>Atendimento e endereço</legend>
+ <form className="auth-form" onSubmit={e=>{e.preventDefault();const text=locationError(location, catalog.cities.find(city => city.id === location.city_id)?.state_code);if(text){setFailure(text);return;}void run(()=>repository.command(businessId,'location',{...location}),'Local de atendimento salvo.');}}><fieldset disabled={pending}><legend>Atendimento e endereço</legend>
  <AttendanceFields location={location} update={update} catalog={catalog}/>
  <div className="work-actions"><button className="button button--primary" disabled={pending||!dirty}>Salvar atendimento</button><button type="button" className="button button--secondary" disabled={pending||!dirty} onClick={()=>setLocation({...emptyLocation,...data.location,city_id:data.location?.city_id??''})}>Cancelar alterações</button></div>
  </fieldset></form>

@@ -1,8 +1,8 @@
 export type Period={start:string;end:string};
 export type WorkingHours={enabled:boolean;timezone:string;schedule:Period[][];acceptsOutsideHours:boolean;updatedAt:string|null};
 export const weekdays=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
-export const timezones=[{id:'America/Campo_Grande',label:'Mato Grosso do Sul'},{id:'America/Sao_Paulo',label:'Paraná'}];
-export const emptyHours=(state='MS'):WorkingHours=>({enabled:false,timezone:state==='PR'?'America/Sao_Paulo':'America/Campo_Grande',schedule:Array.from({length:7},()=>[]),acceptsOutsideHours:false,updatedAt:null});
+export const timezones=[{id:'America/Campo_Grande',label:'Mato Grosso do Sul'},{id:'America/Sao_Paulo',label:'Paraná'},{id:'America/Asuncion',label:'Paraguai'}];
+export const emptyHours=(state='MS'):WorkingHours=>({enabled:false,timezone:state==='PR'?'America/Sao_Paulo':state==='PY'?'America/Asuncion':'America/Campo_Grande',schedule:Array.from({length:7},()=>[]),acceptsOutsideHours:false,updatedAt:null});
 const minutes=(s:string)=>Number(s.slice(0,2))*60+Number(s.slice(3));
 export function validateHours(value:WorkingHours):string{
  if(!timezones.some(t=>t.id===value.timezone))return 'Selecione um fuso disponível.';

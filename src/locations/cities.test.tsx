@@ -49,6 +49,20 @@ describe('seletores regionais', () => {
     expect(screen.getByLabelText('Estado')).toHaveValue('SC');
     expect(screen.queryByRole('option',{name:'MS'})).not.toBeInTheDocument();
   });
+  it('mostra Canindeyú na seleção e filtra os municípios paraguaios', () => {
+    const salto = { id: 'salto-del-guaira-py', name: 'Salto del Guairá', stateCode: 'PY' };
+    function City() {
+      const [value, setValue] = useState('guaira-pr');
+      return <CitySelect id="city" label="Cidade" cities={[...regionalCities, salto]} value={value} onChange={setValue} />;
+    }
+    render(<City />);
+    expect(screen.getByRole('option', { name: 'Canindeyú, Paraguai' })).toHaveValue('PY');
+    fireEvent.change(screen.getByLabelText('Estado ou região'), { target: { value: 'PY' } });
+    fireEvent.change(screen.getByLabelText('Cidade'), { target: { value: salto.id } });
+    expect(screen.getByLabelText('Cidade')).toHaveValue(salto.id);
+    expect(screen.queryByRole('option', { name: 'Guaíra/PR' })).not.toBeInTheDocument();
+    expect(matchesCity(salto, 'salto guaira canindeyu')).toBe(true);
+  });
   it('preserva seleções antigas indisponíveis e permite removê-las expressamente',()=>{
     render(<ServiceAreaPicker cities={regionalCities} originId="mundo-novo-ms" selectedIds={['guaira-pr','indisponivel']} onChange={()=>{}}/>);
     expect(screen.getByRole('list',{name:'Cidades adicionais selecionadas'})).toHaveTextContent('Guaíra/PR');
