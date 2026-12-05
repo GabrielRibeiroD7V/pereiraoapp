@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Camera } from 'lucide-react';
 import { Modal } from '../components/Modal';
 import { ManagedBusinessAvatar } from './ManagedBusinessAvatar';
 import { ProfilePhotoFraming } from './ProfilePhotoFraming';
@@ -7,7 +8,7 @@ import { optimizeImage } from './images';
 import type { WorkRepository } from './types';
 
 export function ProfilePhotoPicker({ businessId, resolveBusinessId, path, repository, onSaved, actionLabel = 'Adicionar fotografia' }: {
-  businessId?: string; resolveBusinessId?: () => Promise<string>; path: string | null; repository: WorkRepository; onSaved: (path: string | null) => void; actionLabel?: string;
+  businessId?: string; resolveBusinessId?: () => Promise<string>; path: string | null; repository: WorkRepository; onSaved: (path: string | null) => void; actionLabel?: string | null;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [selection, setSelection] = useState<{ id: string; file: Blob } | null>(null);
@@ -86,8 +87,9 @@ export function ProfilePhotoPicker({ businessId, resolveBusinessId, path, reposi
     {!open && picker}
     <button type="button" className="profile-photo-trigger" aria-label="Alterar foto principal" disabled={pending || processing} onClick={choose}>
       <ManagedBusinessAvatar path={path} />
+      {actionLabel === null && <span className="profile-photo-trigger__edit"><Camera size={15} aria-hidden="true" /></span>}
     </button>
-    <button type="button" className="button button--secondary" disabled={pending || processing} onClick={choose}>{actionLabel}</button>
+    {actionLabel !== null && <button type="button" className="button button--secondary" disabled={pending || processing} onClick={choose}>{actionLabel}</button>}
     {open && <Modal title="Confirmar foto principal" locked={pending} onClose={cancel}>
       {picker}<div aria-busy={pending || processing}><p>Esta é a foto do seu perfil. Ela não será adicionada aos trabalhos ou às publicações.</p>
       {processing && <p role="status">Preparando imagem…</p>}

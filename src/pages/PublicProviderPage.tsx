@@ -16,14 +16,13 @@ import type { ReactNode } from 'react';
 import { useMarketplace } from '../marketplace/MarketplaceProvider';
 import { usePublicQuery } from '../marketplace/usePublicQuery';
 import { PublicImage } from '../marketplace/PublicImage';
-import { ClientProfileHeader, clientBioExcerpt } from '../marketplace/ClientProfileHeader';
+import { ClientProfileHeader, ProfileAttendance, clientBioExcerpt } from '../marketplace/ClientProfileHeader';
 import { QueryStatus } from '../marketplace/QueryStatus';
 import { Pagination } from '../marketplace/Pagination';
 import { SectionTabs } from '../components/SectionTabs';
 import { PageHeader } from '../components/PageHeader';
 import { formatPrice } from '../work/validation';
 import type { PublicPage, PublicPhoto, PublicProvider, PublicService } from '../marketplace/types';
-import type { City } from '../types/domain';
 import { SpecialtyBadges } from '../specialties/SpecialtyBadges';
 import {PublishedWorks} from '../posts/PublishedWorks';
 
@@ -36,6 +35,20 @@ function PagedSection<T>({ title, load, render, empty, firstPage }: { title: str
   useSectionAnchor(title === 'Serviços e preços' && !!state.data);
   return <section id={title==='Serviços e preços'?'servicos':undefined} className="public-profile-section" aria-label={title}><h2>{title}</h2><QueryStatus {...state} />{state.data && <>{state.data.items.length ? render(state.data.items) : <p className="field-help">{empty}</p>}<Pagination page={page} hasNext={state.data.hasNext} onChange={setPage} label={title} /></>}</section>;
 }
+
+function PublicAttendance({ businessId, primaryCityId }: { businessId: string; primaryCityId: string }) {
+  const repository = useMarketplace()!;
+  const [page, setPage] = useState(1);
+  const load = useCallback((signal: AbortSignal) => repository.getAreas(businessId, page, signal), [repository, businessId, page]);
+  const state = usePublicQuery(`profile-areas:${businessId}:${page}`, load);
+  return <ProfileAttendance primaryCityId={primaryCityId} cities={state.data?.items ?? []}>
+    <QueryStatus {...state} />
+    {state.data && !state.error && state.data.items.length === 0 && <p className="field-help">Consulte o prestador sobre as localidades atendidas.</p>}
+    <Pagination page={page} hasNext={!state.error && !!state.data?.hasNext} onChange={setPage} label="cidades atendidas"
+      buttonLabels={{ previous: 'Cidades anteriores', next: 'Mais cidades' }} />
+  </ProfileAttendance>;
+}
+
 function ProfileContent({ provider }: { provider: PublicProvider }) {
   const offers = useProfileOffers(provider.id);
   const repository = useMarketplace()!;
@@ -46,9 +59,6 @@ function ProfileContent({ provider }: { provider: PublicProvider }) {
   const presentation = usePresentation(provider.id, true);
   const services = useCallback((page: number, signal: AbortSignal) => repository.getServices(provider.id, page, signal), [repository, provider.id]);
   const photos = useCallback((page: number, signal: AbortSignal) => repository.getPhotos(provider.id, page, signal), [repository, provider.id]);
-  const areas = useCallback((page: number, signal: AbortSignal) => repository.getAreas(provider.id, page, signal), [repository, provider.id]);
-  const loadFirstAreas = useCallback((signal: AbortSignal) => areas(1, signal), [areas]);
-  const firstAreas = usePublicQuery(`profile-areas:${provider.id}`, loadFirstAreas);
   const loadStats = useCallback((signal: AbortSignal) => repository.getProfileStats ? repository.getProfileStats(provider.id, signal) : Promise.resolve(null), [repository, provider.id]);
   const loadLegacyServices = useCallback((signal: AbortSignal) => offers.available ? Promise.resolve(null) : services(1, signal), [offers.available, services]);
   const stats = usePublicQuery(`profile-stats:${provider.id}`, loadStats);
@@ -60,10 +70,12 @@ function ProfileContent({ provider }: { provider: PublicProvider }) {
     ? offers.services?.map(service => ({ id: offerKey(service), name: service.name }))
     : legacy?.items;
   return <>
-    <ClientProfileHeader name={provider.name} city={provider.city.name + (provider.city.state ? '/' + provider.city.state : '')}
+    <ClientProfileHeader name={provider.name} city={provider.city}
       company={provider.type === 'empresa'} bio={provider.description ?? ''} headline={presentation.data.headline}
       primary={provider.categoryId ? { id: provider.categoryId, name: provider.specialty } : null}
-      additional={provider.additionalSpecialties ?? []} primaryCity={provider.city} attendedCities={firstAreas.data?.items ?? []} moreCities={firstAreas.data?.hasNext}
+      additional={provider.additionalSpecialties ?? []}
+      metrics={{ publications: counters?.publications, services: serviceCount, cities: counters?.cities }}
+      attendance={<PublicAttendance businessId={provider.id} primaryCityId={provider.city.id} />}
       avatar={provider.avatarPath ? <PublicImage businessId={provider.id} path={provider.avatarPath} alt="" avatar /> : <UserRound aria-hidden="true" />}
       menu={<ReportContent kind="business" id={provider.id}/>}
       conversation={<Link className="button button--primary" to={'/mensagens/iniciar/' + provider.id}><MessageCircle size={18} aria-hidden="true" />Conversar</Link>}
@@ -78,14 +90,13 @@ function ProfileContent({ provider }: { provider: PublicProvider }) {
       {id:'servicos',label:'Serviços',icon:<Wrench size={16} aria-hidden="true" />,content:offers.available?<OffersSection business={provider.id} kind="service" state={offers.state} items={offers.services}/>:<PagedSection<PublicService> title="Serviços e preços" load={services} firstPage={{ ...legacyServices, data: legacy }} empty="Nenhum serviço disponível no momento." render={(items) => <ul className="public-services">{items.map((item) => <li key={item.id}><div><h3>{item.name}</h3>{item.description && <p>{item.description}</p>}</div><strong className="service-price">{formatPrice(item.pricing_type, item.price_amount_cents)}</strong></li>)}</ul>} />},
       ...(offers.available?[{id:'produtos',label:'Produtos',content:<OffersSection business={provider.id} kind="product" state={offers.state} items={offers.products}/>}]:[]),
       { id: 'sobre', label: 'Sobre', content: <>
-    <dl className="social-profile-stats" aria-label="Indicadores do perfil"><div><dt>Publicações</dt><dd>{counters?.publications ?? '—'}</dd></div><div><dt>Serviços</dt><dd>{serviceCount ?? '—'}</dd></div><div><dt>Cidades atendidas</dt><dd>{counters?.cities ?? '—'}</dd></div></dl>
     <PresentationIdentity data={presentation.data} company={provider.type === 'empresa'} />
     <SpecialtyBadges primary={provider.categoryId ? { id: provider.categoryId, name: provider.specialty } : null} additional={provider.additionalSpecialties ?? []} />
     {provider.description && provider.description !== clientBioExcerpt(provider.description) && <p className="public-about">{provider.description}</p>}
     {!!featuredServices?.length && <div className="profile-featured-services" aria-label="Principais serviços"><strong>Principais serviços</strong><ul>{featuredServices.slice(0, 3).map(service => <li key={service.id}>{service.name}</li>)}</ul></div>}
     {tab==='sobre'&&<WorkingHoursDisplay businessId={provider.id} publicOnly/>}
     <PresenceSections businessId={provider.id} company={provider.type === 'empresa'}/><PresentationSections data={presentation.data} company={provider.type === 'empresa'} />
-    <div id="atendimento"><PagedSection<City> title="Área de atendimento" load={areas} firstPage={firstAreas} empty="Consulte o prestador sobre as localidades atendidas." render={(items) => <ul className="public-areas">{items.map((item) => <li key={item.id}>{item.name}/{item.state}</li>)}</ul>} /></div>
+    <a className="profile-area-link text-link" href="#atendimento">Consultar cidades atendidas</a>
       </> },
     ]} />
   </>;
