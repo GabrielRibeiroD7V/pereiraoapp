@@ -38,7 +38,7 @@ export function outsideHours(hours:WorkingHours|null,start:string,end:string):bo
 }
 export function when(instant:string,zone:string){return new Intl.DateTimeFormat('pt-BR',{timeZone:zone,dateStyle:'short',timeStyle:'short'}).format(new Date(instant));}
 
-export function shiftReference(date:string,mode:Mode,direction:number){if(mode!=='month')return addDays(date,direction*(mode==='week'?7:1));const d=new Date(date.slice(0,7)+'-01T12:00Z');d.setUTCMonth(d.getUTCMonth()+direction);return d.toISOString().slice(0,10);}
+export function shiftReference(date:string,mode:Mode,direction:number){if(mode!=='month')return addDays(date,direction*(mode==='week'?7:mode==='list'?90:1));const d=new Date(date.slice(0,7)+'-01T12:00Z');d.setUTCMonth(d.getUTCMonth()+direction);return d.toISOString().slice(0,10);}
 
 // Calendar day boundaries can cross historical midnight DST gaps; form wall times stay strict.
 export function dayBoundary(date:string,zone:string){for(let minute=0;minute<=120;minute++){const time=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');const instant=toInstant(date+'T'+time,zone);if(instant)return instant;}return null;}
