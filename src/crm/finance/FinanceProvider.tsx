@@ -11,9 +11,58 @@ export function useFinanceRead<T>(business:string,section:string,payload:Record<
  useEffect(()=>{let live=true;if(!enabled)return;const task=repo?repo.query<T>(business,section,JSON.parse(body)):Promise.reject({code:'PGRST202'});void task.then(data=>{if(live)setState({key,data});}).catch(error=>{if(live)setState({key,error:crmError(error)});});return()=>{live=false;};},[repo,business,section,body,key,enabled]);
  return{data:state.key===key?state.data:undefined,error:state.key===key?state.error:undefined,loading:enabled&&state.key!==key,refresh:useCallback(()=>setRevision(v=>v+1),[])};
 }
-export function useFinanceWrite(business:string){
- const repo=useContext(Context),busy=useRef(false),live=useRef(true),receipt=useRef<{body:string;id:string}|null>(null),[pending,setPending]=useState(false),[error,setError]=useState('');
- useEffect(()=>{live.current=true;return()=>{live.current=false;};},[]);
- async function execute(command:FinanceCommand,id:string,version:number,payload:Record<string,unknown>):Promise<FinanceEntry|null>{if(!repo||busy.current)return null;busy.current=true;setPending(true);setError('');const body=JSON.stringify([business,command,id,version,payload]);if(receipt.current?.body!==body)receipt.current={body,id:crypto.randomUUID()};try{const result=await repo.command(business,command,id,version,receipt.current.id,payload);return live.current?result:null;}catch(cause){if(live.current)setError(crmError(cause));return null;}finally{busy.current=false;if(live.current)setPending(false);}}
- return{execute,pending,error};
+// A transport failure can occur after the database commits. Keep the exact request
+// until the RPC confirms it or returns a definitive rejection.
+type FinanceAttempt = {
+  command: FinanceCommand;
+  id: string;
+  version: number;
+  request: string;
+  payload: Record<string, unknown>;
+};
+
+export function useFinanceWrite(business: string) {
+  const repo = useContext(Context);
+  const busy = useRef(false), live = useRef(true);
+  const retry = useRef<FinanceAttempt | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const [uncertain, setUncertain] = useState(false);
+
+  useEffect(() => {
+    live.current = true;
+    return () => { live.current = false; };
+  }, []);
+
+  async function execute(command: FinanceCommand, id: string, version: number, payload: Record<string, unknown>): Promise<FinanceEntry | null> {
+    if (!repo || busy.current) return null;
+    busy.current = true;
+    setPending(true);
+    setError('');
+    const attempt = retry.current ?? { command, id, version, request: crypto.randomUUID(), payload };
+    try {
+      const result = await repo.command(business, attempt.command, attempt.id, attempt.version, attempt.request, attempt.payload);
+      retry.current = null;
+      if (live.current) setUncertain(false);
+      return live.current ? result : null;
+    } catch (cause) {
+      const code = cause && typeof cause === 'object' && 'code' in cause ? String(cause.code) : '';
+      // SQL validation, authorization and version errors reject the operation.
+      // Missing codes, gateway errors, and timeouts do not prove it was rejected.
+      const unknownOutcome = !/^(22|23|40|42|54|P0)[A-Z0-9]{3}$/.test(code) && code !== 'PGRST202';
+      retry.current = unknownOutcome ? attempt : null;
+      if (live.current) {
+        setUncertain(unknownOutcome);
+        setError(unknownOutcome
+          ? 'Sem confirmação do servidor. Tente confirmar aqui. Se sair do formulário, confira os lançamentos antes de repetir a operação.'
+          : crmError(cause));
+      }
+      return null;
+    } finally {
+      busy.current = false;
+      if (live.current) setPending(false);
+    }
+  }
+
+  return { execute, pending, uncertain, error };
 }

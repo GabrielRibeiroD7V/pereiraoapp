@@ -13,7 +13,14 @@ export type FinanceSummary={result_cents:Cents;received_cents:Cents;spent_cents:
 export interface FinanceRepository{query<T>(business:string,section:string,payload?:Record<string,unknown>):Promise<T>;command(business:string,command:FinanceCommand,id:string,version:number,request:string,payload:Record<string,unknown>):Promise<FinanceEntry>}
 export const statusLabel=(e:Pick<FinanceEntry,'kind'|'status'>)=>({pending:'Pendente',partial:e.kind==='income'?'Recebida parcialmente':'Paga parcialmente',settled:e.kind==='income'?'Recebida':'Paga',cancelled:'Cancelada'}[e.status]);
 export const dateLabel=(d:string)=>d.split('-').reverse().join('/');
-export function parseMoney(raw:string){if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(raw.trim()))return null;const [w,p='']=raw.trim().replace(/\./g,'').split(',');const n=Number(w)*100+Number(p.padEnd(2,'0'));return Number.isSafeInteger(n)&&n>0&&n<=100000000000?n:null;}
+export function parseMoney(raw: string) {
+ const text = raw.trim();
+ const input = /^\d+\.\d{1,2}$/.test(text) ? text.replace('.', ',') : text;
+ if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(input)) return null;
+ const [whole, fraction = ''] = input.replace(/\./g, '').split(',');
+ const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+ return Number.isSafeInteger(cents) && cents > 0 && cents <= 100000000000 ? cents : null;
+}
 export function validDate(d:string){return /^\d{4}-\d{2}-\d{2}$/.test(d)&&d>='2000-01-01'&&d<='2100-12-31'&&Number.isFinite(Date.parse(d+'T12:00Z'))&&new Date(d+'T12:00Z').toISOString().slice(0,10)===d;}
 export function monthRange(d:string){const next=new Date(d.slice(0,7)+'-01T12:00Z');next.setUTCMonth(next.getUTCMonth()+1);next.setUTCDate(0);return{from:d.slice(0,7)+'-01',to:next.toISOString().slice(0,10)};}
 export function validRange(a:string,z:string){return validDate(a)&&validDate(z)&&z>=a&&(Date.parse(z)-Date.parse(a))/86400000<=370;}
