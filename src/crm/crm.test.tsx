@@ -9,7 +9,17 @@ import type {CrmRepository,Client,CrmBusiness} from './model';
 import type {AuthListener} from '../auth/types';
 function setup(path=`/conta/gestao/${crmTenantA}`,repo?:CrmRepository){const f=crmFixture({empty:true}),work=createWorkFixtures(true);let emit:AuthListener=()=>{};work.gateway.subscribe=listener=>{emit=listener;return()=>{};};render(<MemoryRouter initialEntries={[path]}><App authGateway={work.gateway} professionalRepository={work.professional} crmRepository={repo??f.repo} marketplaceRepository={marketplaceFixture()} messageRepository={null}/></MemoryRouter>);return{...f,emit:(...args:Parameters<AuthListener>)=>emit(...args)};}
 it('does not expose the card or operational forms before migration/authorization',async()=>{const repo={businesses:vi.fn().mockRejectedValue({code:'PGRST202'}),query:vi.fn(),command:vi.fn()} as CrmRepository;setup('/conta/gestao',repo);expect(await screen.findByRole('alert')).toHaveTextContent('preparação');expect(screen.queryByRole('button',{name:'Cadastrar cliente'})).not.toBeInTheDocument();expect(repo.query).not.toHaveBeenCalled();});
-it('uses real zero counts in an empty tenant and keeps future modules unavailable',async()=>{setup();await screen.findByText('Vamos cuidar do seu negócio?');expect(await screen.findAllByText('0')).toHaveLength(4);expect(screen.queryByText('Em preparação · próxima fase')).not.toBeInTheDocument();expect(screen.getByRole('link',{name:/Acessar agenda/i})).toBeInTheDocument();expect(screen.getByRole('link',{name:/Acessar financeiro/i})).toBeInTheDocument();});
+it('shows confirmed zero counts without inventing an unavailable agenda count', async () => {
+ setup();
+ await screen.findByRole('heading', { name: 'Indicadores do negócio' });
+ const indicators = screen.getByRole('region', { name: 'Indicadores do negócio' });
+ expect(await within(indicators).findAllByText('0')).toHaveLength(3);
+ expect(within(indicators).getByText('Dado indisponível')).toBeInTheDocument();
+ expect(screen.queryByText('Vamos cuidar do seu negócio?')).not.toBeInTheDocument();
+ const navigation = screen.getByRole('navigation', { name: 'Navegação de Minha Gestão' });
+ expect(within(navigation).getAllByRole('link').map(link => link.textContent)).toEqual(['Resumo', 'Clientes', 'Serviços', 'Agenda', 'Financeiro']);
+});
+
 it('creates, edits, searches, archives and restores a client with persisted history',async()=>{
  const f=setup(`/conta/gestao/${crmTenantA}/clientes`);fireEvent.click(await screen.findByRole('button',{name:'Cadastrar cliente'}));fireEvent.change(screen.getByLabelText('Nome'),{target:{value:'Cliente teste local'}});fireEvent.change(screen.getByLabelText('WhatsApp'),{target:{value:'67 99999-0000'}});fireEvent.click(screen.getByRole('button',{name:'Salvar cliente'}));
  await screen.findByRole('heading',{name:'Cliente teste local'});expect(f.getState().clients[0]?.whatsapp).toBe('67999990000');
