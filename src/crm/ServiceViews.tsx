@@ -14,7 +14,7 @@ import {EstimateForm} from './EstimateForm';
 import {LoadState,Pages} from './shared';
 
 export function ServicesSection({business}:{business:string}){
- const [params,setParams]=useSearchParams(),[tab,setTab]=useState<'estimates'|'orders'>('estimates'),[create,setCreate]=useState(params.get('novo')==='1'),[q,setQ]=useState(''),[search,setSearch]=useState(''),[page,setPage]=useState(1);
+ const [params,setParams]=useSearchParams(),[tab,setTab]=useState<'estimates'|'orders'>(()=>params.get('aba')==='ordens'?'orders':'estimates'),[create,setCreate]=useState(params.get('novo')==='1'),[q,setQ]=useState(''),[search,setSearch]=useState(''),[page,setPage]=useState(1);
  const offers=useOffers(true), work=useWorkRepository();
  const readCatalog=useCallback(async()=>{
   if(tab!=='orders')return [];

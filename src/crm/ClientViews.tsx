@@ -1,7 +1,7 @@
 import {ClientForm} from './ClientForm';
 import {AppointmentHistory} from './agenda/AgendaSection';
 import {useState} from 'react';
-import {Link} from 'react-router-dom';
+import {Link,useSearchParams} from 'react-router-dom';
 import {Plus,Search,ArrowLeft,UserRound,Archive,ClipboardList} from 'lucide-react';
 import {useCrmRead,useCrmWrite} from './hooks';
 import {date,estimateLabels,orderLabels,money} from './model';
@@ -10,7 +10,9 @@ import {LoadState,Pages} from './shared';
 import {Modal} from '../components/Modal';
 
 export function ClientsSection({business}:{business:string}){
- const [q,setQ]=useState(''),[search,setSearch]=useState(''),[archived,setArchived]=useState(false),[page,setPage]=useState(1),[selected,setSelected]=useState<string|null>(null),[create,setCreate]=useState(false);
+ const [q,setQ]=useState(''),[search,setSearch]=useState(''),[archived,setArchived]=useState(false),[page,setPage]=useState(1),[selected,setSelected]=useState<string|null>(null);
+ const [params,setParams]=useSearchParams(),create=params.get('novo')==='1';
+ function setCreate(value:boolean){setParams(current=>{const next=new URLSearchParams(current);if(value)next.set('novo','1');else next.delete('novo');return next;});}
  const read=useCrmRead<Page<Client>>(business,'clients',{q:search,include_archived:archived,page_number:page});
  if(selected)return <ClientDetail key={selected} business={business} id={selected} onBack={()=>{setSelected(null);read.refresh();}}/>;
  return <section className="crm-section"><header className="crm-section-heading"><div><h2>Clientes</h2><p>Contatos e histórico do seu negócio.</p></div><button className="button button--primary" onClick={()=>setCreate(true)}><Plus size={18} aria-hidden="true"/>Cadastrar cliente</button></header>
