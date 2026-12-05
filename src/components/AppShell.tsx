@@ -2,7 +2,6 @@ import { PullToRefresh } from './PullToRefresh';
 import {PushInvitation,PushSafetyNotice} from '../push/PushViews';
 import {usePostScrollReturn} from '../posts/postReturn';
 import { Suspense, useEffect, useRef } from 'react';
-import { MapPin } from 'lucide-react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { RouteBoundary } from './RouteBoundary';
 import { LoadingState } from './LoadingState';
@@ -41,11 +40,6 @@ export function AppShell() {
         <header className={`app-header${home ? ' app-header--home' : ''}`}>
           <div className="app-header__inner">
             <Brand inverse />
-            <div className="app-header__actions">
-              <div className="location" aria-label="Cidade inicial: Mundo Novo, Mato Grosso do Sul">
-                <MapPin size={18} aria-hidden="true" /><span>Mundo Novo, MS</span>
-              </div>
-            </div>
           </div>
         </header>
         {home && <HomeHero />}
