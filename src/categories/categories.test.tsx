@@ -131,3 +131,14 @@ it('busca por região inteira, refina por cidade e mantém o filtro ao paginar e
   await waitFor(() => expect(screen.getByLabelText('Cidade atendida')).toHaveDisplayValue('Todas da região'));
   expect(screen.getByLabelText('URL de teste')).toHaveTextContent('regiao=PR&pagina=2');
 });
+
+it('descarta a cidade ainda não aplicada ao voltar entre abas da mesma busca regional', async () => {
+  open('/buscar?cidade=todas&regiao=PR', true);
+  await screen.findByRole('option', { name: 'Guaíra/PR' });
+  fireEvent.click(screen.getByRole('button', { name: 'Serviços' }));
+  fireEvent.change(screen.getByLabelText('Cidade atendida'), { target: { value: 'guaira-pr' } });
+  expect(screen.getByLabelText('Cidade atendida')).toHaveValue('guaira-pr');
+  fireEvent.click(screen.getByRole('button', { name: 'Histórico anterior' }));
+  await waitFor(() => expect(screen.getByLabelText('Cidade atendida')).toHaveDisplayValue('Todas da região'));
+  expect(screen.getByLabelText('URL de teste')).toHaveTextContent('cidade=todas&regiao=PR');
+});

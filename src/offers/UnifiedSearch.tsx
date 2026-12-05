@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { MapPin, Search } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../components/PageHeader';
 import { ProviderCard } from '../components/ProviderCard';
 import { CitySelect } from '../locations/CitySelect';
@@ -25,6 +25,8 @@ const tabs = [
 
 export function UnifiedSearch() {
   const [params, setParams] = useSearchParams();
+  const { key: locationKey } = useLocation();
+  const navigationType = useNavigationType();
   const repository = useOffers();
   const { query: submitted, categoryId: area, type } = readFilters(params);
   const rawCity = params.get('cidade') ?? '';
@@ -38,13 +40,14 @@ export function UnifiedSearch() {
   const [regionInput, setRegionInput] = useState(region);
   const [areaInput, setAreaInput] = useState(area);
   const [typeInput, setTypeInput] = useState(type);
+  // Voltar ou avançar restaura os filtros da URL, inclusive entre abas com os mesmos filtros.
   useEffect(() => {
     setTerm(submitted);
     setCityInput(city);
     setRegionInput(region);
     setAreaInput(area);
     setTypeInput(type);
-  }, [submitted, city, region, area, type]);
+  }, [locationKey, navigationType, submitted, city, region, area, type]);
 
   const catalog = useCategoryCatalog();
   const cities = useSearchCities();
