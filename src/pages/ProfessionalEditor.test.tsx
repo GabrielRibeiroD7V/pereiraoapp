@@ -97,7 +97,7 @@ describe('área central do perfil existente', () => {
     expect(f.professional.createDraft).not.toHaveBeenCalled();
     expect(await screen.findByText('Bio em edição')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Editar perfil' })).toHaveAttribute('href', `/conta/profissional/${bid}/editar`);
-    expect(screen.getByText(/Perfil publicado/)).toBeVisible();
+    expect(screen.getByText('Publicado', { exact: true })).toBeVisible();
   });
   it('preserva dados empresariais privados sem exibi-los no editor público', async () => {
     const f = open('', false, true);

@@ -58,7 +58,8 @@ describe('navegação do marketplace sem login', () => {
     open('/prestadores/prestador-simulado');
     await screen.findByRole('heading', { name: 'Prestador simulado' });
     const indicators = await screen.findByLabelText('Indicadores do perfil');
-    await waitFor(() => expect(indicators).toHaveTextContent('Publicações1Serviços3Cidades atendidas1'));
+    await waitFor(() => expect(indicators).toHaveTextContent('Publicações1Serviços3Cidades1'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Sobre' }));
     expect(screen.getByLabelText('Principais serviços')).toHaveTextContent('Instalação simuladaManutenção simuladaProjeto simulado');
     expect(screen.getByRole('link', { name: 'Conversar' })).toHaveAttribute('href', `/mensagens/iniciar/${p.id}`);
     fireEvent.click(screen.getByRole('button', { name: 'Ver serviços' }));

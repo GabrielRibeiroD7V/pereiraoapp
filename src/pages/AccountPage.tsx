@@ -122,7 +122,8 @@ function Account() {
       ) : session ? (
         <>
           <header className="owner-toolbar">
-            <h1>Meu perfil</h1>
+            <h1 className={selected ? 'visually-hidden' : undefined}>Meu perfil</h1>
+            {selected && <p className="owner-account-name owner-account-name--inline">Conta de {profile.displayName}</p>}
             <div>
               <details className="owner-settings">
                 <summary aria-label="Opções da conta">
@@ -165,7 +166,7 @@ function Account() {
               </details>
             </div>
           </header>
-          <p className="owner-account-name">Conta de {profile.displayName}</p>
+          {!selected && <p className="owner-account-name">Conta de {profile.displayName}</p>}
           {location.state?.saved && (
             <p className="form-notice" role="status">
               Rascunho salvo. Confira sua bio, foto e informações abaixo.

@@ -25,7 +25,7 @@ it.each([
   expect(accessStatus).not.toHaveBeenCalled();
   if(path==='/conta') {
     const toolbar=document.querySelector('.owner-toolbar')!;
-    expect(toolbar.nextElementSibling).toHaveClass('owner-account-name');
+    expect(toolbar.querySelector('.owner-account-name')).toHaveTextContent('Conta de');
     expect(await screen.findByRole('heading',{name:'Negócio de demonstração local'})).toBeInTheDocument();
   }
 });

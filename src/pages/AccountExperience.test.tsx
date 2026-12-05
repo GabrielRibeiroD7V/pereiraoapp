@@ -135,7 +135,7 @@ describe('experiência pessoal e profissional', () => {
     expect(await screen.findByRole('heading', { name: first.name })).toBeInTheDocument();
     expect(screen.getByText('Pintura residencial e comercial.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /WhatsApp de/ })).toHaveAttribute('href', expect.stringContaining('5567999991234'));
-    expect(screen.getByText(/Só você pode ver este perfil/)).toBeInTheDocument();
+    expect(screen.getByText('Rascunho', { exact: true })).toBeVisible();
     expect(screen.queryByText('Dado privado')).not.toBeInTheDocument();
   });
 
@@ -179,7 +179,7 @@ describe('experiência pessoal e profissional', () => {
 });
 it('Conta começa pelo retrato e apresentação; a criação pessoal fica secundária e trabalhos são a aba inicial',async()=>{
  setup('/conta',[first]);await screen.findByRole('heading',{name:first.name});
- const profile=document.querySelector('.social-preview-header')!,entry=screen.getByRole('region',{name:'Publicações da sua conta',hidden:true});
+ const profile=screen.getByRole('heading',{name:first.name}).closest('header')!,entry=screen.getByRole('region',{name:'Publicações da sua conta',hidden:true});
  expect(profile.compareDocumentPosition(entry)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
  expect(screen.getByRole('tab',{name:'Trabalhos'})).toHaveAttribute('aria-selected','true');
  expect(screen.getByRole('tab',{name:'Serviços'})).toHaveAttribute('aria-selected','false');

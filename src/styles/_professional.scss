@@ -8,6 +8,7 @@
     &__icon:hover, .owner-settings summary:hover { background: var(--color-surface); }
   }
   .owner-account-name { color: var(--color-secondary); font-size: .875rem; margin: 0 0 1rem; }
+  .owner-account-name--inline { margin: 0; overflow-wrap: anywhere; }
   .owner-settings { position: relative; summary { list-style: none; } summary::-webkit-details-marker { display: none; }
     nav { position: absolute; z-index: 5; right: 0; top: 100%; width: min(19rem, 85vw); padding: .5rem; border: 1px solid var(--color-border); border-radius: .75rem; background: white; box-shadow: 0 .5rem 2rem #0c183326;
       a, button { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 2.75rem; padding: .5rem; border: 0; border-radius: .4rem; background: transparent; text-align: left; color: var(--color-navy); font-size: .875rem; cursor: pointer; }
