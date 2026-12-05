@@ -89,7 +89,7 @@ it('mostra indisponibilidade sem zeros fictícios e permite tentar novamente', a
 });
 
 it.each([
-  ['Novo cliente', 'Cadastrar cliente'],
+  ['Novo cliente', 'Novo cliente'],
   ['Novo orçamento', 'Novo orçamento'],
   ['Agendar', 'Novo agendamento'],
   ['Novo lançamento', 'Novo lançamento'],
@@ -117,7 +117,7 @@ it('direciona pendências para ordens e atualiza o resumo após trocar de negóc
   const pending = await screen.findByRole('link', { name: /Serviços pendentes/ });
   expect(pending).toHaveTextContent('2');
   fireEvent.click(pending);
-  expect(await screen.findByRole('heading', { name: 'Ordens de serviço' })).toBeVisible();
+  expect(await screen.findByRole('button', { name: 'Ordens de serviço', pressed: true })).toBeVisible();
   fireEvent.change(screen.getByLabelText('Meu negócio'), { target: { value: crmTenantB } });
   const kpis = await screen.findByRole('region', { name: 'Indicadores do negócio' });
   await waitFor(() => expect(within(kpis).getByRole('link', { name: /0 Clientes ativos/ })).toBeVisible());
