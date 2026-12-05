@@ -44,7 +44,8 @@ function PublicAttendance({ businessId, primaryCityId }: { businessId: string; p
   return <ProfileAttendance primaryCityId={primaryCityId} cities={state.data?.items ?? []}>
     <QueryStatus {...state} />
     {state.data && !state.error && state.data.items.length === 0 && <p className="field-help">Consulte o prestador sobre as localidades atendidas.</p>}
-    <Pagination page={page} hasNext={!state.error && !!state.data?.hasNext} onChange={setPage} label="cidades atendidas" />
+    <Pagination page={page} hasNext={!state.error && !!state.data?.hasNext} onChange={setPage} label="cidades atendidas"
+      buttonLabels={{ previous: 'Cidades anteriores', next: 'Mais cidades' }} />
   </ProfileAttendance>;
 }
 

@@ -15,6 +15,8 @@ it('mostra todas as cidades distintas do proprietário no topo e atualiza a list
   const fixture = createWorkFixtures(true);
   const data = await fixture.professional.getEditable(fixtureBusinessId);
   const catalog = await fixture.professional.getCatalog();
+  const publish = vi.fn(async () => {});
+  fixture.professional.publication = publish;
   let areaCityIds = [...cities.map(city => city.id), cities[0]!.id];
 
   fixture.professional.getEditable = async () => ({ ...data, input: { ...data.input, cityId: cities[0]!.id, areaCityIds } });
@@ -34,6 +36,14 @@ it('mostra todas as cidades distintas do proprietário no topo e atualiza a list
   expect(within(header).queryByRole('group', { name: /Paginação/ })).not.toBeInTheDocument();
   expect(within(header).queryByRole('link', { name: /WhatsApp|Instagram/ })).not.toBeInTheDocument();
   expect(within(header).getByText('Rascunho', { exact: true })).toBeVisible();
+  const publishButton = within(header).getByRole('button', { name: 'Publicar meu perfil' });
+  expect(publishButton).toBeVisible();
+  expect(publishButton.closest('details')).toBeNull();
+  fireEvent.click(publishButton);
+  const dialog = await screen.findByRole('dialog', { name: 'Publicar seu perfil?' });
+  expect(within(dialog).getByText(/Seus posts em rascunho continuam privados/)).toBeVisible();
+  expect(publish).not.toHaveBeenCalled();
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
 
   areaCityIds = [cities[0]!.id];
   act(() => invalidatePublicQueries());
@@ -41,12 +51,13 @@ it('mostra todas as cidades distintas do proprietário no topo e atualiza a list
   expect(indicators).toHaveTextContent('Cidades1');
 });
 
-it('pagina 12 cidades no cabeçalho público e só busca a próxima página sob demanda', async () => {
+it('permite consultar todas as cidades no cabeçalho público sem trocar de aba', async () => {
   const fixture = createWorkFixtures(true, true);
   const market = marketplaceFixture();
-  market.getProfileStats = async () => ({ publications: 0, cities: 12 });
+  const allCities = [...cities, { id: 'city-13', name: 'Cidade 13', state: 'MS' }, { id: 'city-14', name: 'Cidade 14', state: 'PR' }];
+  market.getProfileStats = async () => ({ publications: 0, cities: allCities.length });
   const readAreas = vi.spyOn(market, 'getAreas').mockImplementation(async (_id, page) => ({
-    page, hasNext: page === 1, items: page === 1 ? cities.slice(0, 8) : cities.slice(8),
+    page, hasNext: page === 1, items: page === 1 ? allCities.slice(0, 12) : allCities.slice(12),
   }));
   render(<MemoryRouter initialEntries={['/prestadores/prestador-simulado']}>
     <App authGateway={fixture.gateway} marketplaceRepository={market} publicPosts={postsFixtures('published', true).publicPosts} />
@@ -54,16 +65,20 @@ it('pagina 12 cidades no cabeçalho público e só busca a próxima página sob 
 
   const region = await screen.findByRole('region', { name: 'Área de atendimento' });
   const header = region.closest('header')!;
-  expect(await within(region).findAllByRole('listitem')).toHaveLength(8);
+  const firstPage = await within(region).findAllByRole('listitem');
+  expect(firstPage).toHaveLength(12);
   expect(readAreas).toHaveBeenCalledOnce();
   expect(within(header).getByLabelText('Indicadores do perfil')).toHaveTextContent('Publicações0');
-  expect(within(header).getByLabelText('Indicadores do perfil')).toHaveTextContent('Cidades12');
+  expect(within(header).getByLabelText('Indicadores do perfil')).toHaveTextContent('Cidades14');
   expect(within(header).getByRole('link', { name: 'Conversar' })).toHaveClass('button--primary');
 
-  fireEvent.click(within(region).getByRole('button', { name: 'Próxima — cidades atendidas' }));
-  expect(await within(region).findByText('Cidade 12/MS')).toBeVisible();
-  expect(await within(region).findAllByRole('listitem')).toHaveLength(4);
-  fireEvent.click(within(region).getByRole('button', { name: 'Anterior — cidades atendidas' }));
+  fireEvent.click(within(region).getByRole('button', { name: 'Mais cidades' }));
+  expect(await within(region).findByText('Cidade 14/PR')).toBeVisible();
+  const lastPage = await within(region).findAllByRole('listitem');
+  expect([...firstPage, ...lastPage].map(item => item.textContent)).toEqual(allCities.map(city => `${city.name}/${city.state}`));
+  expect(within(region).getByRole('button', { name: 'Mais cidades' })).toBeDisabled();
+  expect(screen.getByRole('tab', { name: 'Trabalhos' })).toHaveAttribute('aria-selected', 'true');
+  fireEvent.click(within(region).getByRole('button', { name: 'Cidades anteriores' }));
   expect(await within(region).findByText('Cidade 1/MS')).toBeVisible();
 });
 

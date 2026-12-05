@@ -171,6 +171,9 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
   </ProfileAttendance>;
   const metrics = { publications: postsError ? undefined : postsTotal, services: serviceCount, cities: areaCityIds.size };
   const additional = catalog?.categories.filter(item => info?.additionalCategoryIds.includes(item.id)) ?? [];
+  const publicationControls = !readOnly && currentBusiness && professional?.publication && <OwnerPublication
+    business={currentBusiness.business} repository={professional} onChanged={() => setPostRefresh(n => n + 1)}
+  />;
   const postPath=(post:ManagedPost)=>`/conta/profissional/${businessId}/${readOnly?'previa/':''}publicacoes/${post.id}`;
   const postPaging = <>{postsError && <p role="alert">Não foi possível carregar as publicações. <button type="button" className="text-link" onClick={()=>setPostRefresh(n=>n+1)}>Tentar novamente</button></p>}
     {(postPage>1||postsHaveNext)&&<div className="work-actions"><button type="button" className="button button--secondary" disabled={loading||postPage===1} onClick={()=>setPostPage(n=>n-1)}>Publicações anteriores</button><span>Página {postPage}</span><button type="button" className="button button--secondary" disabled={loading||!postsHaveNext} onClick={()=>setPostPage(n=>n+1)}>Mais publicações</button></div>}</>;
@@ -208,14 +211,11 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
         actions={<>
           <Link className="button button--primary" to={`/conta/profissional/${businessId}/editar`}>Editar perfil</Link>
           <Link className="button button--secondary" to={`/conta/profissional/${businessId}/previa`}>Ver como cliente</Link>
+          {!isPublished && publicationControls}
         </>}
         whatsapp={info.whatsapp || null} instagram={info.instagram || null}
         footer={<>
-          {professional?.publication && <details className="profile-publication-settings">
-            <summary>Gerenciar publicação do perfil</summary>
-            <p className="field-help">{isPublished ? 'Seu perfil está visível para clientes.' : 'Só você pode ver este perfil. Suas publicações têm visibilidade própria.'}</p>
-            <OwnerPublication business={business.business} repository={professional} onChanged={() => setPostRefresh(n => n + 1)} />
-          </details>}
+          {isPublished && publicationControls}
           {location.state?.published && <p className="form-notice" role="status">Seu perfil foi publicado.</p>}
         </>}
       />}

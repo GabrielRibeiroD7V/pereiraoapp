@@ -234,6 +234,13 @@
   .button { min-width: 0; padding: .5rem .65rem; font-size: .8125rem; }
   svg { flex: 0 0 1.125rem; width: 1.125rem; height: 1.125rem; color: var(--color-primary); }
 }
+.professional-profile-actions > .owner-publication--profile {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: start;
+  gap: 0;
+  > .button { min-height: 2.75rem; }
+}
 .professional-profile-header .profile-publication-settings,
 .client-preview-notice {
   font-size: .8125rem;
