@@ -47,6 +47,57 @@
       color: var(--color-secondary);
     }
   }
+
+  // Public profile work cards: the author's title and caption must remain visible
+  // outside the photo. Contact actions are secondary to the work itself.
+  .published-work-tile {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-medium);
+    background: #fff;
+    .profile-post-tile { display: block; min-width: 0; }
+    .published-work-tile__info { min-width: 0; padding: .625rem .7rem .7rem; }
+    h3 { font-size: .875rem; line-height: 1.35; margin: 0 0 .25rem; overflow-wrap: anywhere; }
+    h3 a { color: var(--color-navy); text-decoration: none; }
+    h3 a:hover { text-decoration: underline; }
+    .published-work-tile__caption {
+      margin: 0 0 .45rem;
+      color: var(--color-secondary);
+      font-size: .8rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow: hidden;
+    }
+    .work-contact-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      align-items: center;
+      gap: .35rem;
+      margin-top: .25rem;
+    }
+    .work-contact-links .public-contacts { display: flex; align-items: center; gap: .35rem; }
+    .work-contact-links .contact-circle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      width: 36px;
+      height: 36px;
+      min-width: 36px;
+      min-height: 36px;
+      padding: .375rem;
+      border-radius: 50%;
+    }
+    .work-contact-links .contact-circle svg { width: 17px; height: 17px; }
+  }
   .post-provider-avatar {
     flex-shrink: 0;
     width: 2.5rem;
