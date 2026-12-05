@@ -1,5 +1,5 @@
 import {act,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
-import {MemoryRouter} from 'react-router-dom';
+import {MemoryRouter,useLocation} from 'react-router-dom';
 import {expect,it,vi} from 'vitest';
 import {App} from '../app/App';
 import {createWorkFixtures} from '../test/workFixtures';
@@ -36,6 +36,10 @@ it('creates an estimate, records status, creates one order and completes it with
  fireEvent.click(screen.getByRole('button',{name:'Voltar aos serviços'}));fireEvent.click(screen.getByRole('button',{name:'Serviços'}));fireEvent.click(await screen.findByRole('button',{name:'Iniciar serviço'}));fireEvent.click(screen.getByRole('button',{name:'Confirmar'}));await screen.findByRole('button',{name:'Concluir serviço'});fireEvent.click(screen.getByRole('button',{name:'Concluir serviço'}));fireEvent.click(screen.getByRole('button',{name:'Confirmar'}));await screen.findByText('Concluído');expect(f.getState().orders[0]?.status).toBe('completed');
 });
 
+function CurrentRoute() {
+ return <output aria-label="Rota atual">{useLocation().pathname}</output>;
+}
+
 it('keeps the selected business when navigating between Conta and Gestão', async () => {
  const work = createWorkFixtures(true);
  const [business] = await work.professional.listMine();
@@ -45,6 +49,7 @@ it('keeps the selected business when navigating between Conta and Gestão', asyn
  ];
  const crm = crmFixture();
  render(<MemoryRouter initialEntries={['/conta']}>
+  <CurrentRoute />
   <App authGateway={work.gateway} professionalRepository={work.professional} crmRepository={crm.repo} marketplaceRepository={marketplaceFixture()} messageRepository={null}/>
  </MemoryRouter>);
  const nav = within(screen.getByRole('navigation',{name:'Navegação principal'}));
@@ -52,10 +57,12 @@ it('keeps the selected business when navigating between Conta and Gestão', asyn
  const management = nav.getByRole('link',{name:'Gestão'});
  fireEvent.change(await screen.findByLabelText('Perfil que você está vendo'), {target:{value:crmTenantB}});
  fireEvent.click(management);
- expect(await screen.findByLabelText('Meu negócio')).toHaveValue(crmTenantB);
+ await waitFor(() => expect(screen.getByLabelText('Rota atual')).toHaveTextContent(`/conta/gestao/${crmTenantB}`));
+ const businessSelector = await screen.findByLabelText('Meu negócio');
+ expect(businessSelector).toHaveValue(crmTenantB);
  expect(management).toHaveAttribute('aria-current','page');
  expect(account).not.toHaveAttribute('aria-current');
- fireEvent.change(screen.getByLabelText('Meu negócio'), {target:{value:crmTenantA}});
+ fireEvent.change(businessSelector, {target:{value:crmTenantA}});
  fireEvent.click(await screen.findByRole('link',{name:'Clientes'}));
  await screen.findByRole('button',{name:'Cadastrar cliente'});
  expect(management).toHaveAttribute('aria-current','page');

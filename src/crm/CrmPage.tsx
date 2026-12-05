@@ -1,7 +1,7 @@
 import {FinanceSection} from './finance/FinanceSection';
 import {AgendaSection} from './agenda/AgendaSection';
 import {BriefcaseBusiness,UsersRound,ClipboardList,CalendarDays,Wallet,LayoutDashboard,ArrowLeft,ArrowUpRight,LockKeyhole} from 'lucide-react';
-import {Link,useNavigate,useParams} from 'react-router-dom';
+import {Link,Navigate,useNavigate,useParams} from 'react-router-dom';
 import {useEffect} from 'react';
 import {useAuth} from '../auth/AuthProvider';
 import {routes} from '../app/routes';
@@ -20,10 +20,11 @@ function CrmAccess(){
  const selected = read.data?.find(b => b.id === (businessId ?? preferredBusinessId)) ?? (businessId ? undefined : read.data?.[0]);
  const selectedId = selected?.id;
  useEffect(() => {
-  if (!selectedId) return;
-  if (businessId && preferredBusinessId !== selectedId) selectBusiness(selectedId);
-  if (!businessId && preferredBusinessId) navigate(`${routes.management}/${selectedId}`, {replace:true});
- }, [businessId, navigate, preferredBusinessId, selectedId, selectBusiness]);
+  if (businessId && selectedId && preferredBusinessId !== selectedId) selectBusiness(selectedId);
+ }, [businessId, preferredBusinessId, selectedId, selectBusiness]);
+ if (!businessId && preferredBusinessId && selectedId) {
+  return <Navigate to={`${routes.management}/${selectedId}`} replace />;
+ }
  return <div className="crm-page"><Link className="back-link" to={routes.account}><ArrowLeft size={16}/>Voltar à Conta</Link><LoadState {...read} retry={read.refresh}/>{read.data&&!selected&&<section className="crm-section">
   <h1>Minha Gestão</h1>
   {businessId ? <p>Não há acesso autorizado a este negócio. Entre como proprietário ou administrador de um negócio disponível.</p> : <>

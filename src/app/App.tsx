@@ -342,8 +342,7 @@ function AppRoutes() {
           <Route path="/conta/profissional/:businessId/perfil/ofertas/:source/:offerId" element={<OfferPage key={pathname} privateView/>}/>
           <Route path="/conta/profissional/:businessId/previa/ofertas/:source/:offerId" element={<OfferPage key={pathname} privateView readOnly/>}/>
           <Route path="/conta/profissional/:businessId/ofertas" element={<OffersPage key={pathname}/>} />
-          <Route path={routes.management} element={<Suspense fallback={<LoadingState>Carregando gestão…</LoadingState>}><CrmPage /></Suspense>}/>
-          <Route path={`${routes.management}/:businessId/:section?`} element={<Suspense fallback={<LoadingState>Carregando gestão…</LoadingState>}><CrmPage /></Suspense>}/>
+          <Route path={`${routes.management}/:businessId?/:section?`} element={<Suspense fallback={<LoadingState>Carregando gestão…</LoadingState>}><CrmPage /></Suspense>}/>
           <Route path="/conta/publicacoes" element={<PersonalPostsPage />} />
           <Route path="/mensagens" element={<MessagesInboxPage />} />
           <Route
