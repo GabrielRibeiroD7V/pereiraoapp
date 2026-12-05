@@ -6,6 +6,8 @@ import { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useReturnRevision } from "../hooks/useReturnRevision";
 import { PostLink } from "../posts/PostLink";
+import { WorkCaption } from "../posts/WorkCaption";
+import { WorkTile } from "../posts/WorkTile";
 import { PostContent } from "../posts/PostContent";
 import { PostDates } from "../posts/PostDates";
 import { SocialImage } from "./SocialImage";
@@ -52,13 +54,39 @@ export function SocialFeed({authorId,coversOnly=false}:{authorId?:string;coversO
   {current.loading&&!items.length&&<p role="status">Carregando publicações…</p>}
   {!current.loading&&!current.error&&!items.length&&<p>Ainda não há publicações públicas.</p>}
   {current.error&&<p role="alert">Publicações indisponíveis agora. <button className="text-link" onClick={()=>setAttempt(n=>n+1)}>Tentar novamente</button></p>}
-  <div className={coversOnly?'profile-post-grid':'social-feed'}>{items.map(post=>coversOnly?<article key={`${post.kind}:${post.id}`}><PostLink className="profile-post-tile" to={postPath(post)} aria-label={`Abrir publicação ${post.title||post.author}`}>
-   {post.images[0]&&<SocialImage image={post.images[0]} alt={post.title||'Capa da publicação'}/>}<span className="profile-post-tile__kind">{post.images.length>1?`${post.images.length} fotos`:'Publicação'}</span><strong>{post.title||'Publicação pessoal'}</strong>
-  </PostLink></article>:<article className="published-work" key={`${post.kind}:${post.id}`}>
-   <FeedIdentity post={post} provider={post.profileUrl?identities.profiles[post.profileUrl]:undefined}/>
-   <PhotoCarousel label={`Fotos de ${post.title||post.author}`} items={post.images.map((image,i)=>({id:image.id,content:<SocialImage image={image} alt={`${post.title||'Fotografia da publicação'} — foto ${i+1}`}/>}))}/>
-   <h3><PostLink to={postPath(post)}>{post.title||'Publicação pessoal'}</PostLink></h3><p>{post.description}</p><PostDates publishedAt={post.publishedAt} absolute/>{identities.canContact(post)&&<><PostContact post={post}/><ProfessionalFeedContact post={post} provider={post.profileUrl?identities.profiles[post.profileUrl]:undefined}/></>}
-  </article>)}</div>
+  <div className={coversOnly ? 'profile-post-grid' : 'social-feed'}>
+   {items.map(post => {
+     const key = `${post.kind}:${post.id}`;
+     const provider = identities.profileFor(post);
+     const canContact = identities.canContact(post);
+     const title = post.kind === 'personal' ? post.title || 'Publicação pessoal' : post.title;
+     const contacts = canContact && (post.kind === 'professional'
+       ? <ProfessionalFeedContact post={post} provider={provider}/>
+       : <PostContact post={post}/>);
+     if (coversOnly && post.kind === 'professional') {
+       return <WorkTile key={key} to={postPath(post)} title={title} description={post.description}
+         media={post.images[0] && <SocialImage image={post.images[0]} alt={title || 'Capa da publicação'}/>}
+         photoCount={post.images.length} contact={contacts}/>;
+     }
+     if (coversOnly) return <article key={key}>
+       <PostLink className="profile-post-tile" to={postPath(post)} aria-label={`Abrir publicação ${post.title || post.author}`}>
+         {post.images[0] && <SocialImage image={post.images[0]} alt={post.title || 'Capa da publicação'}/>}
+         <span className="profile-post-tile__kind">{post.images.length > 1 ? `${post.images.length} fotos` : 'Publicação'}</span>
+         <strong>{title}</strong>
+       </PostLink>
+     </article>;
+     return <article className="published-work" key={key}>
+       <FeedIdentity post={post} provider={provider}/>
+       <PhotoCarousel label={`Fotos de ${post.title || post.author}`} items={post.images.map((image, index) => ({
+         id: image.id, content: <SocialImage image={image} alt={`${post.title || 'Fotografia da publicação'} — foto ${index + 1}`}/>,
+       }))}/>
+       {title.trim() && <h3><PostLink to={postPath(post)}>{title}</PostLink></h3>}
+       {post.kind === 'professional' ? <WorkCaption title={title} description={post.description}/> : <p>{post.description}</p>}
+       {contacts}
+       <PostDates publishedAt={post.publishedAt} absolute/>
+     </article>;
+   })}
+  </div>
   {current.hasNext&&last?.publishedAt&&<button className="button button--secondary" disabled={current.loading} onClick={()=>void more()}>Mais publicações</button>}
  </section>;
 }

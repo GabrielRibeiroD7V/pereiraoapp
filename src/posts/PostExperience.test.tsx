@@ -18,7 +18,8 @@ function open(path=ownPath,visitor=false,posts=postsFixtures('draft'),work=creat
 it('perfil apresenta capas; abre composição completa e gerenciamento sem contato consigo mesmo',async()=>{
  const {posts}=open();const command=vi.spyOn(posts.managed,'command');
  const button=await screen.findByRole('link',{name:'Abrir publicação Trabalho demonstrativo local'});
- expect(button.closest('.profile-post-grid')).toBeInTheDocument();expect(button).toHaveTextContent('Rascunho — só você vê');
+ expect(button.closest('.profile-post-grid')).toBeInTheDocument();expect(button.closest('article')).toHaveTextContent('Rascunho — só você vê');
+ expect(button.closest('article')).toHaveTextContent('Descrição simulada');
  expect(button.querySelector('.photo-carousel')).toBeNull();
  fireEvent.click(button);const dialog=await screen.findByRole('article',{name:'Trabalho demonstrativo local'});
  expect(within(dialog).getAllByRole('figure')).toHaveLength(2);expect(dialog).toHaveTextContent('Descrição simulada');
@@ -84,4 +85,24 @@ it('link de serviços aguarda a seção do negócio e posiciona o destino',async
  const scroll=vi.fn();Element.prototype.scrollIntoView=scroll;
  open('/prestadores/prestador-simulado#servicos',true);const services=await screen.findByRole('region',{name:'Serviços e preços'});expect(await within(services).findByText('Instalação simulada')).toBeVisible();await waitFor(()=>expect(scroll).toHaveBeenCalled());
  expect(services).toHaveAttribute('id','servicos');delete (Element.prototype as {scrollIntoView?:unknown}).scrollIntoView;
+});
+
+it('mostra o título e a legenda no card público sem carregar a coleção privada', async () => {
+ const {posts}=open('/prestadores/prestador-simulado',true);
+ const privateLoad=vi.spyOn(posts.managed,'load');
+ const section=await screen.findByRole('region',{name:'Trabalhos publicados'});
+ const tile=(await within(section).findByRole('heading',{name:posts.work.title})).closest('article')!;
+ expect(within(tile).getByText(posts.work.description)).toBeVisible();
+ expect(within(tile).getByRole('link',{name:/WhatsApp/})).toHaveAttribute('href',expect.stringContaining('wa.me/'));
+ expect(within(tile).getByRole('link',{name:'Conversar'})).toHaveAttribute('href',`/mensagens/iniciar/${bid}`);
+ expect(privateLoad).not.toHaveBeenCalled();
+});
+
+it('não oferece conversa consigo mesmo na grade pública do próprio negócio', async () => {
+ const {posts,work}=open('/prestadores/prestador-simulado');
+ const lookup=vi.spyOn(work.professional,'listMine');
+ const section=await screen.findByRole('region',{name:'Trabalhos publicados'});
+ await within(section).findByRole('heading',{name:posts.work.title});
+ await waitFor(()=>expect(lookup).toHaveBeenCalled());
+ expect(within(section).queryByRole('link',{name:/WhatsApp|Instagram|Conversar/})).not.toBeInTheDocument();
 });

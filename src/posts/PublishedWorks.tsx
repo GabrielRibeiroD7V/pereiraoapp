@@ -1,4 +1,7 @@
-import { WorkContactLinks } from './WorkContactLinks';
+import { WorkContactLinks, useWorkContactAccess } from './WorkContactLinks';
+import { WorkCaption } from './WorkCaption';
+import { WorkTile } from './WorkTile';
+import { usePublicWorkProfiles } from './usePublicWorkProfiles';
 import type { PublicProvider } from '../marketplace/types';
 import {publicPostPageCounts} from './postReturn';
 import {PostLink} from './PostLink';
@@ -11,12 +14,18 @@ import { UserRound } from "lucide-react";
 import { usePosts } from "./PostsProvider";
 import { PublicImage } from "../marketplace/PublicImage";
 import type { PublishedWork, WorkCursor } from "./types";
-export function WorkCard({ post, coversOnly = false, provider }: { post: PublishedWork; coversOnly?: boolean; provider?: PublicProvider }) {
-  if(coversOnly) return <article className="profile-post-public-tile"><PostLink className="profile-post-tile" to={`/trabalhos/${post.id}`} aria-label={`Abrir trabalho ${post.title}`}>
-    {post.images[0] && <PublicImage businessId={post.businessId} path={post.images[0].path} alt={post.images[0].caption ?? post.title}/>}
-    <span className="profile-post-tile__kind">Publicação{post.images.length>1?` · ${post.images.length} fotos`:''}</span><strong>{post.title}</strong>
-  </PostLink><WorkContactLinks name={post.business.name} whatsapp={provider?.whatsapp} instagram={provider?.instagram}
-      conversation={`/mensagens/iniciar/${post.businessId}`}/></article>;
+export function WorkCard({ post, coversOnly = false, provider, showContacts = true }: {
+  post: PublishedWork; coversOnly?: boolean; provider?: PublicProvider; showContacts?: boolean;
+}) {
+  const publishedProfile = post.business.profilePublic !== false;
+  const contactProfile = publishedProfile && provider?.id === post.businessId ? provider : undefined;
+  const postUrl = `/trabalhos/${post.id}`;
+  const conversation = publishedProfile ? `/mensagens/iniciar/${post.businessId}` : `/mensagens/projeto/${post.id}`;
+  const contacts = showContacts && <WorkContactLinks name={post.business.name} whatsapp={contactProfile?.whatsapp}
+    instagram={contactProfile?.instagram} conversation={conversation}/>;
+  if (coversOnly) return <WorkTile to={postUrl} title={post.title} description={post.description}
+    media={post.images[0] && <PublicImage businessId={post.businessId} path={post.images[0].path}
+      alt={post.images[0].caption ?? post.title}/>} photoCount={post.images.length} contact={contacts}/>;
   return (
     <article className="published-work">
       <header>
@@ -40,13 +49,13 @@ export function WorkCard({ post, coversOnly = false, provider }: { post: Publish
         </div>
       </header>
       <PhotoCarousel label={`Fotos de ${post.title}`} items={post.images.map((photo,index)=>({id:photo.id,content:<PublicImage businessId={post.businessId} path={photo.path} alt={`${photo.caption ?? post.title} — foto ${index+1}`}/>}))}/>
-      <h3>
-        <PostLink to={`/trabalhos/${post.id}`}>{post.title}</PostLink>
-      </h3>
-      {post.description && (
-        <p className="published-work-summary">{post.description}</p>
-      )}
-      {post.business.profilePublic!==false&&<div className="post-card-actions"><Link to={`/prestadores/${post.business.slug}`}>Ver perfil</Link><Link to={`/prestadores/${post.business.slug}#servicos`}>Conferir serviços</Link></div>}
+      {post.title.trim() && <h3><PostLink to={postUrl}>{post.title}</PostLink></h3>}
+      <WorkCaption description={post.description} title={post.title}/>
+      {contacts}
+      {publishedProfile && <div className="post-card-actions">
+        <Link to={`/prestadores/${post.business.slug}`}>Ver perfil</Link>
+        <Link to={`/prestadores/${post.business.slug}#servicos`}>Conferir serviços</Link>
+      </div>}
       <PostDates publishedAt={post.publishedAt}/>
     </article>
   );
@@ -120,6 +129,9 @@ export function PublishedWorks({ businessId, coversOnly = false, showUnavailable
       busy.current = false;
     };
   }, [load,resume]);
+  const profiles = usePublicWorkProfiles(provider ? [] : state.items.flatMap(post =>
+    post.business.profilePublic === false ? [] : [post.business.slug]));
+  const canContact = useWorkContactAccess();
   if (!publicPosts || (!state.available && !state.error && !state.loading))
     return showUnavailable ? <section className="published-works-section" aria-label="Trabalhos recentes"><h2>Trabalhos recentes</h2><p className="field-help">Trabalhos indisponíveis neste momento.</p></section> : null;
   return (
@@ -138,7 +150,8 @@ export function PublishedWorks({ businessId, coversOnly = false, showUnavailable
       )}
       <div className={coversOnly ? "profile-post-grid" : "published-works-grid"}>
         {state.items.map((post) => (
-          <WorkCard key={post.id} post={post} coversOnly={coversOnly} provider={provider}/>
+          <WorkCard key={post.id} post={post} coversOnly={coversOnly} provider={provider ?? profiles?.[post.business.slug]}
+            showContacts={canContact(post.businessId)}/>
         ))}
       </div>
       {state.error ? (
