@@ -9,3 +9,24 @@ export function FormDialog({title,dirty,pending,onClose,children}:{title:string;
  useEffect(()=>{if(!dirty&&!pending)return;const block=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',block);return()=>window.removeEventListener('beforeunload',block);},[dirty,pending]);
  return <Modal title={leaving?'Descartar alterações?':title} locked={pending} onClose={()=>{if(dirty)setLeaving(true);else onClose();}}>{leaving?<><p>As alterações ainda não foram salvas.</p><div className="crm-actions"><button className="button button--secondary" onClick={()=>setLeaving(false)}>Continuar editando</button><button className="button button--danger" onClick={onClose}>Descartar alterações</button></div></>:children}</Modal>;
 }
+
+export function ConfirmCrmAction({ title, description, label, pending, error, onBack, onConfirm }: {
+ title: string;
+ description: string;
+ label: string;
+ pending: boolean;
+ error?: string;
+ onBack: () => void;
+ onConfirm: () => void;
+}) {
+ return <Modal title={title} locked={pending} onClose={onBack}>
+  <p>{description}</p>
+  {error && <p role="alert" className="form-error">{error}</p>}
+  <div className="crm-actions crm-confirm-actions">
+   <button className="button button--secondary" type="button" disabled={pending} onClick={onBack}>Voltar</button>
+   <button className="button button--primary" type="button" disabled={pending} onClick={onConfirm}>
+    {pending ? 'Confirmando…' : label}
+   </button>
+  </div>
+ </Modal>;
+}

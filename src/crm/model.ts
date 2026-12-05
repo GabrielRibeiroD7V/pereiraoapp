@@ -33,13 +33,13 @@ export function validateClient(input:ClientInput){
 }
 /** Decimal inputs are explicit; blank is unknown, never a fictional zero. */
 export function cents(value:string):number|null{
- const raw=value.trim();if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(raw))return null;
+ const text=value.trim();const raw=/^\d+\.\d{1,2}$/.test(text)?text.replace('.',','):text;if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(raw))return null;
  const [whole,part='']=raw.replace(/\./g,'').split(',');const n=Number(whole)*100+Number(part.padEnd(2,'0'));
  return Number.isSafeInteger(n)&&n<=100000000?n:null;
 }
 export const moneyInput=(n:number)=>`${Math.floor(n/100)},${String(n%100).padStart(2,'0')}`;
 export function quantity(value:string){if(!/^\d+(?:[.,]\d{1,3})?$/.test(value.trim()))return null;const n=Number(value.replace(',','.'));return n>0&&n<=10000?n:null;}
-export function estimateTotal(items:EstimateItem[]){return items.reduce((sum,i)=>sum+Math.round(Math.round(i.quantity*1000)*i.unit_cents/1000),0);}
+export function estimateTotal(items:EstimateItem[]){return items.reduce((sum,i)=>sum+Math.floor((Math.round(i.quantity*1000)*i.unit_cents+500)/1000),0);}
 export function validateItems(items:EstimateItem[]){return items.length<1||items.length>50||items.some(i=>!i.description.trim()||i.description.length>1000||!Number.isFinite(i.quantity)||i.quantity<=0||i.quantity>10000||Math.abs(Math.round(i.quantity*1000)-i.quantity*1000)>0.000001||!Number.isSafeInteger(i.unit_cents)||i.unit_cents<0||i.unit_cents>100000000)||estimateTotal(items)>100000000000?'Confira os itens, quantidades e valores (até 50 itens).':'';}
 export function crmError(error:unknown){
  const code=error&&typeof error==='object'&&'code' in error?String(error.code):'';
