@@ -80,4 +80,13 @@ reset role;
 delete from public.work_posts where id='00000000-0000-4000-8000-000000009301';
 delete from public.personal_posts where id='00000000-0000-4000-8000-000000009302';
 select test.assert_true((select count(*)=0 from public.post_offer_links),'deleting post leaves no broken link');
+-- O papel de administração da equipe, por si só, não recebe gestão comercial.
+insert into public.business_members(business_id,user_id,role) values
+  (:'bid','00000000-0000-4000-8000-000000009002','admin');
+set local role authenticated;
+set local request.jwt.claim.sub='00000000-0000-4000-8000-000000009002';
+select test.expect_error(format('select public.offers_query(%L,null,true)',:'bid'),'42501','admin membership does not grant private commercial access');
+select test.assert_true(not exists(select 1 from public.business_offers where business_id=:'bid' and not active),'admin cannot select private commercial rows directly');
+select test.expect_error(format('select public.delete_business_service(%L,%L)',:'bid',gen_random_uuid()),'42501','admin cannot remove legacy service under current rules');
+reset role;
 rollback;

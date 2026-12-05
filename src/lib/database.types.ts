@@ -196,6 +196,12 @@ export interface Database {
         never,
         Partial<Pick<PortfolioRow, "caption" | "service_id">>
       >;
+      business_offers: Table<{
+        id: string; business_id: string; kind: 'service' | 'product'; name: string; description: string;
+        area_id: string; activity_ids: string[]; pricing_type: ServiceRow['pricing_type']; price_amount_cents: number | null;
+        active: boolean; featured: boolean; image_id: string | null; deleted_at: string | null;
+        created_at: string; updated_at: string;
+      }, never, never>;
       business_service_areas: Table<{ business_id: string; city_id: string }>;
     };
     Views: Record<string, never>;

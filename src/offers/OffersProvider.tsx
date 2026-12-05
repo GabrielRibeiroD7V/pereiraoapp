@@ -31,12 +31,12 @@ export function offersError(e: unknown) {
   if (e instanceof Error) return e.message;
   const code = e && typeof e === "object" && "code" in e ? e.code : "";
   return code === "40001"
-    ? "A oferta mudou em outra aba. Atualize a lista antes de editar."
+    ? "O item mudou em outra aba. Atualize a lista antes de editar."
     : code === "54000"
-      ? "Limite atingido: até 100 ofertas e cinco produtos em destaque."
+      ? "Limite atingido: até 100 serviços e produtos no total, com até cinco produtos em destaque."
       : code === "42501"
         ? "Entre com a conta responsável e confirme seu e-mail."
         : code === "PGRST202"
-          ? "Ofertas e busca unificada aguardam a migração autorizada."
+          ? "Esta função está indisponível no momento. Tente novamente em breve."
           : "Não foi possível concluir. Seus dados anteriores foram preservados; tente novamente.";
 }

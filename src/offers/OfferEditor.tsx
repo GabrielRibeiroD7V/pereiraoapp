@@ -2,6 +2,8 @@ import { invalidatePublicQueries } from '../marketplace/usePublicQuery';
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "../components/Modal";
 import { optimizeImage } from "../work/images";
+import { ServiceFields } from "../work/ServiceFields";
+import { OfferPhoto } from "./OfferPhoto";
 import { priceInCents } from "../work/validation";
 import { emptyOffer, kindLabel, offerInput } from "./model";
 import type { Offer, OfferCatalog, OfferKind, OffersRepository } from "./model";
@@ -75,11 +77,11 @@ export function OfferEditor({
     if (
       input.name.trim().length < 2 ||
       input.name.trim().length > 120 ||
-      !input.areaId ||
+      !catalog.areas.some(area => area.id === input.areaId) ||
       input.description.length > 2000
     ) {
       setError(
-        "Informe nome (2–120 caracteres), área e descrição de até 2000 caracteres.",
+        "Informe um nome de 2 a 120 caracteres, uma categoria disponível e uma descrição de até 2000 caracteres.",
       );
       return;
     }
@@ -105,9 +107,11 @@ export function OfferEditor({
         try {
           await repository.upload(business, id, imageId, image);
         } catch (e) {
+          invalidatePublicQueries();
+          onSaved();
           setRetryImage(true);
           setError(
-            "Oferta salva; não foi possível confirmar a foto. A foto anterior não foi apagada. Tente novamente para verificar sem duplicar o arquivo. " +
+            "Dados salvos. A foto ainda não foi confirmada e a anterior foi preservada. Tente enviar a foto novamente. " +
               offersError(e),
           );
           return;
@@ -147,36 +151,10 @@ export function OfferEditor({
           className="work-fields"
           disabled={pending || preparing || retryImage}
         >
-          <label>
-            Nome da oferta
-            <input
-              required
-              maxLength={120}
-              value={input.name}
-              onChange={(e) => setInput({ ...input, name: e.target.value })}
-            />
-          </label>
-          <p className="field-help">
-            Escreva seu nome específico. Ele não precisa existir nas sugestões.
-          </p>
-          <label>
-            Área
-            <select
-              required
-              value={input.areaId}
-              onChange={(e) =>
-                setInput({ ...input, areaId: e.target.value, activityIds: [] })
-              }
-            >
-              <option value="">Selecione</option>
-              {catalog.areas.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <details>
+          <ServiceFields values={input} onChange={patch => setInput(current => ({ ...current, ...patch }))}
+            category={input.areaId} categories={catalog.areas} product={kind === "product"}
+            onCategoryChange={areaId => setInput(current => ({ ...current, areaId, activityIds: [] }))}
+            afterCategory={activities.length > 0 ? <details>
             <summary>
               Subcategorias{input.activityIds.length ? ' (' + input.activityIds.length + ')' : ' (opcional)'}
             </summary>
@@ -199,54 +177,8 @@ export function OfferEditor({
                 </label>
               ))}
             </div>
-          </details>
-          <label>
-            Descrição
-            <textarea
-              rows={3}
-              maxLength={2000}
-              value={input.description}
-              onChange={(e) =>
-                setInput({ ...input, description: e.target.value })
-              }
-            />
-          </label>
-          <label>
-            Tipo de preço
-            <select
-              value={input.pricingType}
-              onChange={(e) =>
-                setInput({
-                  ...input,
-                  pricingType: e.target.value as typeof input.pricingType,
-                })
-              }
-            >
-              <option value="quote">Sob orçamento</option>
-              <option value="fixed">Preço fixo</option>
-              <option value="starting-at">A partir de</option>
-            </select>
-          </label>
-          {input.pricingType !== "quote" && (
-            <label>
-              Preço (R$)
-              <input
-                required
-                inputMode="decimal"
-                maxLength={16}
-                value={input.price}
-                onChange={(e) => setInput({ ...input, price: e.target.value })}
-              />
-            </label>
-          )}
-          <label className="work-checkbox">
-            <input
-              type="checkbox"
-              checked={input.active}
-              onChange={(e) => setInput({ ...input, active: e.target.checked })}
-            />
-            Oferta ativa
-          </label>
+          </details> : undefined}
+          />
           {kind === "product" && (
             <>
               <label className="work-checkbox">
@@ -279,18 +211,19 @@ export function OfferEditor({
             className="button button--secondary"
             onClick={() => fileInput.current?.click()}
           >
-            {image ? "Escolher outra foto" : "Adicionar foto da oferta"}
+            {image || initial?.image_path ? "Escolher outra foto" : "Adicionar foto"}
           </button>
+          {!url && initial?.image_path && <OfferPhoto path={initial.image_path} privateView alt="Foto atual" />}
           {url && (
             <figure className="offer-image-preview">
-              <img src={url} alt="Prévia da foto da oferta" />
+              <img src={url} alt="Prévia da foto selecionada" />
               <figcaption>
                 A foto só será enviada após confirmar o salvamento.
               </figcaption>
             </figure>
           )}
           <p className="field-help">
-            Ofertas ativas aparecem no seu perfil público.
+            Somente itens ativos podem aparecer no perfil publicado.
           </p>
         </fieldset>
         {preparing && <p role="status">Preparando foto…</p>}
@@ -314,9 +247,10 @@ export function OfferEditor({
           >
             {pending
               ? "Salvando…"
-              : initial || !input.active
-                ? "Salvar alterações"
-                : "Publicar"}
+              : retryImage ? "Tentar enviar a foto"
+                : initial || !input.active
+                  ? (kind === "service" ? "Salvar serviço" : "Salvar alterações")
+                  : kind === "service" ? "Publicar serviço" : "Publicar"}
           </button>
         </div>
       </form>

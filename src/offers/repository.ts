@@ -53,6 +53,24 @@ export function createOffersRepository(
       if (r.error) throw r.error;
       return r.data as unknown as Offer[];
     },
+    async listManaged(business, kind) {
+      // A RPC de exibição combina as duas origens e limita a resposta a 200.
+      // Aqui a leitura dos itens atuais usa a RLS existente e o limite de 100 por negócio.
+      type ManagedRow = Omit<Offer, 'source' | 'image_path' | 'author' | 'slug'> & {
+        photo: { storage_path: string; media_state: string } | null;
+        business: { name: string; slug: string } | null;
+      };
+      const { data, error } = await client.from('business_offers')
+        .select('id,business_id,kind,name,description,area_id,activity_ids,pricing_type,price_amount_cents,active,featured,image_id,created_at,updated_at,photo:offer_images!offer_image_fk(storage_path,media_state),business:businesses!business_offers_business_id_fkey(name,slug)')
+        .eq('business_id', business).eq('kind', kind).is('deleted_at', null)
+        .order('created_at').order('id').limit(100)
+        .overrideTypes<ManagedRow[], { merge: false }>();
+      if (error) throw error;
+      return (data ?? []).map(({ photo, business, ...row }) => ({
+        ...row, source: 'offer', author: business?.name ?? '', slug: business?.slug ?? '',
+        image_path: photo?.media_state === 'ready' ? photo.storage_path : null,
+      }));
+    },
     async get(id, source) {
       const r = await client.rpc("offers_query", { target_offer: id });
       if (r.error) throw r.error;

@@ -1,6 +1,6 @@
 import { useSectionAnchor } from "../hooks/useSectionAnchor";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { useProfessionalRepository } from "../professional/ProfessionalProvider";
 import { invalidatePublicQueries, usePublicQuery } from "../marketplace/usePublicQuery";
@@ -9,36 +9,11 @@ import { Modal } from "../components/Modal";
 import { formatPrice } from "../work/validation";
 import { PageHeader } from "../components/PageHeader";
 import { useOffers, offersError } from "./OffersProvider";
+import { OfferPhoto } from "./OfferPhoto";
 import { OfferEditor } from "./OfferEditor";
 import { kindLabel } from "./model";
 import type { Offer, OfferKind } from "./model";
 import { offerKey } from "./useProfileOffers";
-export function OfferPhoto({
-  path,
-  privateView = false,
-}: {
-  path: string;
-  privateView?: boolean;
-}) {
-  const repository = useOffers(privateView);
-  const load = useCallback(
-    () => (repository ? repository.image(path) : Promise.resolve("")),
-    [repository, path],
-  );
-  const state = usePublicQuery(path, load);
-  return state.data ? (
-    <img
-      className="offer-photo"
-      src={state.data}
-      alt="Foto da oferta"
-      referrerPolicy="no-referrer"
-    />
-  ) : (
-    <p className="field-help">
-      {state.error ? "Foto indisponível" : "Carregando foto…"}
-    </p>
-  );
-}
 export function OffersSection({
   business,
   kind,
@@ -63,7 +38,7 @@ export function OffersSection({
     >
       <h2>{kind === "service" ? "Serviços" : "Produtos em destaque"}</h2>
       <QueryStatus {...state} />
-      {items?.length === 0 && <p>Nenhuma oferta ativa nesta seção.</p>}
+      {items?.length === 0 && <p>{kind === "service" ? "Nenhum serviço ativo nesta seção." : "Nenhum produto em destaque."}</p>}
       <ul className="offer-list">
         {items?.map((o) => (
           <li key={offerKey(o)}>
@@ -84,202 +59,103 @@ export function OffersSection({
           </li>
         ))}
       </ul>
-      {manage && (
-        <Link to={`/conta/profissional/${business}/ofertas`}>
-          Gerenciar ofertas
+      {manage && <div className="work-actions">
+        <Link className="button button--secondary"
+          to={`/conta/profissional/${business}/${kind === 'service' ? 'servicos' : 'ofertas'}`}>
+          {kind === 'service' ? 'Gerenciar serviços' : 'Gerenciar produtos'}
         </Link>
-      )}
+        {kind === 'service' && <Link className="button button--primary"
+          to={`/conta/profissional/${business}/servicos?acao=novo`}>Adicionar serviço</Link>}
+      </div>}
     </section>
   );
 }
-export function OffersPage({ embedded = false }: { embedded?: boolean }) {
-  const { businessId = "" } = useParams(),
-    [query, setQuery] = useSearchParams(),
-    repository = useOffers(true),
-    professional = useProfessionalRepository();
-  const [revision, setRevision] = useState(0),
-    [editor, setEditor] = useState<Offer | OfferKind | null>(null),
-    [deleting, setDeleting] = useState<Offer | null>(null),
-    [error, setError] = useState(""),
-    [pending, setPending] = useState(false);
+export function OffersPage() {
+  const { businessId = '' } = useParams();
+  const [query] = useSearchParams();
+  const { session } = useAuth();
+  if (query.get('acao') === 'servico') {
+    return <Navigate replace to={`/conta/profissional/${businessId}/servicos?acao=novo`} />;
+  }
+  return <ProductsManager key={`${session?.user.id}:${businessId}`} businessId={businessId} />;
+}
+
+function ProductsManager({ businessId }: { businessId: string }) {
+  const [query, setQuery] = useSearchParams();
+  const repository = useOffers(true);
+  const professional = useProfessionalRepository();
+  const { session } = useAuth();
+  const [editor, setEditor] = useState<Offer | 'new' | null>(null);
+  const [deleting, setDeleting] = useState<Offer | null>(null);
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
   const load = useCallback(async () => {
-    if (!repository || !professional)
-      throw new Error("Gerenciamento indisponível.");
+    if (!repository || !professional || !session?.user.id) throw new Error('Gerenciamento indisponível.');
     await professional.getEditable(businessId);
-    const [catalog, items] = await Promise.all([
+    const [catalog, rows] = await Promise.all([
       repository.catalog(),
-      repository.list(businessId, true),
+      repository.listManaged ? repository.listManaged(businessId, 'product') : repository.list(businessId, true),
     ]);
-    return { catalog, items };
-  }, [repository, professional, businessId, revision]);
-  const state = usePublicQuery(
-    `managed-offers:${businessId}:${revision}`,
-    load,
-  );
+    return { catalog, items: rows.filter(row => row.kind === 'product' && row.source === 'offer' && row.business_id === businessId) };
+  }, [repository, professional, businessId, session?.user.id]);
+  const state = usePublicQuery(`managed-products:${session?.user.id}:${businessId}`, load);
   useEffect(() => {
-    if (!state.data) return;
-    const action = query.get("acao");
-    if (action === "servico" || action === "produto") {
-      setEditor(action === "servico" ? "service" : "product");
-      setQuery(
-        (p) => {
-          p.delete("acao");
-          return p;
-        },
-        { replace: true },
-      );
-    }
-  }, [query, state.data, setQuery]);
+    if (!state.data || state.error || query.get('acao') !== 'produto') return;
+    setEditor('new');
+    setQuery(previous => {
+      const next = new URLSearchParams(previous);
+      next.delete('acao');
+      return next;
+    }, { replace: true });
+  }, [query, state.data, state.error, setQuery]);
   async function remove() {
     if (!deleting || !repository || pending) return;
     setPending(true);
-    setError("");
+    setError('');
     try {
       await repository.remove(businessId, deleting.id);
       invalidatePublicQueries();
       setDeleting(null);
-      setRevision((v) => v + 1);
-    } catch (e) {
-      setError(offersError(e));
-    } finally {
-      setPending(false);
-    }
+      state.retry();
+    } catch (cause) { setError(offersError(cause)); }
+    finally { setPending(false); }
   }
-  return (
-    <div className="work-page">
-      {!embedded && (
-        <>
-          <Link
-            className="back-link"
-            to={`/conta/profissional/${businessId}/perfil`}
-          >
-            Voltar ao perfil
-          </Link>
-          <PageHeader title="Serviços e produtos" />
-        </>
-      )}
-      <QueryStatus {...state} />
-      {state.error && <p role="status">{offersError(state.error)}</p>}
-      {state.data && repository && (
-        <>
-          <div className="work-toolbar">
-            <button
-              className="button button--primary"
-              onClick={() => setEditor("service")}
-            >
-              Adicionar serviço
-            </button>
-            <button
-              className="button button--secondary"
-              onClick={() => setEditor("product")}
-            >
-              Adicionar produto
-            </button>
+  return <div className="work-page">
+    <Link className="back-link" to={`/conta/profissional/${businessId}/perfil`}>Voltar ao perfil</Link>
+    <PageHeader title="Meus produtos" />
+    <QueryStatus {...state} />
+    {state.data && !state.error && repository && <>
+      <div className="work-toolbar">
+        <button className="button button--primary" type="button" onClick={() => setEditor('new')}>Adicionar produto</button>
+        <Link className="button button--secondary" to={`/conta/profissional/${businessId}/servicos`}>Meus serviços</Link>
+      </div>
+      <p className="field-help">Você pode destacar até cinco produtos no perfil publicado. Os demais produtos ativos aparecem na busca.</p>
+      {!state.data.items.length && <p>Nenhum produto cadastrado.</p>}
+      <ul className="offer-list">
+        {state.data.items.map(product => <li key={product.id}>
+          <h3>{product.name}</h3>
+          <p>{product.active ? 'Ativo' : 'Inativo'}{product.featured ? ' · Em destaque' : ''}</p>
+          <p>{product.description}</p>
+          <strong>{formatPrice(product.pricing_type, product.price_amount_cents)}</strong>
+          {product.image_path && <OfferPhoto path={product.image_path} privateView />}
+          <div className="work-actions">
+            <button className="button button--secondary" type="button" onClick={() => setEditor(product)}>Editar</button>
+            <button className="text-link" type="button" onClick={() => { setError(''); setDeleting(product); }}>Excluir produto</button>
           </div>
-          <p className="field-help">
-            Ofertas ativas só aparecem publicamente com o perfil no ar. Até
-            cinco produtos em destaque; demais produtos ativos continuam
-            acessíveis pela busca.
-          </p>
-          {(["service", "product"] as const).map((kind) => (
-            <section key={kind}>
-              <h2>{kind === "service" ? "Serviços e preços" : "Produtos"}</h2>
-              <ul className="offer-list">
-                {state
-                  .data!.items.filter((o) => o.kind === kind)
-                  .map((o) => (
-                    <li key={`${o.source}:${o.id}`}>
-                      <h3>{o.name}</h3>
-                      <p>
-                        {o.active ? "Ativo" : "Oculto"}
-                        {o.featured ? " · Em destaque" : ""}
-                      </p>
-                      <p>{o.description}</p>
-                      <strong>
-                        {formatPrice(o.pricing_type, o.price_amount_cents)}
-                      </strong>
-                      {o.image_path && (
-                        <OfferPhoto path={o.image_path} privateView />
-                      )}
-                      <div className="work-actions">
-                        {o.source === "legacy" ? (
-                          <Link
-                            className="button button--secondary"
-                            to={`/conta/profissional/${businessId}/servicos`}
-                          >
-                            Editar serviço existente
-                          </Link>
-                        ) : (
-                          <>
-                            <button
-                              className="button button--secondary"
-                              onClick={() => setEditor(o)}
-                            >
-                              Editar
-                            </button>
-                            <button
-                              className="text-link"
-                              onClick={() => setDeleting(o)}
-                            >
-                              {o.kind === "product" ? "Excluir produto" : "Excluir serviço"}
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </li>
-                  ))}
-              </ul>
-              {!state.data!.items.some((o) => o.kind === kind) && (
-                <p>Nenhuma oferta cadastrada.</p>
-              )}
-            </section>
-          ))}
-          {editor && (
-            <OfferEditor
-              key={typeof editor === "string" ? editor : editor.id}
-              initial={typeof editor === "string" ? undefined : editor}
-              kind={typeof editor === "string" ? editor : editor.kind}
-              catalog={state.data.catalog}
-              business={businessId}
-              repository={repository}
-              onSaved={() => setRevision((v) => v + 1)}
-              onClose={() => setEditor(null)}
-            />
-          )}
-          {deleting && (
-            <Modal
-              title="Excluir oferta?"
-              locked={pending}
-              onClose={() => setDeleting(null)}
-            >
-              <p>
-                A oferta “{deleting.name}” sairá do perfil e da busca.
-                Fotografias e auditoria serão preservadas; publicações não serão
-                apagadas.
-              </p>
-              {error && <p role="alert">{error}</p>}
-              <div className="work-actions">
-                <button
-                  className="button button--secondary"
-                  disabled={pending}
-                  onClick={() => setDeleting(null)}
-                >
-                  Cancelar
-                </button>
-                <button
-                  className="button button--danger"
-                  disabled={pending}
-                  onClick={() => void remove()}
-                >
-                  Confirmar exclusão
-                </button>
-              </div>
-            </Modal>
-          )}
-        </>
-      )}
-    </div>
-  );
+        </li>)}
+      </ul>
+      {editor && <OfferEditor initial={editor === 'new' ? undefined : editor} kind="product" catalog={state.data.catalog}
+        business={businessId} repository={repository} onSaved={state.retry} onClose={() => setEditor(null)} />}
+      {deleting && <Modal title="Excluir produto?" locked={pending} onClose={() => setDeleting(null)}>
+        <p>O produto “{deleting.name}” sairá do perfil e da busca. As fotografias e publicações serão mantidas.</p>
+        {error && <p role="alert">{error}</p>}
+        <div className="work-actions">
+          <button className="button button--secondary" type="button" disabled={pending} onClick={() => setDeleting(null)}>Cancelar</button>
+          <button className="button button--danger" type="button" disabled={pending} onClick={() => void remove()}>Confirmar exclusão</button>
+        </div>
+      </Modal>}
+    </>}
+  </div>;
 }
 export function OfferPage({
   privateView = false,
@@ -374,9 +250,11 @@ export function OfferPage({
             {!readOnly && (mine || privateView) ? (
               <Link
                 className="button button--secondary"
-                to={`/conta/profissional/${offer.business_id}/ofertas`}
+                to={offer.kind === 'service'
+                  ? `/conta/profissional/${offer.business_id}/servicos?${new URLSearchParams({ editar: offerKey(offer) })}`
+                  : `/conta/profissional/${offer.business_id}/ofertas`}
               >
-                Gerenciar oferta
+                {offer.kind === "service" ? "Editar serviço" : "Gerenciar produtos"}
               </Link>
             ) : (
               !privateView &&

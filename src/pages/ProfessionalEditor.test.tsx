@@ -66,7 +66,7 @@ describe('área central do perfil existente', () => {
     await screen.findByLabelText('Bio');
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar serviço' }));
     expect(await screen.findByRole('dialog', { name: 'Adicionar serviço' })).toBeVisible();
-    expect(screen.getByRole('tab', { name: 'Serviços e preços' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Meus serviços' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByLabelText('Preço (R$)')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

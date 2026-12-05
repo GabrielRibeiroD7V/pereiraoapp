@@ -45,3 +45,27 @@ describe('consulta pública de descoberta', () => {
     expect(requests[1]?.params.get('p_city')).toBe('guaira-pr');
   });
 });
+
+it('lê somente o tipo e negócio escolhidos com a foto pronta e sem o limite da vitrine mista', async () => {
+  const requests: URL[] = [];
+  const image = { storage_path: 'local.webp', media_state: 'ready' };
+  const rows = [
+    { id: 'ready', business_id: 'negocio', kind: 'service', photo: image, business: { name: 'Local', slug: 'local' } },
+    { id: 'pending', business_id: 'negocio', kind: 'service', photo: { ...image, media_state: 'pending' }, business: null },
+  ];
+  const client = createClient<Database>('https://unit.supabase.co', 'sb_publishable_local', {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: async input => {
+      requests.push(new URL(String(input)));
+      return new Response(JSON.stringify(rows), { headers: { 'Content-Type': 'application/json' } });
+    } },
+  });
+  const repository = createOffersRepository(client);
+  const items = await repository.listManaged!('negocio', 'service');
+  expect(items.map(item => [item.source, item.image_path])).toEqual([['offer', 'local.webp'], ['offer', null]]);
+  expect(requests).toHaveLength(1);
+  expect(requests[0]?.pathname).toBe('/rest/v1/business_offers');
+  expect(Object.fromEntries(requests[0]!.searchParams)).toMatchObject({
+    business_id: 'eq.negocio', kind: 'eq.service', deleted_at: 'is.null', limit: '100',
+  });
+});
