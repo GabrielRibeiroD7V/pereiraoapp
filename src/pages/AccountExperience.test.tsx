@@ -85,7 +85,8 @@ describe('experiência pessoal e profissional', () => {
     const posts = { get:async()=>({id:'post-1',business_id:first.id,title:'Reforma da cozinha',description:'Projeto concluído',status:'draft',images:[]}), load: vi.fn(async () => ({ business: { id: first.id, name: first.name, status: 'draft' }, posts: { items: [{ id: 'post-1', title: 'Reforma da cozinha', description: 'Projeto concluído', status: 'draft', images: [] }], next: null } })) } as unknown as ManagedPosts;
     setup('/conta', [first], undefined, undefined, posts);
     const cover = await screen.findByRole('link', { name: 'Abrir publicação Reforma da cozinha' });
-    expect(cover).toHaveTextContent('Rascunho — só você vê');
+    expect(cover.closest('article')).toHaveTextContent('Rascunho — só você vê');
+    expect(cover.closest('article')).toHaveTextContent('Projeto concluído');
     fireEvent.click(cover);
     expect(await screen.findByRole('article', { name: 'Reforma da cozinha' })).toHaveTextContent('Projeto concluído');
     expect(screen.getByRole('button', { name: 'Editar publicação' })).not.toBeVisible();

@@ -48,55 +48,86 @@
     }
   }
 
-  // Public profile work cards: the author's title and caption must remain visible
-  // outside the photo. Contact actions are secondary to the work itself.
+  .work-caption {
+    min-width: 0;
+    margin: 0 0 .4rem;
+    color: var(--color-secondary);
+    font-size: var(--font-small);
+    line-height: 1.45;
+    p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  }
+  .work-caption__excerpt {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+  .work-caption__toggle {
+    min-height: 28px;
+    padding: 0 .25rem 0 0;
+    color: var(--color-primary);
+    background: transparent;
+    border: 0;
+    text-decoration: underline;
+    text-underline-offset: .15rem;
+  }
   .published-work-tile {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-medium);
-    background: #fff;
-    .profile-post-tile { display: block; min-width: 0; }
-    .published-work-tile__info { min-width: 0; padding: .625rem .7rem .7rem; }
+    border-radius: .625rem;
+    background: var(--color-background);
     h3 { font-size: .875rem; line-height: 1.35; margin: 0 0 .25rem; overflow-wrap: anywhere; }
     h3 a { color: var(--color-navy); text-decoration: none; }
     h3 a:hover { text-decoration: underline; }
-    .published-work-tile__caption {
-      margin: 0 0 .45rem;
-      color: var(--color-secondary);
-      font-size: .8rem;
-      line-height: 1.45;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      display: -webkit-box;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 3;
-      overflow: hidden;
-    }
-    .work-contact-links {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: flex-start;
-      align-items: center;
-      gap: .35rem;
-      margin-top: .25rem;
-    }
-    .work-contact-links .public-contacts { display: flex; align-items: center; gap: .35rem; }
+    .work-caption { font-size: .8rem; }
+    .work-contact-links { margin-top: .25rem; }
+    .work-contact-links, .work-contact-links .public-contacts { gap: .1875rem; }
     .work-contact-links .contact-circle {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 auto;
-      width: 36px;
-      height: 36px;
-      min-width: 36px;
-      min-height: 36px;
-      padding: .375rem;
-      border-radius: 50%;
+      width: 1.5rem;
+      height: 1.5rem;
+      flex-basis: 1.5rem;
     }
-    .work-contact-links .contact-circle svg { width: 17px; height: 17px; }
+    .work-contact-links .contact-circle svg { width: .875rem; height: .875rem; }
+  }
+  .published-work-tile__media {
+    display: grid;
+    min-width: 0;
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: .5625rem .5625rem 0 0;
+    background: var(--color-surface);
+    text-decoration: none;
+    img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  }
+  .published-work-tile__empty {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: .25rem;
+    padding: .25rem;
+    color: var(--color-secondary);
+    font-size: .75rem;
+    text-align: center;
+  }
+  .published-work-tile__count {
+    position: absolute;
+    top: .25rem;
+    right: .25rem;
+    padding: .125rem .25rem;
+    border-radius: .25rem;
+    background: #0b1739e8;
+    color: #fff;
+    font-size: .6875rem;
+  }
+  .published-work-tile__info { min-width: 0; padding: .375rem .25rem .5rem; }
+  .published-work-tile__status { display: block; font-size: .75rem; color: var(--color-secondary); overflow-wrap: anywhere; }
+  @media (min-width: 40rem) {
+    .published-work-tile__info { padding: .625rem .7rem .7rem; }
+    .published-work-tile .work-contact-links .contact-circle { width: 2rem; height: 2rem; flex-basis: 2rem; }
+    .published-work-tile .work-contact-links .contact-circle svg { width: 1rem; height: 1rem; }
   }
   .post-provider-avatar {
     flex-shrink: 0;
@@ -124,15 +155,6 @@
       height: 100%;
       object-fit: cover;
     }
-  }
-  .published-work-summary {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    font-size: var(--font-small);
-    color: var(--color-secondary);
-    overflow-wrap: anywhere;
   }
   .post-load-more {
     margin-top: var(--space-4);

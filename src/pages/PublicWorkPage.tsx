@@ -39,7 +39,7 @@ export function PublicWorkPage() {
     <PostBackLink fallback="/"/>
     <QueryStatus {...state}/>
     {post ? <>
-      <PostContent avatar={post.business.avatarPath ? <PublicImage businessId={post.businessId} path={post.business.avatarPath} alt="" avatar/> : undefined} management={mine && <PostManagementMenu><Link to={`/conta/profissional/${post.businessId}/publicacoes`}>Gerenciar publicações</Link></PostManagementMenu>} headingLevel="h1" title={post.title} description={post.description} author={post.business.name} meta={`${post.business.category} · ${post.business.city}`} createdAt={post.createdAt} publishedAt={post.publishedAt}
+      <PostContent avatar={post.business.avatarPath ? <PublicImage businessId={post.businessId} path={post.business.avatarPath} alt="" avatar/> : undefined} management={mine && <PostManagementMenu><Link to={`/conta/profissional/${post.businessId}/publicacoes`}>Gerenciar publicações</Link></PostManagementMenu>} headingLevel="h1" showEmptyDescription={false} title={post.title} description={post.description} author={post.business.name} meta={`${post.business.category} · ${post.business.city}`} createdAt={post.createdAt} publishedAt={post.publishedAt}
         images={post.images.map(photo=>({id:photo.id,content:<button type="button" className="public-gallery-open" aria-label={`Ampliar ${photo.caption ?? 'fotografia do trabalho'}`} onClick={()=>setEnlarged(photo)}><PublicImage businessId={post.businessId} path={photo.path} alt={photo.caption ?? post.title}/></button>}))}
         actions={<>
           {(mine||post.business.profilePublic!==false)&&<Link className="post-action" to={mine?`/conta/profissional/${post.businessId}/perfil`:profilePath} aria-label={`Ver perfil de ${post.business.name}`}>Ver perfil</Link>}
@@ -50,7 +50,7 @@ export function PublicWorkPage() {
             conversation={post.business.profilePublic === false ? `/mensagens/projeto/${post.id}` : `/mensagens/iniciar/${post.businessId}`} />}
           {provider.error && visitor && <p role="status">Contatos externos indisponíveis no momento.</p>}
         </>}/>
-      <PostOffer post={postId} kind="professional"/><ReportContent kind="post" id={post.id}/>{enlarged && <Modal title="Fotografia do trabalho" onClose={()=>setEnlarged(null)}><div className="public-enlarged"><PublicImage businessId={post.businessId} path={enlarged.path} alt={enlarged.caption ?? post.title}/></div><p><strong>{post.business.name}</strong></p><p className="post-full-description">{post.description || 'Esta publicação não tem legenda.'}</p></Modal>}
+      <PostOffer post={postId} kind="professional"/><ReportContent kind="post" id={post.id}/>{enlarged && <Modal title="Fotografia do trabalho" onClose={()=>setEnlarged(null)}><div className="public-enlarged"><PublicImage businessId={post.businessId} path={enlarged.path} alt={enlarged.caption ?? post.title}/></div><p><strong>{post.business.name}</strong></p>{post.description.trim() && <p className="post-full-description">{post.description}</p>}</Modal>}
     </> : !state.loading&&!state.error&&<><PageHeader title="Trabalho indisponível"/><p>Esta publicação não está disponível publicamente.</p></>}
   </div>;
 }

@@ -1,11 +1,11 @@
 import { WorkContactLinks } from '../posts/WorkContactLinks';
+import { WorkTile } from '../posts/WorkTile';
 import { invalidatePublicQueries } from '../marketplace/usePublicQuery';
 import{WorkingHoursDisplay}from'../hours/WorkingHours';
 import {PresenceSections} from '../businessPresence/PresenceSections';
 import {OffersSection} from '../offers/OfferViews';
 import {offerKey, useProfileOffers} from '../offers/useProfileOffers';
 import {OwnerPublication} from '../professional/OwnerPublication';
-import {PostLink} from '../posts/PostLink';
 import {profileViews} from '../posts/postReturn';
 import {postVisibility} from '../posts/PostContent';
 import {useSectionAnchor} from '../hooks/useSectionAnchor';
@@ -224,15 +224,17 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
       <SectionTabs label="Conteúdo do perfil" selectedId={contentSection} onSelect={setContentSection} sections={[{ id: 'trabalhos', label: 'Trabalhos', icon: <Flame size={16} aria-hidden="true" />, content: <section className="public-profile-section" aria-label="Trabalhos"><h2 className={readOnly ? "visually-hidden" : undefined}>Trabalhos</h2>{!readOnly && <p className="field-help">Publicações e fotos do seu portfólio reunidas no mesmo lugar.</p>}
         {!readOnly&&<div className="profile-manage-toolbar"><button type="button" className="button button--secondary profile-manage-link" aria-haspopup="dialog" onClick={() => setAdding(true)}><Plus size={17} aria-hidden="true" />Adicionar</button><Link className="button button--secondary profile-manage-link" to={`/conta/profissional/${businessId}/publicacoes`}><PencilLine size={17} aria-hidden="true"/>Gerenciar publicações</Link><Link className="button button--secondary profile-manage-link" to={`/conta/profissional/${businessId}/trabalhos`}><Images size={17} aria-hidden="true"/>Gerenciar fotos</Link></div>}
         <h3 className="profile-work-heading">Publicações</h3>
-        {posts.length ? <ul className="profile-post-grid">{posts.map(post => <li key={post.id}>
-          <PostLink className="profile-post-tile" aria-label={`Abrir publicação ${post.title}`} to={postPath(post)}>
-            {post.images.find(image=>image.mediaState!=='pending') ? <ManagedPhoto businessId={businessId} photo={post.images.find(image=>image.mediaState!=='pending')!}/> : <span className="profile-post-tile__empty">Fotos ainda não disponíveis</span>}
-            <span className="profile-post-tile__kind">Publicação{post.images.filter(image=>image.mediaState!=='pending').length>1 ? ` · ${post.images.filter(image=>image.mediaState!=='pending').length} fotos` : ''}</span>
-            <strong>{post.title}</strong><small>{postVisibility(post.status)}</small>
-          </PostLink>
-          {post.status === 'published' && business.business.status === 'published' && <WorkContactLinks name={info.name} whatsapp={info.whatsapp} instagram={info.instagram} />}
-          {!readOnly&&<Link className="profile-post-quick-manage" to={postPath(post)} aria-label={`Gerenciar publicação ${post.title}`}><Ellipsis size={18} aria-hidden="true"/>Gerenciar</Link>}
-        </li>)}</ul> : !postsError && <p className="field-help">Nenhuma publicação salva. Fotos de trabalho continuam no portfólio abaixo.</p>}
+        {posts.length ? <ul className="profile-post-grid">{posts.map(post => {
+          const photos = post.images.filter(image => image.mediaState !== 'pending');
+          return <li key={post.id}><WorkTile to={postPath(post)} title={post.title} description={post.description}
+            media={photos[0] && <ManagedPhoto businessId={businessId} photo={photos[0]}/>}
+            photoCount={photos.length} managedStatus={postVisibility(post.status)}
+            contact={post.status === 'published' && business.business.status === 'published' &&
+              <WorkContactLinks name={info.name} whatsapp={info.whatsapp} instagram={info.instagram}/>}
+            actions={!readOnly && <Link className="profile-post-quick-manage" to={postPath(post)}
+              aria-label={`Gerenciar publicação ${post.title}`}><Ellipsis size={18} aria-hidden="true"/>Gerenciar</Link>}/>
+          </li>;
+        })}</ul> : !postsError && <p className="field-help">Nenhuma publicação salva. Fotos de trabalho continuam no portfólio abaixo.</p>}
         {postPaging}
         <h3 className="profile-work-heading">Fotos de trabalhos</h3>
         {!readOnly&&<p className="field-help">As fotos do portfólio são independentes das publicações. Excluir um post não remove estas fotos.</p>}
