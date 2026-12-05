@@ -154,12 +154,12 @@ try {
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/border_cities.sql')]);
   run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261204221000_automotive_bodywork_category.sql')],true);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/automotive_bodywork_category.sql')]);
-  run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261205192000_pools_category.sql')],true);
-  run(executable('psql'), [...args,'-f',resolve('supabase/tests/pools_category.sql')]);
   run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261205015146_discovery_search_region.sql')],true);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/discovery_search_region.sql')]);
   run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261205031827_crm_operational_reads.sql')],true);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/crm_operational_reads.sql')]);
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261205192000_pools_category.sql')],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/pools_category.sql')]);
   console.log('SQL e RLS: testes concluídos em PostgreSQL isolado; nenhum projeto remoto foi acessado.');
 } finally {
   if (started) run(executable('pg_ctl'), ['-D', join(root, 'data'), '-m', 'immediate', '-w', 'stop'], true);
