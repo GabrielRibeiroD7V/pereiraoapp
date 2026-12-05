@@ -12,11 +12,18 @@ import { usePosts } from "./PostsProvider";
 import { PublicImage } from "../marketplace/PublicImage";
 import type { PublishedWork, WorkCursor } from "./types";
 export function WorkCard({ post, coversOnly = false, provider }: { post: PublishedWork; coversOnly?: boolean; provider?: PublicProvider }) {
-  if(coversOnly) return <article className="profile-post-public-tile"><PostLink className="profile-post-tile" to={`/trabalhos/${post.id}`} aria-label={`Abrir trabalho ${post.title}`}>
-    {post.images[0] && <PublicImage businessId={post.businessId} path={post.images[0].path} alt={post.images[0].caption ?? post.title}/>}
-    <span className="profile-post-tile__kind">Publicação{post.images.length>1?` · ${post.images.length} fotos`:''}</span><strong>{post.title}</strong>
-  </PostLink><WorkContactLinks name={post.business.name} whatsapp={provider?.whatsapp} instagram={provider?.instagram}
-      conversation={`/mensagens/iniciar/${post.businessId}`}/></article>;
+  if (coversOnly) return <article className="profile-post-public-tile published-work-tile">
+    <PostLink className="profile-post-tile" to={`/trabalhos/${post.id}`} aria-label={`Abrir trabalho ${post.title}`}>
+      {post.images[0] && <PublicImage businessId={post.businessId} path={post.images[0].path} alt={post.images[0].caption ?? post.title}/>}
+      <span className="profile-post-tile__kind">Publicação{post.images.length > 1 ? ` · ${post.images.length} fotos` : ''}</span>
+    </PostLink>
+    <div className="published-work-tile__info">
+      <h3><PostLink to={`/trabalhos/${post.id}`}>{post.title}</PostLink></h3>
+      {post.description.trim() && <p className="published-work-tile__caption">{post.description}</p>}
+      <WorkContactLinks name={post.business.name} whatsapp={provider?.whatsapp} instagram={provider?.instagram}
+        conversation={`/mensagens/iniciar/${post.businessId}`}/>
+    </div>
+  </article>;
   return (
     <article className="published-work">
       <header>
