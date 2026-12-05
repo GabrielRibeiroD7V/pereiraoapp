@@ -81,23 +81,71 @@
   .add-business { display: inline-flex; align-items: center; gap: .375rem; font-size: .875rem; margin-top: .5rem; }
   .professional-empty { display: flex; flex-direction: column; align-items: flex-start; gap: .875rem; padding-block: .5rem; h2 { font-size: 1.25rem; } p { max-width: 32rem; color: var(--color-secondary); font-size: .875rem; } }
 
-  .registration-page .page-header__description { font-size: .875rem; margin-top: .5rem; }
-  .registration-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: 0 0 1.5rem; padding: 0 0 1.25rem; border-bottom: 1px solid var(--color-border);
+  .registration-page {
+    .page-header { margin-bottom: .625rem; }
+    .back-link { margin-bottom: .5rem; }
+    .registration-title { font-size: 1.125rem; margin: 0 0 .625rem; }
+    .registration-save-status { margin: 0 0 .75rem; }
+  }
+  .registration-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: 0 0 .75rem; padding: 0 0 .75rem; border-bottom: 1px solid var(--color-border);
     li { display: flex; align-items: center; gap: .375rem; font-size: .75rem; min-width: 0; line-height: 1.3; }
     li[aria-current] { text-decoration: none; }
     &__number { width: 1.5rem; height: 1.5rem; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; background: var(--color-surface); color: var(--color-secondary); font-weight: 600; }
     li[aria-current] &__number { background: var(--color-primary); color: var(--color-navy); }
     li.is-complete &__number { background: var(--color-navy); color: white; }
   }
-  .registration-section-heading { margin-bottom: 1.25rem; .step-caption { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--color-secondary); } h2 { font-size: 1.125rem; margin: .25rem 0 .375rem; letter-spacing: -.025em; } p { font-size: .875rem; color: var(--color-secondary); } }
-
-  .registration-fields .form-field { gap: .375rem; }
-  .registration-fields .field-help { font-size: .75rem; }
-  .provider-choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem;
-    label { position: relative; flex-direction: column; align-items: flex-start; gap: .375rem; padding: 1rem .875rem; min-width: 0; border: 1px solid var(--color-border); border-radius: .875rem; cursor: pointer; > svg { margin-bottom: .375rem; } strong { font-size: .875rem; line-height: 1.4; } > span { color: var(--color-secondary); font-size: .75rem; } input { position: absolute; top: .875rem; right: .75rem; margin: 0; accent-color: var(--color-navy); } }
-    label.is-selected { border-color: #b19525; background: #fffbea; }
-    label:focus-within { outline: 2px solid var(--color-navy); outline-offset: 3px; }
+  .registration-photo {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem .75rem;
+    padding: .625rem .75rem;
+    border: 1px solid var(--color-border);
+    border-radius: .75rem;
+    background: var(--color-surface);
+    > div { flex: 1 1 12rem; min-width: 0; }
+    h3 { margin: 0; font-size: .9375rem; }
+    p { margin: .25rem 0 0; }
+    .profile-photo-controls {
+      flex-direction: row;
+      flex-wrap: wrap;
+      width: auto;
+      border: 0;
+      padding: 0;
+      margin: 0;
+      min-width: 0;
+    }
+    .profile-avatar, .profile-photo-trigger { width: 2.75rem; height: 2.75rem; }
+    .button { min-height: 2.75rem; font-size: .8125rem; padding-inline: .75rem; }
   }
+  .registration-contact { display: grid; gap: .875rem; }
+  .registration-fields .form-field { gap: .375rem; }
+  .registration-fields select { min-height: 2.75rem; padding: .375rem .5rem; }
+  .registration-fields .field-help { font-size: .75rem; }
+  .provider-choice {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+    legend { font-size: .875rem; margin-bottom: .5rem; }
+    label {
+      display: flex;
+      gap: .375rem;
+      min-width: 0;
+      padding: .5rem .625rem;
+      border: 1px solid var(--color-border);
+      border-radius: .625rem;
+      cursor: pointer;
+      font-size: .8125rem;
+      line-height: 1.3;
+      span { overflow-wrap: anywhere; }
+      input, svg { flex: 0 0 auto; margin: 0; }
+    }
+    label.is-selected { border-color: var(--color-navy); background: var(--color-surface); color: var(--color-navy); }
+    label:focus-within { outline: 2px solid var(--color-navy); outline-offset: 2px; }
+    @media (max-width: 25rem) { svg { display: none; } }
+  }
+  .registration-draft-actions { margin-top: 1rem; }
   .category-picker { border: 0; padding: 0; margin: 0; min-width: 0; legend { font-size: .875rem; font-weight: 600; margin-bottom: .625rem; } &__grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .5rem; }
     label { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .375rem; min-width: 0; min-height: 4.25rem; padding: .625rem .25rem; border: 1px solid var(--color-border); border-radius: .625rem; cursor: pointer; font-size: .75rem; font-weight: 500; overflow-wrap: anywhere; text-align: center; }
     input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -107,7 +155,7 @@
   .service-areas { gap: .625rem; legend { font-size: .875rem; margin-bottom: .5rem; } label { font-size: .875rem; } }
   .included-city { display: flex; align-items: center; gap: .5rem; background: var(--color-surface); padding: .75rem; border-radius: .625rem; font-size: .875rem; > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } }
   .private-details { border: 1px solid var(--color-border); border-radius: .75rem; summary { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; padding: .875rem; font-size: .875rem; font-weight: 600; cursor: pointer; > span { margin-left: auto; color: var(--color-secondary); font-weight: 400; font-size: .75rem; } } .legal-fields { padding: 0 .875rem .875rem; gap: .875rem; } }
-  .registration-review { border-radius: var(--radius-medium); padding: 1rem; background: var(--color-surface); h3 { font-size: .875rem; } dl { margin: 0; display: grid; grid-template-columns: 5.5rem minmax(0,1fr); gap: .5rem; font-size: .875rem; } dt { font-weight: 400; color: var(--color-secondary); } dd { margin: 0; font-weight: 500; } .field-help { margin-top: .875rem; } }
+  .registration-review { border-radius: var(--radius-medium); padding: 1rem; background: var(--color-surface); h3 { font-size: .875rem; margin: 0 0 .5rem; } dl { margin: 0; display: grid; grid-template-columns: 5.5rem minmax(0,1fr); gap: .5rem; font-size: .875rem; } dt { font-weight: 400; color: var(--color-secondary); } dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; } .field-help { margin-top: .875rem; } }
   .registration-actions { display: flex; gap: .75rem; margin-top: .25rem; .button { flex: 1; padding: .75rem; min-width: 0; font-size: .875rem; } .button--primary:only-child { flex: 0 1 auto; margin-left: auto; min-width: 10rem; } }
   .registration-assurance { display: flex; align-items: flex-start; gap: .375rem; margin-top: 1rem; font-size: .75rem; color: var(--color-secondary); }
   .registration-page > .text-link { font-size: .75rem; color: var(--color-secondary); margin-top: .5rem; }
@@ -115,7 +163,7 @@
     .account-page, .professional-page, .registration-page { max-width: 44rem; }
     .personal-heading h2, .business-identity__heading h2 { font-size: 1.5rem; }
     .registration-steps li { font-size: .875rem; gap: .625rem; }
-    .provider-choice label { padding: 1.25rem; }
+    .registration-contact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .category-picker__grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
   }
 }

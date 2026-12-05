@@ -10,6 +10,7 @@ import type { BusinessRow } from '../lib/database.types';
 import type { ProfessionalCatalog, ProfessionalRepository, RegistrationInput } from './types';
 import { emptyRegistration, normalizeRegistration, validateRegistration, createRegistrationSlug } from './validation';
 import { readCheckpoint, writeCheckpoint } from './checkpoint';
+import type { RegistrationBackup } from './registrationBackup';
 import { regionalCityFixture } from '../test/regionalCities';
 import { categoryCatalog16 } from '../test/categoryCatalog';
 import { createWorkFixtures } from '../test/workFixtures';
@@ -52,7 +53,6 @@ function open(repo: ProfessionalRepository, path = '/conta/profissional/cadastro
 async function details(company = false, categoryName = 'Elétrica', city = 'mundo-novo-ms', uf = 'MS') {
   await screen.findByRole('radio', { name: 'Empresa' });
   if (company) fireEvent.click(screen.getByRole('radio', { name: 'Empresa' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
   fireEvent.change(screen.getByLabelText(company ? 'Nome da empresa' : 'Nome profissional'), { target: { value: 'Nome de teste' } });
   expect(screen.getByLabelText('Cidade', { exact: true })).toHaveValue('');
   fireEvent.change(screen.getByLabelText('Estado', { exact: true }), { target: { value: uf } });
@@ -82,8 +82,11 @@ it('refaz a preparação da foto após conflito e publica no mesmo perfil', asyn
   }));
   try {
     open(repo, undefined, undefined, undefined, work);
+    expect(await screen.findByRole('button', { name: 'Adicionar foto ou logo' })).toBeDisabled();
     await details();
-    await finalStep();
+    expect(screen.getByRole('heading', { name: 'Configure seu perfil profissional' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Adicionar foto ou logo' })).toBeEnabled();
+    expect(repo.createDraft).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText('Selecionar foto principal'), {
       target: { files: [new File(['foto'], 'retrato.heic', { type: 'image/heic' })] },
     });
@@ -102,6 +105,8 @@ it('refaz a preparação da foto após conflito e publica no mesmo perfil', asyn
     const firstSlug = vi.mocked(repo.createDraft).mock.calls[0]?.[1];
     const secondSlug = vi.mocked(repo.createDraft).mock.calls[1]?.[1];
     expect(secondSlug).not.toEqual(firstSlug);
+    expect(screen.getByRole('button', { name: 'Trocar foto ou logo' })).toBeEnabled();
+    await finalStep();
     fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
     await waitFor(() => expect(repo.publication).toHaveBeenCalledExactlyOnceWith(bid, 'publish', 'draft'));
     expect(repo.createDraft).toHaveBeenCalledTimes(2);
@@ -192,7 +197,7 @@ describe('cadastro progressivo e espaço profissional', () => {
     expect(repo.createDraft).not.toHaveBeenCalled();
   });
 
-  it.each([false, true])('salva cadastro em três etapas (empresa=%s) sem publicar', async (company) => {
+  it.each([false, true])('publica em duas etapas e preserva os campos (empresa=%s)', async (company) => {
     const repo = repository(); open(repo); await details(company);
     fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: 'Minha bio profissional de teste.' } });
     expect(screen.queryByLabelText('CNPJ')).not.toBeInTheDocument();
@@ -307,7 +312,6 @@ describe('cadastro progressivo e espaço profissional', () => {
   it('valida campos e preserva dados ao voltar etapas', async () => {
     const repo = repository(); open(repo);
     await screen.findByRole('radio', { name: 'Profissional autônomo' });
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.change(screen.getByLabelText('Nome profissional'), { target: { value: 'Nome de teste' } });
     fireEvent.submit(screen.getByRole('button', { name: 'Continuar' }).closest('form')!);
     expect(screen.getByRole('alert')).toHaveTextContent('Selecione uma categoria');
@@ -352,11 +356,10 @@ describe('cadastro progressivo e espaço profissional', () => {
 
   it('recupera etapa, campos e horários ao reabrir e limpa o backup ao publicar', async () => {
     const repo = repository();
-    type Backup = import('./registrationBackup').RegistrationBackup;
-    let saved: Backup | null = null;
+    let saved: RegistrationBackup | null = null;
     const backup = {
       read: vi.fn(async () => saved),
-      save: vi.fn(async (_uid: string, value: Backup) => { saved = value; }),
+      save: vi.fn(async (_uid: string, value: RegistrationBackup) => { saved = value; }),
       clear: vi.fn(async () => { saved = null; }),
     };
     repo.registrationBackup = backup;
@@ -380,6 +383,68 @@ describe('cadastro progressivo e espaço profissional', () => {
     await waitFor(() => expect(backup.clear).toHaveBeenCalledWith('registration-user'));
     expect(repo.publication).toHaveBeenCalledWith(bid, 'publish', 'draft');
     expect(saved).toBeNull();
+  });
+
+  it.each([1, 2])('recupera o identificador antigo %s na etapa de perfil, sem perder campos', async step => {
+    const repo = repository();
+    repo.registrationBackup = {
+      read: vi.fn(async () => ({ input, step, hours: emptyHours(), attendance: null,
+        presentation: emptyPresentation, presentationDirty: false, checkpoint: null })),
+      save: vi.fn(async () => {}),
+      clear: vi.fn(async () => {}),
+    };
+    open(repo);
+    expect(await screen.findByLabelText('Nome profissional')).toHaveValue(input.name);
+    const progress = screen.getByRole('list', { name: 'Etapas do cadastro' });
+    expect(within(progress).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(progress).getByText('Perfil e cidades').closest('li')).toHaveAttribute('aria-current', 'step');
+    expect(screen.getByLabelText('Cidade', { exact: true })).toHaveValue(input.cityId);
+    expect(repo.createDraft).not.toHaveBeenCalled();
+  });
+
+  it('recupera o backup da conta depois de reconectar sem iniciar outro perfil', async () => {
+    const repo = repository();
+    const read = vi.fn(async () => ({
+      input: { ...input, whatsapp: '5567999991234' }, step: 3, hours: emptyHours(),
+      attendance: null, presentation: emptyPresentation, presentationDirty: false, checkpoint: null,
+    })).mockRejectedValueOnce(new TypeError('falha simulada'));
+    repo.registrationBackup = { read, save: vi.fn(async () => {}), clear: vi.fn(async () => {}) };
+    open(repo);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Confira sua conexão');
+    act(() => window.dispatchEvent(new Event('online')));
+    expect(await screen.findByLabelText('WhatsApp')).toHaveValue('5567999991234');
+    expect(screen.getByRole('button', { name: 'Publicar meu perfil' })).toBeEnabled();
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(repo.createDraft).not.toHaveBeenCalled();
+  });
+
+  it('reenvia o progresso atual na reconexão e preserva o contato sem publicar', async () => {
+    const repo = repository();
+    let saved: RegistrationBackup | null = null;
+    let online = false;
+    const save = vi.fn(async (_uid: string, value: RegistrationBackup) => {
+      if (!online) throw new TypeError('offline');
+      saved = value;
+    });
+    repo.registrationBackup = { read: vi.fn(async () => saved), save, clear: vi.fn(async () => {}) };
+    const first = open(repo);
+    await details();
+    await finalStep();
+    const whatsapp = screen.getByLabelText('WhatsApp');
+    fireEvent.change(whatsapp, { target: { value: '+55 (67) 99999-0000' } });
+    expect(await screen.findByText(/Progresso ainda não salvo/)).toBeVisible();
+    expect(whatsapp).toHaveValue('+55 (67) 99999-0000');
+
+    online = true;
+    act(() => window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(save).toHaveBeenLastCalledWith('registration-user',
+      expect.objectContaining({ step: 3, input: expect.objectContaining({ whatsapp: '+55 (67) 99999-0000' }) })));
+    await screen.findByText('Progresso salvo na sua conta.');
+    first.unmount();
+    open(repo);
+    expect(await screen.findByLabelText('WhatsApp')).toHaveValue('+55 (67) 99999-0000');
+    expect(repo.createDraft).not.toHaveBeenCalled();
+    expect(repo.publication).not.toHaveBeenCalled();
   });
 
   it('bloqueia publicação sem WhatsApp sem criar um perfil incompleto', async () => {
