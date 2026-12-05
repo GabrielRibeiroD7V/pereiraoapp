@@ -1,5 +1,5 @@
 const segments = [
-  { name: 'Casa, obras e manutenção', ids: ['climatizacao', 'pintura', 'construcao', 'eletrica', 'marcenaria', 'limpeza', 'hidraulica', 'energia-solar', 'seguranca-eletronica', 'jardinagem-paisagismo', 'serralheria-metalurgica', 'conserto-eletrodomesticos'] },
+  { name: 'Casa, obras e manutenção', ids: ['climatizacao', 'pintura', 'construcao', 'eletrica', 'marcenaria', 'limpeza', 'hidraulica', 'energia-solar', 'seguranca-eletronica', 'jardinagem-paisagismo', 'serralheria-metalurgica', 'conserto-eletrodomesticos', 'piscinas'] },
   { name: 'Automotivo e transporte', ids: ['mecanica-automotivo', 'funilaria-pintura-automotiva', 'fretes-mudancas'] },
   { name: 'Comércio e materiais', ids: ['materiais-ferramentas'] },
   { name: 'Tecnologia e comunicação', ids: ['tecnologia', 'comunicacao-visual', 'digitalizacao'] },
