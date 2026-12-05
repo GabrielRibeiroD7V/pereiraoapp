@@ -88,14 +88,14 @@ function openEditor(
 describe("ofertas reais, sem inferir tipo pela categoria", () => {
   it("nome específico livre e sob orçamento sem campo de valor", async () => {
     const { repo } = openEditor();
-    fireEvent.change(screen.getByLabelText("Nome da oferta"), {
+    fireEvent.change(screen.getByLabelText("Nome do serviço"), {
       target: { value: "Limpeza de telhados especiais" },
     });
-    fireEvent.change(screen.getByLabelText("Área"), {
+    fireEvent.change(screen.getByLabelText("Categoria"), {
       target: { value: "limpeza" },
     });
     expect(screen.queryByLabelText("Preço (R$)")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText("Publicar"));
+    fireEvent.click(screen.getByText("Publicar serviço"));
     await waitFor(() =>
       expect(repo.save).toHaveBeenCalledWith(
         "business",
@@ -112,7 +112,7 @@ describe("ofertas reais, sem inferir tipo pela categoria", () => {
   });
   it("cancelar sem confirmar não escreve nem envia", () => {
     const { repo, onClose } = openEditor();
-    fireEvent.change(screen.getByLabelText("Nome da oferta"), {
+    fireEvent.change(screen.getByLabelText("Nome do serviço"), {
       target: { value: "Não salvar" },
     });
     fireEvent.click(screen.getByText("Cancelar"));
@@ -122,10 +122,10 @@ describe("ofertas reais, sem inferir tipo pela categoria", () => {
   });
   it("fixo sem valor ou zero é rejeitado", async () => {
     const { repo } = openEditor();
-    fireEvent.change(screen.getByLabelText("Nome da oferta"), {
+    fireEvent.change(screen.getByLabelText("Nome do serviço"), {
       target: { value: "Oferta local" },
     });
-    fireEvent.change(screen.getByLabelText("Área"), {
+    fireEvent.change(screen.getByLabelText("Categoria"), {
       target: { value: "limpeza" },
     });
     fireEvent.change(screen.getByLabelText("Tipo de preço"), {
@@ -134,7 +134,7 @@ describe("ofertas reais, sem inferir tipo pela categoria", () => {
     fireEvent.change(screen.getByLabelText("Preço (R$)"), {
       target: { value: "0" },
     });
-    fireEvent.click(screen.getByText("Publicar"));
+    fireEvent.click(screen.getByText("Publicar serviço"));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "maior que zero",
     );

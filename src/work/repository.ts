@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Database, PortfolioRow } from '../lib/database.types';
+import type { Database, PortfolioRow, ServiceRow } from '../lib/database.types';
 import type { WorkRepository } from './types';
 import { priceInCents, validateService } from './validation';
 import { imageBucket, profileImagePath } from '../lib/mediaPath';
@@ -25,12 +25,23 @@ export function createWorkRepository(client: SupabaseClient<Database>): WorkRepo
     if (!value || typeof value !== 'object' || !('id' in value) || value.id !== id || !('business_id' in value) || value.business_id !== businessId || !('storage_path' in value) || typeof value.storage_path !== 'string' || !value.storage_path.startsWith(`${businessId}/portfolio/`) || value.storage_path.split('/').length !== 3 || value.storage_path.includes('..') || value.storage_path.includes('\\') || !('media_state' in value)) fail('INVALID_RESPONSE');
     return value as PortfolioRow;
   }
+  async function listServices(businessId: string) {
+    const services: ServiceRow[] = [];
+    const size = 200;
+    for (let offset = 0; ; offset += size) {
+      const { data, error } = await client.from('services').select('*').eq('business_id', businessId)
+        .order('created_at').order('id').range(offset, offset + size - 1);
+      if (error) throw error;
+      services.push(...(data ?? []));
+      if (!data || data.length < size) return services;
+    }
+  }
   return {
     async list(businessId) {
       await manager(businessId);
-      const [services, photos] = await Promise.all([client.from('services').select('*').eq('business_id', businessId).order('created_at'), client.from('portfolio_items').select('*').eq('business_id', businessId).order('sort_order').order('id')]);
-      if (services.error) throw services.error; if (photos.error) throw photos.error;
-      return { services: services.data ?? [], photos: photos.data ?? [] };
+      const [services, photos] = await Promise.all([listServices(businessId), client.from('portfolio_items').select('*').eq('business_id', businessId).order('sort_order').order('id')]);
+      if (photos.error) throw photos.error;
+      return { services, photos: photos.data ?? [] };
     },
     async saveService(businessId, id, input, create) {
       if (validateService(input)) fail('INVALID_INPUT');

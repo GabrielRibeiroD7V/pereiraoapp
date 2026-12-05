@@ -71,7 +71,7 @@ describe.each(['público', 'proprietário'] as const)('perfil %s', view => {
   });
 });
 
-it('atualiza o contador ao excluir um serviço pela gestão de ofertas', async () => {
+it('atualiza o contador ao excluir um serviço por Meus serviços', async () => {
   const fixture = createWorkFixtures();
   let rows = [current];
   const remove = vi.fn(async () => { rows = []; });
@@ -87,8 +87,8 @@ it('atualiza o contador ao excluir um serviço pela gestão de ofertas', async (
   /></MemoryRouter>);
   await waitFor(() => expect(screen.getByLabelText('Indicadores do perfil')).toHaveTextContent('Serviços1'));
   fireEvent.click(screen.getByRole('tab', { name: 'Serviços' }));
-  fireEvent.click(screen.getByRole('link', { name: 'Gerenciar ofertas' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Excluir serviço' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Gerenciar serviços' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Excluir serviço Serviço novo' }));
   const refresh = vi.fn();
   window.addEventListener('pereirao:refresh', refresh, { once: true });
   try {

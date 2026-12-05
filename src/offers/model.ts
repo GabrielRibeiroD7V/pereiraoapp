@@ -76,6 +76,7 @@ export interface OffersRepository {
   linkPost(kind: string, post: string, offer: Offer | null): Promise<void>;
   catalog(): Promise<OfferCatalog>;
   list(business: string, privateView: boolean): Promise<Offer[]>;
+  listManaged?(business: string, kind: OfferKind): Promise<Offer[]>;
   get(id: string, source: string): Promise<Offer | null>;
   search(filters: OfferFilters, signal?: AbortSignal): Promise<SearchResult[]>;
   save(business: string, id: string, input: OfferInput): Promise<Offer>;
