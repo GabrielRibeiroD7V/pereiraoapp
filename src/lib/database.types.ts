@@ -211,6 +211,7 @@ export interface Database {
       offers_catalog: {Args: Record<string,never>;Returns:Json};
       offers_query: {Args:{target_business?:string;target_offer?:string;include_private?:boolean};Returns:Json};
       offer_command: {Args:{target_business:string;target_offer:string;command:string;data?:Json};Returns:Json};
+      search_discovery: {Args:{p_query:string;p_city:string;p_region:string;p_area:string;p_kind:string;p_page:number;p_provider_type:string};Returns:Json};
       search_unified: {Args:{p_query?:string;p_city?:string;p_area?:string;p_kind?:string;p_page?:number;p_provider_type?:string};Returns:Json};
       open_account_conversation: {
         Args: {

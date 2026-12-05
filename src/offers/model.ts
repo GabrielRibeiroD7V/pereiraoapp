@@ -53,10 +53,19 @@ export interface SearchResult {
   price_amount_cents: number | null;
   score: number;
   avatar_path?: string | null;
+  provider?: {
+    type: 'empresa' | 'autonomo';
+    specialty: string | null;
+    city_name: string | null;
+    city_state: string | null;
+    whatsapp: string | null;
+    instagram: string | null;
+  } | null;
 }
 export interface OfferFilters {
   query: string;
   city: string;
+  region?: string;
   area: string;
   kind: ResultKind | "";
   page: number;

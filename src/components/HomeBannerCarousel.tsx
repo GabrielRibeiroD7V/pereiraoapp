@@ -54,7 +54,9 @@ export function HomeBannerCarousel() {
       onScroll={e=>{const element=e.currentTarget;if(gesture.current&&Math.abs(element.scrollLeft-gesture.current.scroll)>10)swiped.current=true;
         if(element.clientWidth){const next=Math.max(0,Math.min(homeBanners.length-1,Math.round(element.scrollLeft/element.clientWidth)));position.current=next;setActive(next);}}}>
       {homeBanners.map((banner,index)=><Link className="home-banners__slide" key={banner.id} to={banner.to} tabIndex={index===active?0:-1} aria-hidden={index!==active||undefined} draggable={false}>
-        <img src={banner.src} alt={banner.alt} width={2172} height={724} loading="eager" fetchPriority={index===0?'high':'low'} decoding="async" draggable={false} onLoad={()=>setLoaded(current=>current[index]?current:current.map((value,i)=>i===index||value))}/>
+        <img src={banner.src} srcSet={`${banner.src.replace('.webp','-768.webp')} 768w, ${banner.src} 1440w`}
+          sizes="(min-width: 62rem) 674px, (min-width: 48rem) 68vw, calc(100vw - 2rem)"
+          alt={banner.alt} width={1440} height={480} loading="eager" fetchPriority={index===0?'high':'low'} decoding="async" draggable={false} onLoad={()=>setLoaded(current=>current[index]?current:current.map((value,i)=>i===index||value))}/>
       </Link>)}
     </div>
     <div className="home-banners__indicators" role="group" aria-label="Escolher banner">

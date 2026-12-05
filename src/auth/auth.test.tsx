@@ -57,7 +57,7 @@ describe('autenticação e rotas', () => {
     open('/entrar', null);
     expect(await screen.findByRole('button', { name: 'Entrar' })).toBeDisabled();
     fireEvent.click(screen.getByRole('link', { name: 'Continuar sem entrar' }));
-    expect(screen.getByRole('heading', { level: 1, name: 'O que você está procurando?' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Encontre serviços perto de você' })).toBeInTheDocument();
   });
 
   it('aguarda restauração de sessão antes de redirecionar rota privada', async () => {

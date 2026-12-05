@@ -28,7 +28,7 @@ describe('navegação pública', () => {
     await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Minha conta' })).toHaveFocus());
     expect(within(nav).getByRole('link', { name: 'Buscar' })).not.toHaveAttribute('aria-current');
     fireEvent.click(screen.getByRole('link', { name: 'Continuar explorando' }));
-    expect(screen.getByRole('heading', { level: 1, name: 'O que você está procurando?' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Encontre serviços perto de você' })).toBeInTheDocument();
   });
 
   it.each(['/buscar', '/conta'])('permite acesso direto a %s', async (path) => {
@@ -41,7 +41,7 @@ describe('navegação pública', () => {
   it('abre a Home pelo endereço do ícone sem consumir o retorno de autenticação', () => {
     rememberAuthReturn('/conta/profissional/cadastro');
     open('/?source=pwa');
-    expect(screen.getByRole('heading', { level: 1, name: 'O que você está procurando?' })).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1, name: 'Encontre serviços perto de você' })).toBeVisible();
     expect(readAuthReturn()).toBe('/conta/profissional/cadastro');
     clearAuthReturn();
   });

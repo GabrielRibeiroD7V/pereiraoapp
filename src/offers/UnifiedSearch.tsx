@@ -1,213 +1,199 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { PageHeader } from "../components/PageHeader";
-import { CitySelect } from "../locations/CitySelect";
-import { useMarketplace } from "../marketplace/MarketplaceProvider";
-import { usePublicQuery } from "../marketplace/usePublicQuery";
-import { QueryStatus } from "../marketplace/QueryStatus";
-import { Pagination } from "../marketplace/Pagination";
-import { pageNumber, readFilters } from "../marketplace/validation";
+import { useCallback, useEffect, useState } from 'react';
+import { MapPin, Search } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { PageHeader } from '../components/PageHeader';
+import { ProviderCard } from '../components/ProviderCard';
+import { CitySelect } from '../locations/CitySelect';
+import { cityLabel, regionLabel } from '../locations/cities';
+import { usePublicQuery } from '../marketplace/usePublicQuery';
+import { useSearchCities } from '../marketplace/useSearchCities';
+import { QueryStatus } from '../marketplace/QueryStatus';
+import { Pagination } from '../marketplace/Pagination';
+import { pageNumber, readFilters, validSlug } from '../marketplace/validation';
+import { CategoryOptions } from '../categories/CategoryOptions';
 import { useCategoryCatalog } from '../categories/catalog';
-import { formatPrice } from "../work/validation";
-import { useOffers, offersError } from "./OffersProvider";
-import { kindLabel } from "./model";
-import { isSearchSuggestionTerm, SearchResultAvatar, SearchSuggestionInput } from "./SearchSuggestions";
-import type { ResultKind } from "./model";
+import { formatPrice } from '../work/validation';
+import { useOffers } from './OffersProvider';
+import { kindLabel } from './model';
+import { isSearchSuggestionTerm, SearchResultAvatar, SearchSuggestionInput } from './SearchSuggestions';
+import type { ResultKind } from './model';
+
 const tabs = [
-  ["", "Tudo"],
-  ["service", "Serviços"],
-  ["product", "Produtos"],
-  ["provider", "Profissionais"],
-  ["project", "Projetos"],
+  ['', 'Tudo'], ['service', 'Serviços'], ['product', 'Produtos'],
+  ['provider', 'Profissionais'], ['project', 'Projetos'],
 ] as const;
+
 export function UnifiedSearch() {
-  const [params, setParams] = useSearchParams(),
-    repository = useOffers(),
-    market = useMarketplace();
-  const q = (params.get("q") ?? "").trim().slice(0, 200),
-    city = params.get("cidade") ?? "mundo-novo-ms",
-    area = readFilters(params).categoryId,
-    kind = (
-      tabs.some(([id]) => id === params.get("resultado"))
-        ? params.get("resultado")
-        : ""
-    ) as ResultKind | "",
-    page = pageNumber(params.get("pagina")),
-    type = ["autonomo", "empresa"].includes(params.get("tipo") ?? "")
-      ? params.get("tipo")!
-      : "";
-  const [term, setTerm] = useState(q),
-    [cityInput, setCityInput] = useState(city === "todas" ? "" : city),
-    [areaInput,setAreaInput]=useState(area),
-    [typeInput,setTypeInput]=useState(type);
+  const [params, setParams] = useSearchParams();
+  const repository = useOffers();
+  const { query: submitted, categoryId: area, type } = readFilters(params);
+  const rawCity = params.get('cidade') ?? '';
+  const city = rawCity !== 'todas' && validSlug(rawCity) ? rawCity : '';
+  const rawRegion = params.get('regiao') ?? '';
+  const region = !city && /^[A-Z]{2}$/.test(rawRegion) ? rawRegion : '';
+  const kind = tabs.find(([id]) => id === params.get('resultado'))?.[0] ?? '';
+  const page = pageNumber(params.get('pagina'));
+  const [term, setTerm] = useState(submitted);
+  const [cityInput, setCityInput] = useState(city);
+  const [regionInput, setRegionInput] = useState(region);
+  const [areaInput, setAreaInput] = useState(area);
+  const [typeInput, setTypeInput] = useState(type);
   useEffect(() => {
-    setTerm(q);
-    setCityInput(city === "todas" ? "" : city);
+    setTerm(submitted);
+    setCityInput(city);
+    setRegionInput(region);
     setAreaInput(area);
     setTypeInput(type);
-  }, [q, city, area, type]);
+  }, [submitted, city, region, area, type]);
+
   const catalog = useCategoryCatalog();
-  const loadActivities = useCallback(() => area && repository?.catalog ? repository.catalog() : Promise.resolve(null), [area, repository]);
-  const activityCatalog = usePublicQuery('search-activities:' + area, loadActivities, true, 60_000).data;
-  const activityIds = new Set(activityCatalog?.links.filter(link => link.area_id === area).map(link => link.activity_id));
-  const activities = activityCatalog?.activities.filter(activity => activity.kind !== 'product' && activityIds.has(activity.id)) ?? [];
-  const loadCities = useCallback(
-    () => (market ? market.getCities() : Promise.resolve([])),
-    [market],
-  );
-  const cities = usePublicQuery("cities", loadCities);
+  const cities = useSearchCities();
+  const loadActivities = useCallback(() => repository?.catalog?.() ?? Promise.resolve(null), [repository]);
+  const activityCatalog = usePublicQuery('search-activities', loadActivities, false, 60_000, { cacheScope: repository ?? undefined, enabled: Boolean(area) });
+  const activityIds = new Set(activityCatalog.data?.links.filter(link => link.area_id === area).map(link => link.activity_id));
+  const activities = activityCatalog.data?.activities.filter(activity => activity.kind !== 'product' && activityIds.has(activity.id)) ?? [];
+
   const query = term.trim().slice(0, 200);
-  const editing = query !== q;
-  const queryCity = editing ? cityInput || 'todas' : city;
+  const editing = query !== submitted;
+  const [settledTerm, setSettledTerm] = useState(submitted);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettledTerm(query), 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+  const queryCity = (editing ? cityInput : city) || 'todas';
+  const queryRegion = queryCity === 'todas' ? (editing ? regionInput : region) : '';
   const queryArea = editing ? areaInput : area;
   const queryType = editing ? typeInput : type;
   const queryPage = editing ? 1 : page;
-  const readyToSearch = !editing || isSearchSuggestionTerm(query);
-  const load = useCallback(async (signal: AbortSignal) => {
-    if (!repository || !readyToSearch) return [];
-    if (editing) {
-      await new Promise<void>(resolve => {
-        const timer = window.setTimeout(resolve, 250);
-        signal.addEventListener('abort', () => { window.clearTimeout(timer); resolve(); }, { once: true });
-      });
-    }
-    if (signal.aborted) return [];
-    return repository.search({
-      query, city: queryCity, area: queryArea, kind, page: queryPage, providerType: queryType,
-    }, signal);
-  }, [repository, readyToSearch, editing, query, queryCity, queryArea, kind, queryPage, queryType]);
-  const state = usePublicQuery(
-    JSON.stringify([query, queryCity, queryArea, kind, queryPage, queryType]),
-    load,
-  );
-  function searchParams(resultKind: string, resultPage = 1) {
+  const ready = !editing || isSearchSuggestionTerm(query);
+  const waiting = editing && settledTerm !== query;
+  const load = useCallback((signal: AbortSignal) =>
+    repository?.search({ query, city: queryCity, region: queryRegion, area: queryArea, kind, page: queryPage, providerType: queryType }, signal)
+      ?? Promise.resolve([]),
+  [repository, query, queryCity, queryRegion, queryArea, kind, queryPage, queryType]);
+  const state = usePublicQuery(JSON.stringify([query, queryCity, queryRegion, queryArea, kind, queryPage, queryType]), load, false, 0, { enabled: ready && !waiting });
+  const shown = ready && !waiting && !state.error ? state.data : undefined;
+
+  function updateCity(next: string) {
+    const previous = cities.data?.find(item => item.id === cityInput);
+    if (!next && previous) setRegionInput(previous.stateCode);
+    setCityInput(next);
+  }
+
+  function searchParams(resultKind: ResultKind | '') {
     const next = new URLSearchParams();
     if (query) next.set('q', query);
     next.set('cidade', cityInput || 'todas');
+    if (!cityInput && regionInput) next.set('regiao', regionInput);
     if (areaInput) next.set('categoria', areaInput);
     if (typeInput) next.set('tipo', typeInput);
     if (resultKind) next.set('resultado', resultKind);
-    if (resultPage > 1) next.set('pagina', String(resultPage));
     return next;
   }
-  return (
-    <div className="public-marketplace">
-      <PageHeader title="Buscar">
-        <p>Serviços, produtos, profissionais e projetos públicos.</p>
-      </PageHeader>
-      <form
-        key={params.toString()}
-        role="search"
-        className="public-filters"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setParams(searchParams(kind));
-        }}
-      >
-        <div className="form-field public-search-input">
-          <label htmlFor="offers-query">O que você procura?</label>
+
+  const selectedCity = cities.data?.find(item => item.id === queryCity);
+  const selectedCategory = catalog.data?.find(item => item.id === queryArea);
+  const locationLabel = selectedCity ? cityLabel(selectedCity) : queryRegion ? regionLabel(queryRegion)
+    : queryCity !== 'todas' ? 'Cidade selecionada' : 'Todas as cidades';
+
+  function turnPage(nextPage: number) {
+    const next = editing ? searchParams(kind) : new URLSearchParams(params);
+    if (nextPage > 1) next.set('pagina', String(nextPage));
+    else next.delete('pagina');
+    setParams(next);
+  }
+  return <div className="public-marketplace discovery-search">
+    <PageHeader title="Buscar"><p>Encontre profissionais, empresas, serviços e produtos.</p></PageHeader>
+    <form role="search" className="public-filters discovery-filters" onSubmit={event => {
+      event.preventDefault();
+      setParams(searchParams(kind));
+    }}>
+      <div className="form-field public-search-input">
+        <label htmlFor="offers-query">O que você procura?</label>
+        <div className="discovery-search-entry">
           <SearchSuggestionInput id="offers-query" value={term} onChange={setTerm}
-            city={cityInput || 'todas'} area={areaInput} kind={kind} providerType={typeInput}
-            submitted={q} liveResults={state.data ?? []} placeholder="Telhados, câmera, tinta…" />
+            city={cityInput || 'todas'} region={regionInput} area={areaInput} kind={kind} providerType={typeInput}
+            submitted={submitted} liveResults={shown ?? []} categories={catalog.data}
+            placeholder="Nome, serviço ou categoria" />
+          <button type="submit" className="button button--primary"><Search size={17} aria-hidden="true" />Pesquisar</button>
         </div>
-        <label className="form-field">
-          Área
-          <select name="area" value={areaInput} onChange={e=>setAreaInput(e.target.value)}>
-            <option value="">Todas as áreas</option>
-            {areaInput && !catalog.data?.some(a=>a.id===areaInput) && <option value={areaInput}>{catalog.loading?'Carregando categoria…':'Categoria indisponível'}</option>}
-            {catalog.data?.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <CitySelect
-          id="offers-city"
-          label="Cidade atendida"
-          cities={(cities.data ?? []).map((c) => ({
-            ...c,
-            stateCode: c.state,
-          }))}
-          value={cityInput}
-          onChange={setCityInput}
-          emptyLabel="Todas as cidades"
-        />
-        <label className="form-field">
-          Tipo de prestador
-          <select name="tipo" value={typeInput} onChange={e=>setTypeInput(e.target.value)}>
-            <option value="">Todos</option>
-            <option value="autonomo">Autônomos</option>
-            <option value="empresa">Empresas</option>
-          </select>
-        </label>
-        <button className="button button--primary">Pesquisar</button>
-      </form>
-      {activities.length > 0 && <section aria-label="Subcategorias" className="search-activities">
-        <h2>Subcategorias</h2>
-        <ul>{activities.map(activity => {
-          const next = new URLSearchParams(params);
-          next.set('q', activity.name);
-          next.set('resultado', 'service');
-          next.delete('pagina');
-          return <li key={activity.id}><Link to={`?${next}`} aria-current={q === activity.name && kind === 'service' ? 'true' : undefined}>
-            {activity.name}
-          </Link></li>;
-        })}</ul>
-      </section>}
-      <nav className="offer-filter-tabs" aria-label="Tipos de resultado">
-        {tabs.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={kind === id}
-            onClick={() => setParams(searchParams(id))}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
-      {readyToSearch ? <QueryStatus {...state} /> : <p role="status">Digite pelo menos três caracteres para ver resultados.</p>}
-      {(catalog.error || state.error) && (
-        <p role="status">{offersError(catalog.error || state.error)}{catalog.error && <button type="button" className="text-link" onClick={catalog.retry}>Recarregar categorias</button>}</p>
-      )}
-      {readyToSearch && state.data && (
-        <>
-          <p className="field-help">
-            Correspondência no nome primeiro; somente atividades declaradas.
-            Projetos sem cidade pública aparecem em Todas as cidades.
-          </p>
-          {!state.data.length && (
-            <p>Nenhum resultado público para estes filtros.</p>
-          )}
-          <ul className="offer-search-results">
-            {state.data.slice(0, 20).map((r) => (
-              <li key={`${r.kind}:${r.url}`}>
-                <Link className="search-result-heading" aria-label={r.title} to={r.url}>
-                  <SearchResultAvatar result={r} />
-                  <div>
-                    <span className="offer-kind">{kindLabel[r.kind]}</span>
-                    <h2>{r.title}</h2>
-                  </div>
-                </Link>
-                <p>{r.author}</p>
-                <p>{r.description}</p>
-                {r.pricing_type && (
-                  <strong>
-                    {formatPrice(r.pricing_type, r.price_amount_cents)}
-                  </strong>
-                )}
-              </li>
-            ))}
-          </ul>
-          <Pagination
-            page={queryPage}
-            hasNext={state.data.length > 20}
-            onChange={(p) => setParams(searchParams(kind, p))}
-            label="resultados"
-          />
-        </>
-      )}
+      </div>
+      <label className="form-field">Área
+        <select name="area" value={areaInput} onChange={event => setAreaInput(event.target.value)}>
+          <CategoryOptions catalog={catalog} selected={areaInput} emptyLabel="Todas" />
+        </select>
+      </label>
+      <label className="form-field">Tipo de prestador
+        <select name="tipo" value={typeInput} onChange={event => setTypeInput(event.target.value as typeof typeInput)}>
+          <option value="">Todos</option>
+          <option value="autonomo">Autônomos</option>
+          <option value="empresa">Empresas</option>
+        </select>
+      </label>
+      <CitySelect id="offers-city" label="Cidade atendida" stateLabel="Região de atendimento"
+        cities={cities.data ?? []} value={cityInput} onChange={updateCity}
+        region={regionInput} onRegionChange={next => { setRegionInput(next); setCityInput(''); }}
+        emptyLabel="Todas as cidades" fallbackLabel="Cidade selecionada" />
+      {catalog.error && <p role="status" className="field-help">Categorias indisponíveis. <button type="button" className="text-link" onClick={catalog.retry}>Recarregar categorias</button></p>}
+      {cities.error && <p role="status" className="field-help">Cidades indisponíveis. <button type="button" className="text-link" onClick={cities.retry}>Recarregar cidades</button></p>}
+    </form>
+    <div className="discovery-refinements">
+      <span><MapPin size={16} aria-hidden="true" />{locationLabel}</span>
+      {selectedCategory && <span>{selectedCategory.name}</span>}
+      {queryType && <span>{queryType === 'empresa' ? 'Empresas' : 'Autônomos'}</span>}
+      {(submitted || area || type || city || region || kind) && <Link to="?cidade=todas">Limpar filtros</Link>}
     </div>
-  );
+    {activities.length > 0 && <section aria-label="Subcategorias" className="search-activities">
+      <h2>Subcategorias</h2>
+      <ul>{activities.map(activity => {
+        const next = new URLSearchParams(params);
+        next.set('q', activity.name);
+        next.set('resultado', 'service');
+        next.delete('pagina');
+        return <li key={activity.id}><Link to={`?${next}`} aria-current={submitted === activity.name && kind === 'service' ? 'true' : undefined}>
+          {activity.name}
+        </Link></li>;
+      })}</ul>
+    </section>}
+    <nav className="offer-filter-tabs" aria-label="Tipos de resultado">
+      {tabs.map(([id, label]) => <button key={id} type="button" aria-pressed={kind === id}
+        onClick={() => setParams(searchParams(id))}>{label}</button>)}
+    </nav>
+    <section className="discovery-results" aria-labelledby="discovery-results-title">
+      <h2 id="discovery-results-title">Resultados</h2>
+      {!ready ? <p role="status">Digite pelo menos três caracteres para ver sugestões ou toque em Pesquisar.</p>
+        : <QueryStatus {...state} loading={waiting || state.loading} />}
+      {queryRegion && state.error && <p className="field-help">Tente selecionar uma cidade da região ou buscar em todas as cidades.</p>}
+      {shown && !shown.length && <p className="discovery-empty" role="status">Nenhum resultado para estes filtros. Experimente outra cidade ou categoria.</p>}
+      {!!shown?.length && <>
+        <ul className="offer-search-results">
+          {shown.slice(0, 20).map(result => {
+            if (result.kind === 'provider') {
+              const details = result.provider;
+              return <ProviderCard key={`provider:${result.url}`} to={result.url} provider={{
+                id: result.business_id ?? result.id, name: result.title, description: result.description,
+                avatarPath: result.avatar_path ?? null, type: details?.type, specialty: details?.specialty ?? undefined,
+                location: details?.city_name ? [details.city_name, details.city_state].filter(Boolean).join(', ') : undefined,
+                whatsapp: details?.whatsapp, instagram: details?.instagram,
+              }} />;
+            }
+            return <li key={`${result.kind}:${result.url}`} className="discovery-offer">
+              <Link className="search-result-heading" aria-label={result.title} to={result.url}>
+                <SearchResultAvatar result={result} defer />
+                <div>
+                  <span className="offer-kind">{kindLabel[result.kind]}</span>
+                  <h3>{result.title}</h3>
+                </div>
+              </Link>
+              <p className="discovery-offer-author">{result.author}</p>
+              {result.description && <p className="public-description-preview">{result.description}</p>}
+              {result.pricing_type && <strong>{formatPrice(result.pricing_type, result.price_amount_cents)}</strong>}
+            </li>;
+          })}
+        </ul>
+      </>}
+      {shown && <Pagination page={queryPage} hasNext={shown.length > 20}
+        onChange={turnPage} label="resultados" />}
+    </section>
+  </div>;
 }

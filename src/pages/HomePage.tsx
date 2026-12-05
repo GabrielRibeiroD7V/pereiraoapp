@@ -17,15 +17,17 @@ export function HomePage() {
             <Link className="button button--secondary" to="/conta">Abrir minha conta</Link>
           </div>
         )}
-        <HomeBannerCarousel/>
-        <section className="home-professional-entry" aria-label="É profissional ou tem uma empresa?">
-          <Link to="/conta/profissional" aria-label="É profissional ou tem uma empresa? Cadastre-se">
-            <BriefcaseBusiness size={17} aria-hidden="true"/>
-            <span>É profissional ou tem uma empresa? <strong>Cadastre-se</strong></span>
-            <ArrowRight size={17} aria-hidden="true"/>
-          </Link>
-        </section>
-        <HomeCategories/>
+        <div className="home-discovery-strip">
+          <HomeBannerCarousel />
+          <section className="home-professional-entry" aria-label="É profissional ou tem uma empresa?">
+            <Link to="/conta/profissional" aria-label="É profissional ou tem uma empresa? Cadastre-se">
+              <BriefcaseBusiness size={17} aria-hidden="true"/>
+              <span>É profissional ou tem uma empresa? <strong>Cadastre-se</strong></span>
+              <ArrowRight size={17} aria-hidden="true"/>
+            </Link>
+          </section>
+        </div>
+        <HomeCategories />
         <section className="home-section" aria-labelledby="featured-title">
           <h2 id="featured-title">Profissionais cadastrados</h2>
           <HomeProviders />

@@ -29,7 +29,7 @@ describe('Início', () => {
       expect(layer).toHaveAttribute('href', '/images/brand/pereirao-384.png');
     }
     expect(screen.getAllByRole('search')).toHaveLength(1);
-    expect(screen.getByRole('searchbox', { name: 'Buscar serviços ou profissionais' })).toHaveAttribute('placeholder', 'Buscar serviços ou profissionais');
+    expect(screen.getByRole('searchbox', { name: 'Buscar serviços ou profissionais' })).toHaveAttribute('placeholder', 'Serviços, empresas ou categorias');
     expect(screen.queryByRole('button', { name: /notifica/i })).not.toBeInTheDocument();
   });
 
@@ -51,17 +51,17 @@ describe('Início', () => {
 
   it.each(categories)('navega para a categoria $name', async ({ id, name }) => {
     open();
-    const grid=screen.getByRole('region', { name: 'Categorias populares' }).querySelector('.category-grid')!;
+    const grid=screen.getByRole('region', { name: 'Categorias em destaque' }).querySelector('.category-grid')!;
     await waitFor(() => expect(within(grid as HTMLElement).getAllByRole('link')).toHaveLength(6));
     fireEvent.click(within(grid as HTMLElement).getByRole('link', { name }));
     expect(screen.getByLabelText('URL atual')).toHaveTextContent(`/buscar?categoria=${id}`);
     expect(await screen.findByText(name,{selector:'strong'})).toBeInTheDocument();
   });
 
-  it('mantém estado vazio sem fotos ou avaliações fictícias e convite com destino real', () => {
+  it('mantém estado vazio sem fotos ou avaliações fictícias e convite com destino real', async () => {
     open();
     const featured = screen.getByRole('region', { name: 'Profissionais cadastrados' });
-    expect(within(featured).getByText('Novos profissionais em breve')).toBeInTheDocument();
+    expect(await within(featured).findByText('Novos profissionais em breve')).toBeInTheDocument();
     expect(within(featured).queryByRole('link')).not.toBeInTheDocument();
     const invite = screen.getByRole('region', { name: 'Destaques do PEREIRÃO' });
     fireEvent.click(within(invite).getByRole('button',{name:/Mostrar banner 2/}));

@@ -7,7 +7,7 @@ import {postsFixtures} from '../test/postsFixtures';
 
 const financialCopy = /fase inicial gratuita|90 dias|assinatura futura|sem cobrança|não há cobrança|cobrança automática|assinatura do PEREIRÃO|não inicia gratuidade/i;
 it.each([
-  ['/', 'O que você está procurando?', true],
+  ['/', 'Encontre serviços perto de você', true],
   ['/criar-conta', 'Criar conta', true],
   ['/conta', 'Meu perfil', false],
   ['/conta/profissional/cadastro', 'Anunciar meus serviços', false],

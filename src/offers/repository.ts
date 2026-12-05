@@ -5,6 +5,7 @@ import { priceInCents } from "../work/validation";
 export function createOffersRepository(
   client: SupabaseClient<Database>,
 ): OffersRepository {
+  let discoveryRetryAt = 0;
   async function command(
     business: string,
     id: string,
@@ -60,14 +61,26 @@ export function createOffersRepository(
       );
     },
     async search(f, signal) {
-      const query = client.rpc("search_unified", {
+      const args = {
         p_query: f.query,
         p_city: f.city,
         p_area: f.area,
         p_kind: f.kind,
         p_page: f.page,
         p_provider_type: f.providerType,
-      });
+      };
+      if (Date.now() >= discoveryRetryAt || f.region) {
+        const discovery = client.rpc("search_discovery", { ...args, p_region: f.region ?? "" }, { get: true });
+        const result = await (signal ? discovery.abortSignal(signal) : discovery);
+        if (!result.error) {
+          discoveryRetryAt = 0;
+          return result.data as unknown as Awaited<ReturnType<OffersRepository["search"]>>;
+        }
+        if (result.error.code !== "PGRST202") throw result.error;
+        discoveryRetryAt = Date.now() + 60_000;
+        if (f.region) throw result.error;
+      }
+      const query = client.rpc("search_unified", args, { get: true });
       const r = await (signal ? query.abortSignal(signal) : query);
       if (r.error) throw r.error;
       return r.data as unknown as Awaited<
