@@ -10,7 +10,7 @@ import {emptyLocation,locationError} from '../businessPresence/model';
 import type {Location} from '../businessPresence/model';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { PageHeader } from '../components/PageHeader';
 import { FormField } from '../components/FormField';
 import { useAuth } from '../auth/AuthProvider';
@@ -32,8 +32,12 @@ import { CitySelect } from '../locations/CitySelect';
 import { ServiceAreaPicker } from '../locations/ServiceAreaPicker';
 import { StepProgress } from '../components/StepProgress';
 
-const steps = ['Identificação', 'Seu negócio', 'Contatos'];
-const stepTitles = ['Como você quer anunciar?', 'Conte sobre seu trabalho', 'Contatos e revisão'];
+const steps = ['Perfil e cidades', 'Contatos e publicação'];
+// O backup da conta mantém os identificadores antigos. As etapas 1 e 2
+// anteriores são recuperadas na primeira tela atual.
+const identityStep = 2;
+const publicationStep = 3;
+type RegistrationStep = typeof identityStep | typeof publicationStep;
 export function ProfessionalRegistrationPage() {
   const repository = useProfessionalRepository();
   const workRepository = useWorkRepository();
@@ -46,7 +50,6 @@ export function ProfessionalRegistrationPage() {
   const { session } = useAuth();
   const uid = session?.user.id ?? '';
   const { businessId } = useParams();
-  const { search } = useLocation();
   const navigate = useNavigate();
   const backupRepository = businessId ? undefined : repository?.registrationBackup;
   const { initialize, persist, finish, hasUnsavedChanges, status: backupStatus } = useRegistrationBackup(uid, backupRepository);
@@ -55,7 +58,7 @@ export function ProfessionalRegistrationPage() {
   const [attendance, setAttendance] = useState<Location | null>(null);
   const [catalog, setCatalog] = useState<ProfessionalCatalog | null>(null);
   const [input, setInput] = useState<RegistrationInput>({ ...emptyRegistration });
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState<RegistrationStep>(identityStep);
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +66,7 @@ export function ProfessionalRegistrationPage() {
   const checkpoint = useRef<Checkpoint | null>(null);
   const submitting = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const formError = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     let live = true;
     setLoading(true); setError(null); setCatalog(null);
@@ -96,9 +100,8 @@ export function ProfessionalRegistrationPage() {
       setHoursAvailable(hoursAvailable&&!hoursFailed);setHoursLoadError(hoursFailed);
       const nextInput = backup?.input ?? existing?.input ?? { ...emptyRegistration };
       const nextHours = backup?.hours ?? hoursData ?? emptyHours(values.cities.find(c => c.id === nextInput.cityId)?.state_code);
-      const nextStep = backup
-        ? backup.step === 3 && validateRegistration(nextInput, values, 2) ? 2 : Math.max(1, Math.min(3, backup.step))
-        : existing && new URLSearchParams(search).get('secao') === 'bio' ? 2 : 1;
+      const nextStep = backup?.step === publicationStep && !validateRegistration(nextInput, values, identityStep)
+        ? publicationStep : identityStep;
       const nextAttendance = backup?.attendance ?? null;
       const nextPresentation = backup?.presentation ?? emptyPresentation;
       initialize({ input: nextInput, step: nextStep, hours: nextHours, attendance: nextAttendance,
@@ -114,11 +117,22 @@ export function ProfessionalRegistrationPage() {
       setCatalog(values);
       setInput(nextInput);
     }
-    void load().catch((cause: unknown) => { if (live) setError(professionalError(cause)); })
+    void load().catch((cause: unknown) => {
+      if (live) setError(cause instanceof TypeError
+        ? 'Não foi possível carregar o cadastro. Confira sua conexão e tente novamente.'
+        : professionalError(cause));
+    })
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, [repository, hoursRepository, presentationRepository, businessId, uid, search, backupRepository, initialize, finish, navigate, loadAttempt]);
-  useEffect(() => { if (step > 1) heading.current?.focus(); }, [step]);
+  }, [repository, hoursRepository, presentationRepository, businessId, uid, backupRepository, initialize, finish, navigate, loadAttempt]);
+  useEffect(() => { heading.current?.focus(); }, [step]);
+  useEffect(() => { if (error) formError.current?.focus(); }, [error]);
+  useEffect(() => {
+    if (loading || catalog || !error) return;
+    const retryAfterReconnect = () => setLoadAttempt(attempt => attempt + 1);
+    window.addEventListener('online', retryAfterReconnect);
+    return () => window.removeEventListener('online', retryAfterReconnect);
+  }, [catalog, error, loading]);
 
   function change<K extends keyof RegistrationInput>(name: K, value: RegistrationInput[K]) {
     setInput((current) => ({ ...current, [name]: value }));
@@ -168,14 +182,19 @@ export function ProfessionalRegistrationPage() {
     if (!catalog || !repository || submitting.current) return;
     const message = validateRegistration(input, catalog, step);
     if (message) { setError(message); return; }
-    if(step===3&&attendance&&locationError(attendance)){setError(locationError(attendance));return;}
-    if (step < 3) { setStep(step + 1); return; }
+    if(step===publicationStep&&attendance&&locationError(attendance)){setError(locationError(attendance));return;}
+    if (step === identityStep) {
+      if (snapshot) persist({ ...snapshot, step: publicationStep });
+      setStep(publicationStep);
+      return;
+    }
     if (!normalizeRegistration(input).whatsapp) { setError('Informe o WhatsApp antes de publicar.'); return; }
     const presentationError = validatePresentation(presentation);
     if (presentationError) { setError(presentationError); return; }
     if (!repository.publication) { setError('Publicação indisponível. Tente novamente.'); return; }
     const hoursError=validateHours(hours);if(hoursError){setError(hoursError);return;}
     submitting.current = true; setPending(true); setError(null);
+    if (snapshot) persist(snapshot);
     const normalized = normalizeRegistration(input);
     let savingHours=false;
     try {
@@ -201,33 +220,58 @@ export function ProfessionalRegistrationPage() {
     } finally { submitting.current = false; setPending(false); }
   }
 
+  const cities = catalog?.cities.map(city => ({ id: city.id, name: city.name, stateCode: city.state_code })) ?? [];
+  const review = step === publicationStep;
+  const profileId = businessId ?? savedId;
+  const pickerReady = Boolean(profileId || (catalog && !validateRegistration(input, catalog, identityStep)));
+
   return <div className="registration-page">
-    <Link className="back-link" to="/conta" state={{ businessId: businessId ?? savedId }}><ArrowLeft size={17} aria-hidden="true" />Voltar ao meu perfil</Link>
-    <PageHeader title={businessId ? 'Editar perfil profissional' : 'Anunciar meus serviços'}><p>Seu próximo cliente começa conhecendo seu trabalho.</p></PageHeader>
+    <Link className="back-link" to="/conta" state={{ businessId: profileId }}>
+      <ArrowLeft size={17} aria-hidden="true" />Conta
+    </Link>
+    <PageHeader title={businessId ? 'Editar perfil profissional' : 'Anunciar meus serviços'} />
     {loading && <p role="status">Carregando informações do cadastro…</p>}
     {!repository && <p role="status" className="form-notice">O cadastro ainda está sendo preparado. Continue explorando o PEREIRÃO.</p>}
-    {error && <p role="alert" className="form-error">{error}</p>}
+    {!catalog && error && <p role="alert" className="form-error">{error}</p>}
     {!loading && !catalog && repository && error && <button type="button" className="button button--secondary" onClick={() => setLoadAttempt(attempt => attempt + 1)}>Tentar carregar novamente</button>}
     {restored && <p className="form-notice">Seu progresso foi recuperado.</p>}
-    {catalog && backupRepository && <p role="status" className="field-help">{
-      backupStatus === 'error' ? 'Não foi possível salvar o progresso. ' : backupStatus === 'saving'
+    {catalog && backupRepository && <p role="status" className="field-help registration-save-status">{
+      backupStatus === 'error' ? 'Progresso ainda não salvo. Ao reconectar, tentaremos novamente. ' : backupStatus === 'saving'
         ? 'Salvando progresso…' : backupStatus === 'saved' ? 'Progresso salvo na sua conta.' : 'Seu progresso é salvo automaticamente na sua conta.'
-    }{backupStatus === 'error' && snapshot && <button type="button" className="text-link" onClick={() => persist(snapshot)}>Tentar salvar novamente</button>}</p>}
-    {savedId && !businessId && <p className="form-notice">Seus dados foram preservados. Ao tentar novamente, continuaremos no mesmo perfil.</p>}
-    {(businessId || savedId) && <div className="registration-photo-link"><strong>Seu perfil</strong><p>Veja como ele aparece para os clientes. A prévia mostra os dados já salvos.</p><div className="registration-preview-actions"><Link className="button button--primary" to={`/conta/profissional/${businessId ?? savedId}/previa`}>Ver prévia do perfil</Link><Link className="button button--secondary" to={`/conta/profissional/${businessId ?? savedId}/editar?secao=conteudo`}>Gerenciar conteúdo</Link></div></div>}
-    {!businessId && !savedId && <p className="field-help">Você pode adicionar sua foto principal durante o cadastro.</p>}
+    }{backupStatus === 'error' && snapshot && <button type="button" className="text-link" onClick={() => persist(snapshot)}>Tentar salvar agora</button>}</p>}
     {catalog && <>
       {(catalog.categories.length === 0 || catalog.cities.length === 0) && <p role="status" className="form-notice">Ainda não há cidade ou categoria disponível para concluir o cadastro.</p>}
-      <StepProgress labels={steps} step={step} />
-      <div className="registration-section-heading"><span className="step-caption">Etapa {step} de 3</span><h2 ref={heading} tabIndex={-1} className="registration-title">{stepTitles[step - 1]}</h2>
-        <p>{step === 1 ? 'Um perfil para apresentar seus serviços na sua cidade.' : step === 2 ? 'As informações que ajudam as pessoas a encontrar você.' : 'Confira seus dados. Você poderá editar tudo depois.'}</p></div>
+      <StepProgress labels={steps} step={review ? 2 : 1} />
+      <h2 ref={heading} tabIndex={-1} className="registration-title">
+        {review ? 'Confira seu perfil antes de publicar' : 'Configure seu perfil profissional'}
+      </h2>
       <form className="auth-form" onSubmit={submit} aria-busy={pending}>
         <fieldset disabled={pending} className="registration-fields">
-          {step === 1 && <fieldset className="provider-choice"><legend className="visually-hidden">Tipo de prestador</legend>
-            <label className={input.type === 'autonomo' ? 'is-selected' : ''}><input aria-label="Profissional autônomo" type="radio" name="provider_type" value="autonomo" checked={input.type === 'autonomo'} onChange={() => change('type', 'autonomo')} /><UserRound size={25} aria-hidden="true" /><strong>Profissional autônomo</strong><span>Seu trabalho, seu nome.</span></label>
-            <label className={input.type === 'empresa' ? 'is-selected' : ''}><input aria-label="Empresa" type="radio" name="provider_type" value="empresa" checked={input.type === 'empresa'} onChange={() => change('type', 'empresa')} /><Building2 size={25} aria-hidden="true" /><strong>Empresa</strong><span>A presença do seu negócio.</span></label>
-          </fieldset>}
-          {step === 2 && <>
+          {workRepository && <section aria-label="Foto principal" className="registration-photo">
+            <div>
+              <h3>Foto ou logo</h3>
+              <p id="registration-photo-help" className="field-help">{pickerReady
+                ? 'Opcional. A foto fica privada até a publicação.'
+                : 'Opcional. Preencha nome, categoria e cidade para enviar.'}</p>
+            </div>
+            <fieldset className="profile-photo-controls" disabled={!pickerReady} aria-describedby="registration-photo-help">
+              <legend className="visually-hidden">Foto do perfil</legend>
+              <ProfilePhotoPicker businessId={profileId ?? undefined} resolveBusinessId={ensureProfile}
+                path={photoPath} repository={workRepository} onSaved={setPhotoPath}
+                actionLabel={photoPath ? 'Trocar foto ou logo' : 'Adicionar foto ou logo'} />
+            </fieldset>
+          </section>}
+          {!review && <>
+            <fieldset className="provider-choice"><legend>Tipo de perfil</legend>
+              <label className={input.type === 'autonomo' ? 'is-selected' : ''}>
+                <input aria-label="Profissional autônomo" type="radio" name="provider_type" value="autonomo" checked={input.type === 'autonomo'} onChange={() => change('type', 'autonomo')} />
+                <UserRound size={18} aria-hidden="true" /><span>Profissional autônomo</span>
+              </label>
+              <label className={input.type === 'empresa' ? 'is-selected' : ''}>
+                <input aria-label="Empresa" type="radio" name="provider_type" value="empresa" checked={input.type === 'empresa'} onChange={() => change('type', 'empresa')} />
+                <Building2 size={18} aria-hidden="true" /><span>Empresa</span>
+              </label>
+            </fieldset>
             <FormField id="business-name" label={input.type === 'empresa' ? 'Nome da empresa' : 'Nome profissional'} value={input.name} onChange={(event) => change('name', event.target.value)} maxLength={120} required />
             <label className="form-field" htmlFor="business-category">
               <span>Categoria principal</span>
@@ -237,16 +281,21 @@ export function ProfessionalRegistrationPage() {
               </select>
             </label>
             {catalog.specialtiesAvailable === false ? <p className="field-help">As especialidades adicionais aguardam uma atualização do banco. Sua categoria principal continua disponível.</p> : <SpecialtyPicker categories={catalog.categories} primaryId={input.categoryId} selected={input.additionalCategoryIds} onChange={ids => change('additionalCategoryIds', ids)} />}
-            <div className="form-field"><label htmlFor="business-description">Descrição</label><textarea id="business-description" value={input.description} placeholder="Ex.: Instalação e manutenção de ar-condicionado residencial e comercial." maxLength={3000} rows={3} onChange={(event) => change('description', event.target.value)} /><p className="field-help">Opcional. Você pode adicionar depois.</p></div>
-            <CitySelect id="business-city" label="Cidade" cities={catalog.cities.map(city => ({ ...city, stateCode: city.state_code }))} value={input.cityId} required onChange={value => change('cityId', value)} />
+            <div className="form-field">
+              <label htmlFor="business-description">Descrição</label>
+              <textarea id="business-description" value={input.description} placeholder="Ex.: Instalação e manutenção de ar-condicionado." maxLength={3000} rows={3} onChange={(event) => change('description', event.target.value)} />
+            </div>
+            <CitySelect id="business-city" label="Cidade" cities={cities} value={input.cityId} required onChange={value => change('cityId', value)} />
             <p className="field-help">Escolha a cidade principal onde você atende. Adicione outras cidades somente se você trabalhar nelas.</p>
-            <ServiceAreaPicker cities={catalog.cities.map(city => ({ ...city, stateCode: city.state_code }))} originId={input.cityId} selectedIds={input.areaCityIds} onChange={ids => change('areaCityIds', ids)} />
+            <ServiceAreaPicker cities={cities} originId={input.cityId} selectedIds={input.areaCityIds} onChange={ids => change('areaCityIds', ids)} />
           </>}
-          {step === 3 && <>
-            <FormField id="business-whatsapp" label="WhatsApp" type="tel" autoComplete="tel" placeholder={catalog.cities.find(city => city.id === input.cityId)?.state_code === 'PY' ? '+595 + número' : '+55 + DDD + número'} value={input.whatsapp} maxLength={24} onChange={(event) => change('whatsapp', event.target.value)} />
-            <p className="field-help">Obrigatório para publicar seu perfil.</p>
+          {review && <>
+            <div className="registration-contact">
+              <FormField id="business-whatsapp" label="WhatsApp" type="tel" autoComplete="tel" placeholder={catalog.cities.find(city => city.id === input.cityId)?.state_code === 'PY' ? '+595 + número' : '+55 + DDD + número'} value={input.whatsapp} maxLength={24} onChange={(event) => change('whatsapp', event.target.value)} />
+              <FormField id="business-instagram" label="Instagram (opcional)" placeholder="usuario" value={input.instagram} maxLength={31} onChange={(event) => change('instagram', event.target.value)} />
+            </div>
+            <p className="field-help">Informe o WhatsApp para publicar seu perfil.</p>
             <details className="registration-hours"><summary>Horários de atendimento (opcional)</summary><p className="field-help">Empresas e autônomos podem informar os horários. Sem preencher, o perfil mostra “Horário não informado”.</p><HoursFields value={hours} onChange={setHours} disabled={!hoursAvailable}/>{!hoursAvailable&&<p className="field-help">{hoursLoadError?'Horários indisponíveis agora. O perfil pode ser salvo sem alterar horários existentes.':'Horários aguardam ativação. Você pode continuar o cadastro.'}</p>}</details>
-            <FormField id="business-instagram" label="Instagram (opcional)" placeholder="usuario" value={input.instagram} maxLength={31} onChange={(event) => change('instagram', event.target.value)} />
             {input.type === 'empresa' && <details className="private-details" open={Boolean(input.legalName || input.taxId) || undefined}><summary><ShieldCheck size={18} aria-hidden="true" />Dados empresariais privados <span>Opcional</span></summary>
               <fieldset className="legal-fields"><legend className="visually-hidden">Dados empresariais privados</legend><p className="field-help">Razão social e CNPJ não aparecem no perfil público.</p>
                 <FormField id="business-legal-name" label="Razão social" value={input.legalName} maxLength={200} onChange={(event) => change('legalName', event.target.value)} />
@@ -265,7 +314,7 @@ export function ProfessionalRegistrationPage() {
               <p className="field-help">Ao confirmar, seus dados públicos ficarão disponíveis aos clientes.</p>
             </section>
           </>}
-          {step === 3 && presentationRepository && <details className="registration-hours">
+          {review && presentationRepository && <details className="registration-hours">
             <summary>Apresentação profissional (opcional)</summary>
             <PresentationFields input={presentation} company={input.type === 'empresa'} onChange={(key, value) => {
               presentationDirty.current = true;
@@ -273,25 +322,26 @@ export function ProfessionalRegistrationPage() {
               setError(null);
             }} />
           </details>}
-          {step===3&&catalog&&<section aria-label="Local de atendimento no cadastro"><label className="presence-consent"><input type="checkbox" checked={attendance!==null} onChange={e=>setAttendance(e.target.checked?{...emptyLocation}:null)}/>Configurar local de atendimento agora (opcional)</label>{attendance&&<AttendanceFields location={attendance} catalog={catalog} update={(key,value)=>setAttendance(current=>current?{...current,[key]:value,...(key==='mode'&&value==='home'?{public_address:false}:{})}:current)}/>}<p className="field-help">Você também poderá configurar endereço e equipe na edição do perfil após publicar o perfil.</p></section>}
-          {step === 3 && workRepository && <section aria-label="Foto principal" className="registration-photo-link">
-            <strong>Foto principal (opcional)</strong>
-            <p>Adicione sua foto ou logo para aparecer no perfil profissional.</p>
-            <div className="profile-photo-controls">
-              <ProfilePhotoPicker businessId={businessId ?? savedId ?? undefined} resolveBusinessId={ensureProfile}
-                path={photoPath} repository={workRepository} onSaved={setPhotoPath}
-                actionLabel={photoPath ? 'Trocar foto ou logo' : 'Adicionar foto ou logo'} />
-            </div>
-          </section>}
+          {review&&<section aria-label="Local de atendimento no cadastro"><label className="presence-consent"><input type="checkbox" checked={attendance!==null} onChange={e=>setAttendance(e.target.checked?{...emptyLocation}:null)}/>Configurar local de atendimento agora (opcional)</label>{attendance&&<AttendanceFields location={attendance} catalog={catalog} update={(key,value)=>setAttendance(current=>current?{...current,[key]:value,...(key==='mode'&&value==='home'?{public_address:false}:{})}:current)}/>}<p className="field-help">Você também poderá configurar endereço e equipe na edição do perfil após publicar o perfil.</p></section>}
         </fieldset>
+        {error && <p ref={formError} tabIndex={-1} role="alert" className="form-error">{error}</p>}
         <div className="registration-actions">
-          {step > 1 && <button className="button button--secondary" type="button" disabled={pending} onClick={() => { setError(null); setStep(step - 1); }}><ArrowLeft size={17} aria-hidden="true" />Voltar</button>}
-          <button className="button button--primary" type="submit" disabled={pending || catalog.categories.length === 0 || catalog.cities.length === 0}>{pending ? 'Publicando…' : step === 3 ? 'Publicar meu perfil' : 'Continuar'}{step < 3 && <ArrowRight size={17} aria-hidden="true" />}</button>
+          {review && <button type="button" className="button button--secondary" disabled={pending} onClick={() => { setError(null); setStep(identityStep); }}>
+            <ArrowLeft size={17} aria-hidden="true" />Voltar
+          </button>}
+          <button type="submit" className="button button--primary" disabled={pending || !catalog.categories.length || !catalog.cities.length}>
+            {pending ? 'Publicando…' : review ? 'Publicar meu perfil' : 'Continuar'}
+            {!review && <ArrowRight size={17} aria-hidden="true" />}
+          </button>
         </div>
       </form>
-
-      <p className="registration-assurance"><ShieldCheck size={16} aria-hidden="true" />Ao concluir, seu perfil será publicado e ficará disponível aos clientes.</p>
+      {profileId && <details className="registration-hours registration-draft-actions">
+        <summary>Ações do rascunho</summary>
+        <div className="registration-preview-actions">
+          <Link className="button button--secondary" to={`/conta/profissional/${profileId}/previa`}>Ver prévia do perfil</Link>
+          <Link className="button button--secondary" to={`/conta/profissional/${profileId}/editar?secao=conteudo`}>Gerenciar conteúdo</Link>
+        </div>
+      </details>}
     </>}
-    <Link className="text-link" to="/conta" state={{ businessId: businessId ?? savedId }}>Voltar ao meu perfil</Link>
   </div>;
 }
