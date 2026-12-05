@@ -219,7 +219,7 @@ describe('cadastro progressivo e espaço profissional', () => {
     expect(repo.publication).toHaveBeenCalledWith(bid, 'publish', 'draft');
     expect(await screen.findByText('Seu perfil foi publicado.')).toBeInTheDocument();
     expect(readCheckpoint('registration-user')).toBeNull();
-    expect(within(screen.getByRole('navigation', { name: 'Navegação principal' })).getAllByRole('link')).toHaveLength(4);
+    expect(within(screen.getByRole('navigation', { name: 'Navegação principal' })).getAllByRole('link')).toHaveLength(5);
   });
 
   it.each(['autonomo', 'empresa'] as const)('preserva origem e várias áreas de MS/PR entre etapas (%s)', async type => {

@@ -47,7 +47,7 @@
 .chat-composer button:disabled { opacity:.42; }
 .new-chat-page .chat-history { display:grid; }
 .main-nav__link { position:relative; }
-.main-nav__badge { position:absolute; top:.3rem; right:calc(50% - 2.1rem); display:grid; place-items:center; min-width:1.22rem; height:1.22rem; padding:0 .28rem; border:2px solid #fff; border-radius:999px; background:#e12c3b; color:#fff; font-size:.64rem; font-weight:800; line-height:1; }
+.main-nav__badge { position:absolute; top:.3rem; right:max(.125rem,calc(50% - 2.1rem)); display:grid; place-items:center; min-width:1.22rem; height:1.22rem; padding:0 .28rem; border:2px solid #fff; border-radius:999px; background:#e12c3b; color:#fff; font-size:.64rem; font-weight:800; line-height:1; }
 @media (max-width: 40rem) {
   .messages-page.chat-page { width:calc(100% + 2rem); margin-inline:-1rem; border-inline:0; border-radius:0; min-height:calc(100dvh - 15.5rem); max-height:calc(100dvh - 10.5rem); }
   .inbox-header { align-items:flex-start; }

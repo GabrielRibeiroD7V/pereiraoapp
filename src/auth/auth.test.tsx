@@ -227,6 +227,8 @@ describe('autenticação e rotas', () => {
     expect(safeReturnPath('/conta/dados')).toBe('/conta/dados');
     expect(safeReturnPath('/conta/profissional/00000000-0000-4000-8000-000000000001/editar')).toContain('/editar');
     expect(safeReturnPath('/conta/profissional/../../evil/editar')).toBe('/conta');
+    expect(safeReturnPath('/conta/gestao/00000000-0000-4000-8000-000000000001/clientes')).toBe('/conta/gestao/00000000-0000-4000-8000-000000000001/clientes');
+    expect(safeReturnPath('/conta/gestao/../../buscar')).toBe('/conta');
   });
 
   it('cancela a assinatura de eventos ao desmontar', () => {

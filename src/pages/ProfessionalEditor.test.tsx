@@ -73,14 +73,14 @@ describe('área central do perfil existente', () => {
     expect(f.professional.saveDraft).not.toHaveBeenCalled();
     expect(screen.getByRole('heading', { name: 'Editar perfil profissional' })).toBeVisible();
   });
-  it('separa edição do primeiro cadastro, mantém três abas principais e não mostra dados privados', async () => {
+  it('separa edição do primeiro cadastro, mantém cinco abas principais e não mostra dados privados', async () => {
     open();
     expect(await screen.findByLabelText('Bio')).toHaveValue('Bio salva');
     expect(screen.getByRole('heading', { name: 'Editar perfil profissional' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Continuar' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('CNPJ')).not.toBeInTheDocument();
     expect(screen.queryByText('Privado')).not.toBeInTheDocument();
-    expect(within(screen.getByRole('navigation', { name: 'Navegação principal' })).getAllByRole('link')).toHaveLength(4);
+    expect(within(screen.getByRole('navigation', { name: 'Navegação principal' })).getAllByRole('link')).toHaveLength(5);
   });
   it('mostra somente dados gravados na prévia até salvar; salva sem criar nem publicar', async () => {
     const f = open();

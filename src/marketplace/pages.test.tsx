@@ -74,7 +74,7 @@ describe('navegação do marketplace sem login', () => {
     expect(whatsapp).toHaveAttribute('rel', 'noopener noreferrer'); expect(whatsapp.getAttribute('href')).toMatch(/^https:\/\/wa.me\//);
     expect(screen.getByRole('link', { name: /Instagram de Prestador/ })).toHaveAttribute('href', 'https://www.instagram.com/perfil.simulado/');
     expect(screen.queryByRole('heading', { name: 'Entrar' })).not.toBeInTheDocument();
-    expect(within(screen.getByRole('navigation')).getAllByRole('link')).toHaveLength(4);
+    expect(within(screen.getByRole('navigation')).getAllByRole('link')).toHaveLength(5);
     expect(within(screen.getByRole('navigation')).getByRole('link', { name: 'Buscar' })).toHaveAttribute('aria-current', 'page');
   });
   it('mantém denúncia em menu discreto sem esconder o destino de autenticação', async () => {
@@ -102,7 +102,7 @@ describe('navegação do marketplace sem login', () => {
     fireEvent.click(screen.getByRole('tab',{name:'Serviços'}));
     expect(screen.getByRole('region', { name: 'Serviços e preços' })).toBeVisible();
     expect(screen.getByRole('link', { name: /WhatsApp de Prestador/ })).toBeVisible();
-    expect(within(screen.getByRole('navigation')).getAllByRole('link')).toHaveLength(4);
+    expect(within(screen.getByRole('navigation')).getAllByRole('link')).toHaveLength(5);
   });
   it('abre a foto do portfólio numa página própria, com legenda e navegação', async () => {
     const repository = marketplaceFixture(), sign = vi.spyOn(repository, 'getImageUrl');

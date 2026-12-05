@@ -29,7 +29,7 @@ describe('acesso global às mensagens', () => {
     expect(messages).toHaveAttribute('href', '/mensagens');
     expect(messages).toHaveTextContent('Conversas');
     expect(screen.getAllByRole('link', { name: 'Conversas' })).toHaveLength(1);
-    expect(within(screen.getByRole('navigation', { name: 'Navegação principal' })).getAllByRole('link')).toHaveLength(4);
+    expect(within(screen.getByRole('navigation', { name: 'Navegação principal' })).getAllByRole('link')).toHaveLength(5);
     expect(within(header).getByRole('img', { name: 'PEREIRÃO' })).toBeInTheDocument();
   });
   it('não duplica o acesso global no perfil do próprio negócio', async () => {

@@ -1,8 +1,11 @@
 import {FinanceSection} from './finance/FinanceSection';
 import {AgendaSection} from './agenda/AgendaSection';
 import {BriefcaseBusiness,UsersRound,ClipboardList,CalendarDays,Wallet,LayoutDashboard,ArrowLeft,ArrowUpRight,LockKeyhole} from 'lucide-react';
-import {Link,useNavigate,useParams} from 'react-router-dom';
+import {Link,Navigate,useNavigate,useParams} from 'react-router-dom';
+import {useEffect} from 'react';
 import {useAuth} from '../auth/AuthProvider';
+import {routes} from '../app/routes';
+import {useCrmBusinessSelection} from './CrmProvider';
 import {useCrmRead} from './hooks';
 import type {CrmBusiness,Dashboard} from './model';
 import {ClientsSection} from './ClientViews';
@@ -13,8 +16,22 @@ const modules=[{id:'clientes',title:'Clientes',description:'Contatos e históric
 export function CrmPage(){const {session}=useAuth();return <CrmAccess key={session?.user.id??'visitor'}/>;}
 function CrmAccess(){
  const read=useCrmRead<CrmBusiness[]>('','businesses'),{businessId}=useParams(),navigate=useNavigate();
- const selected=read.data?.find(b=>b.id===businessId)??(!businessId?read.data?.[0]:undefined);
- return <div className="crm-page"><Link className="back-link" to="/conta"><ArrowLeft size={16}/>Voltar à Conta</Link><LoadState {...read} retry={read.refresh}/>{read.data&&!selected&&<section className="crm-section"><h1>Minha Gestão</h1><p>Não há acesso autorizado a este negócio. Entre como proprietário ou administrador de um negócio disponível.</p></section>}{selected&&<>
+ const {preferredBusinessId,selectBusiness}=useCrmBusinessSelection();
+ const selected = read.data?.find(b => b.id === (businessId ?? preferredBusinessId)) ?? (businessId ? undefined : read.data?.[0]);
+ const selectedId = selected?.id;
+ useEffect(() => {
+  if (businessId && selectedId && preferredBusinessId !== selectedId) selectBusiness(selectedId);
+ }, [businessId, preferredBusinessId, selectedId, selectBusiness]);
+ if (!businessId && preferredBusinessId && selectedId) {
+  return <Navigate to={`${routes.management}/${selectedId}`} replace />;
+ }
+ return <div className="crm-page"><Link className="back-link" to={routes.account}><ArrowLeft size={16}/>Voltar à Conta</Link><LoadState {...read} retry={read.refresh}/>{read.data&&!selected&&<section className="crm-section">
+  <h1>Minha Gestão</h1>
+  {businessId ? <p>Não há acesso autorizado a este negócio. Entre como proprietário ou administrador de um negócio disponível.</p> : <>
+   <p>Crie um perfil profissional para organizar clientes, orçamentos e serviços em um só lugar.</p>
+   <div className="crm-actions"><Link className="button button--primary" to="/conta/profissional/cadastro">Criar perfil profissional</Link></div>
+  </>}
+ </section>}{selected&&<>
  <header className="crm-heading"><div className="crm-brand-mark"><BriefcaseBusiness size={26}/></div><div><span className="crm-eyebrow">Seu negócio, mais organizado</span><h1>Minha Gestão</h1><p>{selected.name}</p></div><span className="crm-private"><LockKeyhole size={14}/>Espaço privado</span></header>
  <div className="crm-business-selector"><label htmlFor="crm-business">Meu negócio</label><select id="crm-business" value={selected.id} onChange={e=>navigate(`/conta/gestao/${e.target.value}`)}>{read.data!.map(b=><option value={b.id} key={b.id}>{b.name} · {b.type==='empresa'?'Empresa':'Autônomo'}</option>)}</select></div>
  <Workspace key={selected.id} business={selected}/>

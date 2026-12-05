@@ -43,7 +43,7 @@ describe('experiência pessoal e profissional', () => {
     expect(screen.queryByRole('button', { name: 'Aplicativo PEREIRÃO' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Dados da conta/ })).toHaveAttribute('href', '/conta/dados');
     expect(screen.queryByRole('link', { name: /Gratuidade e assinatura/ })).not.toBeInTheDocument();
-    expect(within(screen.getByRole('navigation', { name: 'Navegação principal' })).getAllByRole('link')).toHaveLength(4);
+    expect(within(screen.getByRole('navigation', { name: 'Navegação principal' })).getAllByRole('link')).toHaveLength(5);
   });
 
   it('não repete um atalho fixo de instalação dentro das opções da conta', async () => {

@@ -1,4 +1,4 @@
-import {CrmEntry} from '../crm/CrmEntry';
+import { useCrmBusinessSelection } from "../crm/CrmProvider";
 import { PersonalPublishingEntry, PersonalPostsPage } from "../social/PersonalPages";
 import { profileBusinessSelections } from "../posts/postReturn";
 import { useEffect, useState } from "react";
@@ -41,6 +41,7 @@ function Account() {
   const { session, gateway, loading, error: sessionError } = useAuth();
   const { profile, error: profileError } = usePersonalProfile();
   const professional = useProfessionalRepository();
+  const { preferredBusinessId, selectBusiness } = useCrmBusinessSelection();
   const businessCache=accountBusinessCache(professional);
   const location = useLocation();
   const [businesses, setBusinesses] = useState<readonly BusinessRow[]>(() => session ? businessCache?.get(session.user.id) ?? [] : []);
@@ -83,7 +84,7 @@ function Account() {
   }, [session?.user.id, professional, businessCache]);
   const selected =
     businesses.find(
-      (item) => item.id === (selectedId || location.state?.businessId),
+      (item) => item.id === (selectedId || location.state?.businessId || preferredBusinessId),
     ) ?? businesses[0];
   useEffect(() => {
     if (selected) {
@@ -94,6 +95,13 @@ function Account() {
         );
     }
   }, [location.key, selected?.id]);
+  const selectedBusinessId = selected?.id;
+  const openedBusinessId = location.state?.businessId;
+  useEffect(() => {
+    if (selectedBusinessId && (!preferredBusinessId || selectedBusinessId === openedBusinessId)) {
+      selectBusiness(selectedBusinessId);
+    }
+  }, [openedBusinessId, preferredBusinessId, selectBusiness, selectedBusinessId]);
   async function signOut() {
     if (!gateway || pending) return;
     setPending(true);
@@ -173,7 +181,6 @@ function Account() {
               {error || sessionError}
             </p>
           )}
-          <CrmEntry businessId={selected?.id}/>
           {businessesLoading && <p role="status">Carregando seu perfil…</p>}
           {businessesError && (
             <p role="alert" className="form-error">
@@ -197,7 +204,10 @@ function Account() {
                   <select
                     id="owner-business"
                     value={selected.id}
-                    onChange={(event) => setSelectedId(event.target.value)}
+                    onChange={(event) => {
+                      setSelectedId(event.target.value);
+                      selectBusiness(event.target.value);
+                    }}
                   >
                     {businesses.map((item) => (
                       <option key={item.id} value={item.id}>
