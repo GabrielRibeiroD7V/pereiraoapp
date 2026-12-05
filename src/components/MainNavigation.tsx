@@ -1,4 +1,4 @@
-import { House, Search, MessageCircle, UserRound } from 'lucide-react';
+import { BriefcaseBusiness, House, Search, MessageCircle, UserRound } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { routes } from '../app/routes';
 import { useMessageStatus } from '../messages/MessagesProvider';
@@ -6,6 +6,7 @@ const items = [
   { to: routes.home, label: 'Início', Icon: House, iconOnly: false },
   { to: routes.search, label: 'Buscar', Icon: Search, iconOnly: false },
   { to: routes.conversations, label: 'Conversas', Icon: MessageCircle, iconOnly: false },
+  { to: routes.management, label: 'Gestão', Icon: BriefcaseBusiness, iconOnly: false },
   { to: routes.account, label: 'Conta', Icon: UserRound, iconOnly: false },
 ] as const;
 
@@ -15,10 +16,11 @@ export function MainNavigation() {
   const accountPage = ['/entrar', '/criar-conta', '/recuperar-senha', '/redefinir-senha', '/auth/retorno'].includes(pathname);
   const publicProfile = pathname.startsWith('/prestadores/') || pathname.startsWith('/trabalhos/');
   const selected = publicProfile ? routes.search : accountPage ? routes.account : pathname;
+  const managementPage = selected === routes.management || selected.startsWith(`${routes.management}/`);
   return (
     <nav className="main-nav" aria-label="Navegação principal">
       {items.map(({ to, label, Icon, iconOnly }) => {
-        const active = selected === to || (to !== routes.home && selected.startsWith(`${to}/`));
+        const active = managementPage ? to === routes.management : selected === to || (to !== routes.home && selected.startsWith(`${to}/`));
         return <Link key={to} to={to} aria-current={active ? 'page' : undefined}
           className={`main-nav__link${iconOnly ? ' main-nav__link--icon-only' : ''}${active ? ' main-nav__link--active' : ''}`}>
           <Icon size={iconOnly ? 27 : 22} strokeWidth={1.8} aria-hidden="true" />

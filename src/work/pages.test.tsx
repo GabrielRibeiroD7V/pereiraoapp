@@ -12,7 +12,7 @@ function open(kind = 'servicos', visitor = false) {
   return fixtures;
 }
 describe('gerenciamento de serviços e fotografias', () => {
-  it('mantém quatro abas e salva preço fixo pelo negócio selecionado', async () => {
+  it('mantém cinco abas e salva preço fixo pelo negócio selecionado', async () => {
     const fixtures = open(); const save = vi.spyOn(fixtures.work, 'saveService');
     fireEvent.click(await screen.findByRole('button', { name: 'Adicionar serviço' }));
     fireEvent.change(screen.getByLabelText('Nome do serviço'), { target: { value: 'Serviço novo' } });
@@ -22,7 +22,7 @@ describe('gerenciamento de serviços e fotografias', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publicar serviço' }));
     expect(await screen.findByRole('heading', { name: 'Serviço novo' })).toBeInTheDocument();
     expect(save).toHaveBeenCalledWith(fixtureBusinessId, expect.any(String), expect.objectContaining({ price: '150,99', pricingType: 'fixed' }), true);
-    expect(within(screen.getByRole('navigation', { name: 'Navegação principal' })).getAllByRole('link')).toHaveLength(4);
+    expect(within(screen.getByRole('navigation', { name: 'Navegação principal' })).getAllByRole('link')).toHaveLength(5);
   });
   it('exige confirmação para excluir serviço e mantém as fotografias', async () => {
     const fixtures = open(); const remove = vi.spyOn(fixtures.work, 'deleteService');

@@ -1,3 +1,5 @@
+import { routes } from '../app/routes';
+
 export function safeReturnPath(value: string | null) {
   const edit =
     /^\/conta\/profissional\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(perfil|editar|previa|servicos|trabalhos|publicacoes|assinatura)$/i;
@@ -5,6 +7,8 @@ export function safeReturnPath(value: string | null) {
     /^\/conta\/profissional\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(?:previa\/)?publicacoes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const chat =
     /^\/mensagens\/(?:(?:iniciar|pessoa|projeto)\/)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const management =
+    /^\/conta\/gestao\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\/(clientes|servicos|agenda|financeiro))?$/i;
   return value &&
     ([
       "/admin",
@@ -12,6 +16,7 @@ export function safeReturnPath(value: string | null) {
       "/admin/painel",
       "/admin/instalar",
       "/conta",
+      routes.management,
       "/conta/publicacoes",
       "/conta/assinaturas",
       "/conta/dados",
@@ -25,7 +30,8 @@ export function safeReturnPath(value: string | null) {
       /^\/(publicacoes|pessoas)\/[0-9a-f-]{36}$/i.test(value) ||
       edit.test(value) ||
       post.test(value) ||
-      chat.test(value))
+      chat.test(value) ||
+      management.test(value))
     ? value
     : "/conta";
 }

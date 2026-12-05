@@ -116,6 +116,15 @@
   .pwa-install { bottom:calc(var(--nav-height) + env(safe-area-inset-bottom,0px) + .5rem); }
   .button { border-radius:.875rem; }
   .button--primary { color:#fff; box-shadow:inset 0 0 0 1px #0065d830; }
+  @media(max-width:24rem) {
+    .main-nav {
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.2fr) repeat(2,minmax(0,1fr));
+      gap:.125rem;
+      padding-inline:.25rem;
+    }
+    .main-nav__link { font-size:.6875rem; }
+  }
   @media(min-width:48rem) {
     .home-hero { padding:1rem 0 2.75rem; }
     .home-hero__inner,.home-content { padding-inline:1.5rem; }

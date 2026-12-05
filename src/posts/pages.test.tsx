@@ -49,7 +49,7 @@ function open(
   return posts;
 }
 describe("publicações: interface com dados simulados locais", () => {
-  it("preserva destino privado no login e não adiciona aba principal", async () => {
+  it("preserva destino privado no login e mantém a navegação principal", async () => {
     expect(safeReturnPath(ownerPath)).toBe(ownerPath);
     open(ownerPath, { visitor: true });
     await screen.findByRole("heading", { name: "Entrar" });
@@ -57,7 +57,7 @@ describe("publicações: interface com dados simulados locais", () => {
       within(
         screen.getByRole("navigation", { name: "Navegação principal" }),
       ).getAllByRole("link"),
-    ).toHaveLength(4);
+    ).toHaveLength(5);
   });
   it('começa pela foto, ordena e publica sem alterar o estado do negócio',async()=>{
     const posts=open(ownerPath,{status:'draft',empty:true}),save=vi.spyOn(posts.managed,'save'),command=vi.spyOn(posts.managed,'command');
@@ -200,7 +200,7 @@ describe("publicações: interface com dados simulados locais", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(
       within(screen.getByRole("navigation")).getAllByRole("link"),
-    ).toHaveLength(4);
+    ).toHaveLength(5);
     expect(
       screen.queryByText(/Curtidas|Seguidores|Comentários/),
     ).not.toBeInTheDocument();
