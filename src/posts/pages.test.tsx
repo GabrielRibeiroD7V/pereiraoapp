@@ -223,7 +223,7 @@ describe("publicações: interface com dados simulados locais", () => {
       ).toBeInTheDocument(),
     );
     expect(
-      screen.getByRole("heading", { name: "Categorias populares" }),
+      screen.getByRole("heading", { name: "Categorias em destaque" }),
     ).toBeInTheDocument();
   });
 });

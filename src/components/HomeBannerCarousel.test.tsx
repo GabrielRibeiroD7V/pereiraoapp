@@ -11,7 +11,7 @@ function Route(){const location=useLocation();return <output aria-label="Destino
 function open(){render(<MemoryRouter><HomeBannerCarousel/><Route/></MemoryRouter>);const track=document.querySelector('.home-banners__track') as HTMLDivElement;Object.defineProperty(track,'clientWidth',{value:300});track.scrollTo=vi.fn();document.querySelectorAll('.home-banners img').forEach(img=>fireEvent.load(img));return track;}
 it('uses the whole original image as a public-search link and reserves its dimensions',()=>{
  open();const link=screen.getByRole('link',{name:/O profissional que você precisa/});expect(link).toHaveAttribute('href','/buscar');
- const image=link.querySelector('img')!;expect(image).toHaveAttribute('width','2172');expect(image).toHaveAttribute('height','724');expect(image).toHaveAttribute('fetchpriority','high');
+ const image=link.querySelector('img')!;expect(image).toHaveAttribute('width','1440');expect(image).toHaveAttribute('height','480');expect(image).toHaveAttribute('fetchpriority','high');expect(image.srcset).toContain('encontrar-profissionais-768.webp 768w');
  expect(document.querySelectorAll('img[loading=eager]')).toHaveLength(2);
  fireEvent.click(link);expect(screen.getByLabelText('Destino')).toHaveTextContent('/buscar');
 });
