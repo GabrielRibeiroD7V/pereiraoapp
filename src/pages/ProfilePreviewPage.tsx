@@ -2,7 +2,10 @@ import { WorkContactLinks } from '../posts/WorkContactLinks';
 import { WorkTile } from '../posts/WorkTile';
 import { invalidatePublicQueries } from '../marketplace/usePublicQuery';
 import{WorkingHoursDisplay}from'../hours/WorkingHours';
-import {PresenceSections} from '../businessPresence/PresenceSections';
+import { PresenceDetails } from '../businessPresence/PresenceSections';
+import { usePresence } from '../businessPresence/PresenceProvider';
+import { PublicLocationButton } from '../businessPresence/PublicLocationButton';
+import { publicAddress } from '../businessPresence/model';
 import {OffersSection} from '../offers/OfferViews';
 import {offerKey, useProfileOffers} from '../offers/useProfileOffers';
 import {OwnerPublication} from '../professional/OwnerPublication';
@@ -16,7 +19,7 @@ import {PhotoEditor} from '../work/PhotoEditor';
 import { usePostCreation } from '../posts/usePostCreation';
 import { PresentationIdentity } from '../presentation/PresentationIdentity';
 import { BusinessStatus } from '../components/BusinessStatus';
-import { Ellipsis, Flame, Package, Info, Wrench, PencilLine, Trash2, Images, Plus } from 'lucide-react';
+import { Ellipsis, Flame, Package, Info, Wrench, PencilLine, Trash2, Images, Plus, MapPin } from 'lucide-react';
 import { ClientProfileHeader, ProfessionalProfileHeader, ProfileAttendance, clientBioExcerpt } from '../marketplace/ClientProfileHeader';
 import { MessageCircle } from 'lucide-react';
 import { usePresentation } from '../presentation/PresentationProvider';
@@ -148,6 +151,9 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
   const selectedPhoto=photos.find(p=>p.id===enlarged?.id);
   const currentBusiness = business?.business.id === businessId ? business : null;
   const isPublished = currentBusiness?.business.status === 'published';
+  const presence = usePresence(currentBusiness?.business.id ?? '', true);
+  const attendanceLocation = presence.data?.location;
+  const address = isPublished ? publicAddress(attendanceLocation) : null;
   const profileOffers = useProfileOffers(currentBusiness ? businessId : '', !isPublished);
   const privateOffers = useProfileOffers(isPublished ? businessId : '', true);
   const productOffers = isPublished ? privateOffers : profileOffers;
@@ -158,6 +164,13 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
     ? profileOffers.services?.map(service => ({ id: offerKey(service), name: service.name }))
     : activeServices;
   const info = currentBusiness?.input;
+  const locationButton = address && attendanceLocation && info
+    ? <PublicLocationButton key={address} name={info.name} address={address} location={attendanceLocation} />
+    : null;
+  const locationAction = locationButton ?? <Link className="button button--secondary"
+    to={`/conta/profissional/${businessId}/equipe-localizacao`}>
+    <MapPin aria-hidden="true" />Configurar localização
+  </Link>;
   const category = catalog?.categories.find(item => item.id === info?.categoryId);
   const city = catalog?.cities.find(item => item.id === info?.cityId);
   const areaCityIds = new Set(info?.areaCityIds);
@@ -191,7 +204,7 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
         primary={category ?? null} additional={additional} metrics={metrics} attendance={attendance}
         avatar={<ManagedBusinessAvatar path={effectiveAvatarPath(business.business)} />}
         conversation={<button type="button" className="button button--primary" disabled><MessageCircle size={18} aria-hidden="true" />Conversar</button>}
-        whatsapp={info.whatsapp || null} instagram={info.instagram || null} onSelect={setContentSection}
+        whatsapp={info.whatsapp || null} instagram={info.instagram || null} extraContact={locationButton} onSelect={setContentSection}
         previewNotice={<p className="field-help">{isPublished ? 'Perfil publicado. Você está vendo sua própria versão.' : 'Rascunho privado. Só você pode ver este perfil.'} Mensagens ficam disponíveis aos visitantes após a publicação.</p>}
       /> : <ProfessionalProfileHeader
         name={info.name} city={cityDetails} company={info.type === 'empresa'}
@@ -214,7 +227,7 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
           <Link className="button button--secondary" to={`/conta/profissional/${businessId}/previa`}>Ver como cliente</Link>
           {!isPublished && publicationControls}
         </>}
-        whatsapp={info.whatsapp || null} instagram={info.instagram || null}
+        whatsapp={info.whatsapp || null} instagram={info.instagram || null} extraContact={locationAction}
         footer={<>
           {isPublished && publicationControls}
           {location.state?.published && <p className="form-notice" role="status">Seu perfil foi publicado.</p>}
@@ -245,7 +258,7 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
           {readOnly && <SpecialtyBadges primary={category ?? null} additional={additional} />}
           {readOnly && info.description && info.description !== clientBioExcerpt(info.description) && <p className="public-about">{info.description}</p>}
           {!!featuredServices?.length && <div className="profile-featured-services" aria-label="Principais serviços"><strong>Principais serviços</strong><ul>{featuredServices.slice(0,3).map(service=><li key={service.id}>{service.name}</li>)}</ul></div>}
-        </>{contentSection==='sobre'&&<WorkingHoursDisplay businessId={businessId}/>}<PresenceSections businessId={businessId} company={info.type === 'empresa'} owner/><PresentationSections data={presentation.data} company={info.type === 'empresa'} /><p>{info.whatsapp ? `WhatsApp: ${info.whatsapp}` : 'WhatsApp ainda não informado.'}</p>{info.instagram && <p>Instagram: @{info.instagram}</p>}<a className="profile-area-link text-link" href="#atendimento">Consultar cidades atendidas</a></section> }]} />
+        </>{contentSection==='sobre'&&<WorkingHoursDisplay businessId={businessId}/>}<PresenceDetails {...presence} company={info.type === 'empresa'} owner/><PresentationSections data={presentation.data} company={info.type === 'empresa'} /><p>{info.whatsapp ? `WhatsApp: ${info.whatsapp}` : 'WhatsApp ainda não informado.'}</p>{info.instagram && <p>Instagram: @{info.instagram}</p>}<a className="profile-area-link text-link" href="#atendimento">Consultar cidades atendidas</a></section> }]} />
       {!readOnly && adding && <Modal title="Adicionar ao perfil" onClose={()=>setAdding(false)}><nav className="profile-add-menu" aria-label="Adicionar ao perfil"><Link onClick={()=>setAdding(false)} to={`/conta/profissional/${businessId}/servicos?acao=novo`}>Adicionar serviço</Link>{offers&&<Link onClick={()=>setAdding(false)} to={`/conta/profissional/${businessId}/ofertas?acao=produto`}>Adicionar produto</Link>}{work && <button type="button" onClick={() => { setAdding(false); setAddingPhoto(true); }}>Adicionar foto de trabalho</button>}<button type="button" onClick={creator.choose}>Adicionar publicação</button>{creator.input}</nav></Modal>}
       {!readOnly && creator.editor}
       {enlarged && selectedPhoto && <WorkPhotoDetail image={<img className="preview-enlarged" src={enlarged.url} alt={selectedPhoto.caption || 'Foto de trabalho'} referrerPolicy="no-referrer" />} onCreatePost={!readOnly&&postsRepository?()=>{setEnlarged(null);creator.startWithPhoto({id:selectedPhoto.id,path:selectedPhoto.storage_path,caption:selectedPhoto.caption,kind:'portfolio'});}:undefined} caption={selectedPhoto.caption} serviceAssociated={!!selectedPhoto.service_id} service={services.find(s=>s.id===selectedPhoto.service_id)?.name} onClose={()=>setEnlarged(null)} onEdit={!readOnly?()=>{setEditingPhoto(selectedPhoto);setEnlarged(null);}:undefined} />}
