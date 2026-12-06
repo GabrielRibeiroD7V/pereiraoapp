@@ -30,7 +30,7 @@ try {
   const args = ['-X', '-qAt', '-h', socket, '-p', '54329', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1'];
   run(executable('psql'), [...args, '-f', resolve('supabase/tests/bootstrap.sql')], true);
   for (const file of readdirSync('supabase/migrations').filter((file) => file.endsWith('.sql')).sort()) {
-    if (file.endsWith('_pools_category.sql') || file.endsWith('_publish_work_services.sql') || file.endsWith('_publish_portfolio_to_feed.sql')) continue;
+    if (file.endsWith('_pools_category.sql') || file.endsWith('_publish_work_services.sql') || file.endsWith('_publish_portfolio_to_feed.sql') || file.endsWith('_show_portfolio_in_recent_feed.sql')) continue;
     if (file.endsWith('_self_service_account_deletion.sql') || file.endsWith('_border_service_cities.sql') || file.endsWith('_automotive_bodywork_category.sql')) continue;
     if (file.endsWith('_mini_crm_phase1.sql') || file.endsWith('_mini_crm_agenda.sql') || file.endsWith('_mini_crm_finance.sql')) continue;
     if (file.endsWith('_message_push_session_isolation.sql') || file.endsWith('_crm_operational_reads.sql')) continue;
@@ -163,6 +163,7 @@ try {
   run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261206130000_publish_work_services.sql')],true);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/publish_work_services.sql')]);
   run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261206142100_publish_portfolio_to_feed.sql')],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261206150000_show_portfolio_in_recent_feed.sql')],true);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/publish_portfolio_to_feed.sql')]);
   console.log('SQL e RLS: testes concluídos em PostgreSQL isolado; nenhum projeto remoto foi acessado.');
 } finally {

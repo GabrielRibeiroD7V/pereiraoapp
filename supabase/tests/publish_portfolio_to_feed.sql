@@ -17,7 +17,12 @@ insert into storage.objects(bucket_id,name,metadata)
 select 'business-portfolio',storage_path,'{"size":100,"mimetype":"image/webp"}'::jsonb from public.portfolio_items where id=:'older_photo';
 select public.portfolio_command('finalize',:'older',:'older_photo');
 select public.publish_work_service(:'older',:'older_photo',:'linked_service','Placa demonstrativa','quote',null,'photo','Placa');
-select test.assert_true(not exists(select 1 from public.work_posts where id=:'older_photo'),'foto sozinha não entra no feed');
+select test.assert_true(not exists(select 1 from public.work_posts where id=:'older_photo'),'foto não cria uma publicação separada');
+select test.assert_true(
+ exists(select 1 from jsonb_array_elements(public.publication_feed()->'items') p
+   where p->>'id'=:'older_photo' and p->>'portfolioUrl' like '%/fotos/%' and p#>>'{service,name}'='Placa demonstrativa'
+     and p#>>'{service,pricingType}'='quote'),
+ 'foto pública do portfólio aparece no feed com o serviço mesmo sem post');
 select public.publish_portfolio_to_feed(:'older',:'older_photo','Primeiro trabalho');
 select test.assert_true((public.get_post_offer('professional',:'older_photo')->>'id')=:'linked_service','serviço ligado à publicação');
 select published_at::text as original_time from public.work_posts where id=:'older_photo' \gset
@@ -42,4 +47,10 @@ select test.assert_true(
   from jsonb_array_elements(public.publication_feed()->'items') with ordinality as feed(entry, position)
   where entry->>'id' in (:'newer_photo',:'older_photo')) = array[:'newer_photo',:'older_photo']::text[],
  'feed põe o segundo autor antes do primeiro pela data de publicação');
+select test.assert_true(
+ (select count(*) from jsonb_array_elements(public.publication_feed()->'items') entry
+   where entry->>'id'=:'older_photo')=1
+ and exists(select 1 from jsonb_array_elements(public.publication_feed()->'items') entry
+   where entry->>'id'=:'older_photo' and entry->>'portfolioUrl' is null and entry#>>'{service,name}'='Placa demonstrativa'),
+ 'post público com uma foto do portfólio é exibido uma vez e conserva o serviço');
 rollback;

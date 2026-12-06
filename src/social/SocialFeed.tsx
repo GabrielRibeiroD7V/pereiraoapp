@@ -12,7 +12,8 @@ import { PostContent } from "../posts/PostContent";
 import { PostDates } from "../posts/PostDates";
 import { SocialImage } from "./SocialImage";
 import { useSocial } from "./SocialProvider";
-import { postPath } from "./model";
+import { feedKind, postPath } from "./model";
+import { formatPrice } from "../work/validation";
 import type { SocialCursor, SocialPost } from "./model";
 // Só número de páginas por entrada do histórico; sem dados privados ou URLs assinadas.
 export const publicFeedPageCounts=new Map<string,number>();
@@ -30,9 +31,9 @@ export function SocialFeed({authorId,coversOnly=false}:{authorId?:string;coversO
    const desired=publicFeedPageCounts.get(viewKey)??1;let cursor:SocialCursor|null=null,items:SocialPost[]=[],hasNext=false;
    for(let i=0;i<desired;i++){
     const page=await repository.feed(cursor,authorId);if(request.current!==revision)return;
-    items.push(...page.items.filter(p=>!items.some(v=>v.kind===p.kind&&v.id===p.id)));hasNext=page.hasNext;
+    items.push(...page.items.filter(p=>!items.some(v=>feedKind(v)===feedKind(p)&&v.id===p.id)));hasNext=page.hasNext;
     const last=page.items.at(-1);if(!hasNext||!last?.publishedAt)break;
-    cursor={time:last.publishedAt,id:last.id,kind:last.kind};
+    cursor={time:last.publishedAt,id:last.id,kind:feedKind(last)};
    }
    if(request.current===revision){publicFeedCache.set(viewKey,{items,hasNext});if(publicFeedCache.size>20)publicFeedCache.delete(publicFeedCache.keys().next().value!);setState({key:viewKey,items,hasNext,loading:false,error:false});}
   })().catch(()=>{if(request.current===revision)setState(old=>({...old,error:true,loading:false}));}).finally(()=>{if(request.current===revision)busy.current=false;});
@@ -51,8 +52,8 @@ export function SocialFeed({authorId,coversOnly=false}:{authorId?:string;coversO
  async function more(){
   if(!repository||busy.current||!last?.publishedAt)return;
   const revision=++request.current;busy.current=true;setState(old=>({...old,loading:true,error:false}));
-  try{const page=await repository.feed({time:last.publishedAt,id:last.id,kind:last.kind},authorId);if(request.current!==revision)return;
-   setState(old=>{const next={...old,items:[...old.items,...page.items.filter(p=>!old.items.some(v=>v.kind===p.kind&&v.id===p.id))],hasNext:page.hasNext,loading:false,error:false};publicFeedCache.set(viewKey,{items:next.items,hasNext:next.hasNext});return next;});
+  try{const page=await repository.feed({time:last.publishedAt,id:last.id,kind:feedKind(last)},authorId);if(request.current!==revision)return;
+   setState(old=>{const next={...old,items:[...old.items,...page.items.filter(p=>!old.items.some(v=>feedKind(v)===feedKind(p)&&v.id===p.id))],hasNext:page.hasNext,loading:false,error:false};publicFeedCache.set(viewKey,{items:next.items,hasNext:next.hasNext});return next;});
    publicFeedPageCounts.set(viewKey,(publicFeedPageCounts.get(viewKey)??1)+1);if(publicFeedPageCounts.size>40)publicFeedPageCounts.delete(publicFeedPageCounts.keys().next().value!);
   }catch{if(request.current===revision)setState(old=>({...old,error:true,loading:false}));}finally{if(request.current===revision)busy.current=false;}
  }
@@ -64,7 +65,7 @@ export function SocialFeed({authorId,coversOnly=false}:{authorId?:string;coversO
   {current.error&&<p role="alert">Publicações indisponíveis agora. <button className="text-link" onClick={()=>setAttempt(n=>n+1)}>Tentar novamente</button></p>}
   <div className={coversOnly ? 'profile-post-grid' : 'social-feed'}>
    {items.map(post => {
-     const key = `${post.kind}:${post.id}`;
+     const key = `${feedKind(post)}:${post.id}`;
      const provider = identities.profileFor(post);
      const canContact = identities.canContact(post);
      const title = post.kind === 'personal' ? post.title || 'Publicação pessoal' : post.title;
@@ -90,6 +91,10 @@ export function SocialFeed({authorId,coversOnly=false}:{authorId?:string;coversO
        }))}/>
        {title.trim() && <h3><PostLink to={postPath(post)}>{title}</PostLink></h3>}
        {post.kind === 'professional' ? <WorkCaption title={title} description={post.description}/> : <p>{post.description}</p>}
+       {post.service && <div className="feed-work-service">
+         <PostLink to={post.service.url} className="button button--secondary">Ver serviço: {post.service.name}</PostLink>
+         <strong className="service-card-price">{formatPrice(post.service.pricingType, post.service.priceCents)}</strong>
+       </div>}
        {contacts}
        <PostDates publishedAt={post.publishedAt} absolute/>
      </article>;

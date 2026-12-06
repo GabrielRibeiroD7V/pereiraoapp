@@ -343,3 +343,12 @@
     box-shadow: 0 2px 5px #07508038;
   }
 }
+
+.feed-work-service {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin: .65rem 0;
+  .button { min-height: 44px; color: #114f83; overflow-wrap: anywhere; }
+}

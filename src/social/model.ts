@@ -16,6 +16,13 @@ export interface SocialPost {
   images: SocialImage[];
   profileUrl: string | null;
   businessId?: string;
+  portfolioUrl?: string;
+  service?: {
+    name: string;
+    url: string;
+    pricingType: 'fixed' | 'starting-at' | 'quote';
+    priceCents: number | null;
+  };
   deleting?: boolean;
   blocked?: boolean;
 }
@@ -44,7 +51,6 @@ export interface SocialRepository {
     action: "publish" | "unpublish" | "delete",
   ): Promise<void>;
 }
+export const feedKind = (post: SocialPost) => post.portfolioUrl ? 'portfolio' : post.kind;
 export const postPath = (post: SocialPost) =>
-  post.kind === "personal"
-    ? `/publicacoes/${post.id}`
-    : `/trabalhos/${post.id}`;
+  post.portfolioUrl ?? (post.kind === "personal" ? `/publicacoes/${post.id}` : `/trabalhos/${post.id}`);
