@@ -45,7 +45,7 @@ export function OffersSection({
       {items?.length === 0 && <p>{kind === "service" ? "Nenhum serviço ativo nesta seção." : "Nenhum produto em destaque."}</p>}
       <ul className="offer-list">
         {items?.map((o) => (
-          <li key={offerKey(o)}>
+          <li key={offerKey(o)} className={kind === 'service' ? 'service-showcase-card' : undefined}>
             <div className="service-card-heading">
             <Link
               to={
@@ -60,16 +60,18 @@ export function OffersSection({
               </span>}
               <h3>{o.name}</h3>
             </Link>
-            {!privateView && o.portfolio_path && <span className="service-card-thumbnail">
-              <PublicImage businessId={o.business_id} path={o.portfolio_path} alt={`Trabalho de ${o.author}`} defer />
+            {kind === 'service' && !privateView && (o.portfolio_path || o.image_path) && <span className="service-card-thumbnail">
+              {o.portfolio_path
+                ? <PublicImage businessId={o.business_id} path={o.portfolio_path} alt={`Trabalho de ${o.author}`} defer />
+                : <OfferPhoto path={o.image_path!} alt={`Trabalho de ${o.author}`} />}
             </span>}
             </div>
-            {o.image_path && (
+            {o.image_path && (kind !== 'service' || privateView) && (
               <OfferPhoto path={o.image_path} privateView={privateView} />
             )}
             {o.description && <p>{o.description}</p>}
-            <strong className={kind === 'service' ? 'service-card-price' : undefined}>{formatPrice(o.pricing_type, o.price_amount_cents)}</strong>
-            {kind === 'service' && !privateView && <ServiceCardActions name={o.author} profile={`/prestadores/${o.slug}`}
+            <strong className={kind === 'service' ? `service-card-price${o.pricing_type === 'quote' ? ' service-card-price--quote' : ''}` : undefined}>{formatPrice(o.pricing_type, o.price_amount_cents)}</strong>
+            {kind === 'service' && !privateView && <ServiceCardActions name={o.author} profile={`/ofertas/${o.source}/${o.id}`} label="Ver detalhes"
               whatsapp={o.whatsapp} instagram={o.instagram}
               conversation={canContact(o.business_id) ? `/mensagens/iniciar/${o.business_id}` : undefined} />}
           </li>

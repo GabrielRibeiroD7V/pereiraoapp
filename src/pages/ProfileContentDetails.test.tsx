@@ -16,6 +16,7 @@ import {
   createWorkFixtures,
   fixtureBusinessId as bid,
 } from "../test/workFixtures";
+import { marketplaceFixture, photoFixtureId, publicProviderFixture } from "../test/marketplaceFixtures";
 import { postsFixtures } from "../test/postsFixtures";
 async function showPhotos(){fireEvent.click(await screen.findByRole("tab",{name:"Trabalhos"}));}
 function open(f = createWorkFixtures(), readOnly = false) {
@@ -206,4 +207,23 @@ it("não oferece exclusão de foto na prévia somente leitura", async () => {
   await showPhotos();
   await screen.findByRole("button", { name: "Ampliar fotografia Instalação residencial" });
   expect(screen.queryByRole("button", { name: "Excluir fotografia Instalação residencial" })).not.toBeInTheDocument();
+});
+
+it("exibe o nome do trabalho uma vez e preserva o acesso ao perfil, serviços e contatos", async () => {
+  const market = marketplaceFixture();
+  const { id, slug } = publicProviderFixture;
+  market.getPhoto = async () => ({
+    id: photoFixtureId, caption: "Envelopamento", serviceName: "Envelopamento",
+    storagePath: `${id}/portfolio/${photoFixtureId}.webp`,
+  });
+  render(<MemoryRouter initialEntries={[`/prestadores/${slug}/fotos/${photoFixtureId}`]}>
+    <App authGateway={null} marketplaceRepository={market} />
+  </MemoryRouter>);
+  const detail = (await screen.findByRole("heading", { name: "Envelopamento" })).closest("article")!;
+  expect(within(detail).getAllByText("Envelopamento")).toHaveLength(1);
+  expect(within(detail).getByRole("link", { name: "Ver perfil", exact: true })).toHaveAttribute("href", `/prestadores/${slug}`);
+  expect(within(detail).getByRole("link", { name: "Conferir serviços" })).toHaveAttribute("href", `/prestadores/${slug}#servicos`);
+  expect(within(detail).getByRole("link", { name: /WhatsApp/ })).toBeVisible();
+  expect(within(detail).getByRole("link", { name: /Instagram/ })).toBeVisible();
+  expect(within(detail).getByRole("link", { name: "Conversar" })).toHaveAttribute("href", `/mensagens/iniciar/${id}`);
 });
