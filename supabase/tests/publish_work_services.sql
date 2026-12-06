@@ -44,6 +44,6 @@ select test.assert_true(
   'Comunicação Visual retorna o serviço com foto e exclui serviços de barbearia');
 select test.assert_true(
   exists (select 1 from jsonb_array_elements(public.offers_query(target_business=>:'studio')) o
-    where o->>'id'=:'post_service' and (o->>'price_amount_cents')::int=5500),
-  'preço fixo do serviço fica público');
+    where o->>'id'=:'post_service' and (o->>'price_amount_cents')::int=5500 and o->>'portfolio_path' like '%/portfolio/%'),
+  'preço fixo e foto da publicação ficam públicos');
 rollback;

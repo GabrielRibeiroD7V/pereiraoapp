@@ -52,16 +52,31 @@ $$;
 revoke all on function public.publish_work_service(uuid, uuid, uuid, text, text, integer, text, text) from public, anon;
 grant execute on function public.publish_work_service(uuid, uuid, uuid, text, text, integer, text, text) to authenticated;
 
-create function private.service_portfolio_cover(target_business uuid, target_service uuid)
+create function private.service_work_cover(target_business uuid, target_service uuid)
 returns text language sql stable set search_path = '' as $$
-  select p.storage_path
-  from public.portfolio_items p
-  where p.business_id = target_business and p.service_id = target_service and p.media_state = 'ready'
-  order by p.sort_order, p.id
-  limit 1
+  select coalesce(
+    (select p.storage_path from public.portfolio_items p
+      where p.business_id = target_business and p.service_id = target_service and p.media_state = 'ready'
+      order by p.sort_order, p.id limit 1),
+    (select selected.storage_path
+     from public.post_offer_links l
+     join public.work_posts w on w.id = l.work_post_id and w.business_id = target_business
+     cross join lateral (
+       select photos.storage_path from (
+         select p.storage_path, wp.sort_order from public.work_post_images wp
+         join public.portfolio_items p on p.id = wp.portfolio_item_id and p.business_id = wp.business_id
+         where wp.post_id = w.id and wp.business_id = target_business and p.media_state = 'ready'
+         union all
+         select p.storage_path, p.sort_order from public.work_post_photos p
+         where p.post_id = w.id and p.business_id = target_business and p.selected and p.media_state = 'ready'
+       ) photos order by photos.sort_order, photos.storage_path limit 1
+     ) selected
+     where l.service_id = target_service and private.work_post_is_public(w.id)
+     order by w.published_at desc, w.id limit 1)
+  )
 $$;
 
-revoke all on function private.service_portfolio_cover(uuid, uuid) from public, anon, authenticated;
+revoke all on function private.service_work_cover(uuid, uuid) from public, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.offers_query(target_business uuid DEFAULT NULL::uuid, target_offer uuid DEFAULT NULL::uuid, include_private boolean DEFAULT false)
  RETURNS jsonb
@@ -73,13 +88,12 @@ begin
  if include_private and (target_business is null or not private.can_manage_business(target_business)) then raise exception 'Owner required' using errcode='42501';end if;
  return coalesce((select jsonb_agg(to_jsonb(q) order by q.created_at,q.id) from (
  select o.*,b.name author,b.slug,case when i.media_state='ready' then i.storage_path else null end image_path,
-   case when o.source='legacy' then private.service_portfolio_cover(o.business_id,o.id) end portfolio_path,
+   case when o.source='legacy' then private.service_work_cover(o.business_id,o.id) end portfolio_path,
    b.whatsapp,b.instagram,coalesce(b.profile_avatar_path,b.avatar_path) avatar_path
  from private.offer_rows() o join public.businesses b on b.id=o.business_id left join public.offer_images i on i.id=o.image_id
  where (target_business is null or o.business_id=target_business) and (target_offer is null or o.id=target_offer)
  and (include_private or (o.active and private.business_is_public(o.business_id) and (o.source='legacy' or private.offer_public(o.id)))) limit 200) q),'[]'::jsonb);
-end;$function$
-;
+end;$function$;
 
 create or replace function public.search_discovery(
   p_query text, p_city text, p_region text, p_area text,
@@ -198,7 +212,7 @@ begin
           where o.id=r.id and o.business_id=r.business_id and i.media_state='ready'
         ) end,
         'portfolio_path', case when r.url = '/ofertas/legacy/' || r.id::text
-          then private.service_portfolio_cover(r.business_id, r.id) end
+          then private.service_work_cover(r.business_id, r.id) end
       ) end,
       'provider', case when r.kind = 'provider' then jsonb_build_object(
         'type', b.type, 'specialty', c.name, 'city_name', city.name, 'city_state', city.state_code,
