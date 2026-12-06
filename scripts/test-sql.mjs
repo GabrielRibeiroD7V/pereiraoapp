@@ -34,6 +34,7 @@ try {
     if (file.endsWith('_self_service_account_deletion.sql') || file.endsWith('_border_service_cities.sql') || file.endsWith('_automotive_bodywork_category.sql')) continue;
     if (file.endsWith('_mini_crm_phase1.sql') || file.endsWith('_mini_crm_agenda.sql') || file.endsWith('_mini_crm_finance.sql')) continue;
     if (file.endsWith('_message_push_session_isolation.sql') || file.endsWith('_crm_operational_reads.sql')) continue;
+    if (file.endsWith('_deduplicate_search_service_cards.sql')) continue;
     if (file.endsWith('_discovery_search_region.sql')) continue; // Depende de busca unificada e do catálogo regional.
     if (file.endsWith('_direct_publication_and_chat_profiles.sql') || file.endsWith('_optional_business_description.sql')) continue;
     if (file.endsWith('_message_push_confirmation.sql')) continue; // Depende da infraestrutura de notificações.
@@ -162,6 +163,9 @@ try {
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/pools_category.sql')]);
   run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261206130000_publish_work_services.sql')],true);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/publish_work_services.sql')]);
+  const deduplicatedSearch = readdirSync('supabase/migrations').find(file => file.endsWith('_deduplicate_search_service_cards.sql'));
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations',deduplicatedSearch)],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/deduplicate_search_service_cards.sql')]);
   run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261206142100_publish_portfolio_to_feed.sql')],true);
   run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261206150000_show_portfolio_in_recent_feed.sql')],true);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/publish_portfolio_to_feed.sql')]);
