@@ -323,7 +323,11 @@ export function ProfessionalRegistrationPage() {
               setError(null);
             }} />
           </details>}
-          {review&&<section aria-label="Local de atendimento no cadastro"><h2>Local de atendimento</h2><label className="presence-consent"><input type="checkbox" checked={attendance!==null} onChange={e=>setAttendance(e.target.checked?{...emptyLocation}:null)}/>Configurar local de atendimento agora (opcional)</label>{attendance&&<AttendanceFields location={attendance} catalog={catalog} onChange={setAttendance}/>}<p className="field-help">Você também poderá configurar endereço e equipe na edição do perfil após publicar o perfil.</p></section>}
+          {review && <section aria-label="Local de atendimento no cadastro">
+            <h2>Local de atendimento</h2>
+            <p className="field-help">Opcional. Você pode configurar ou alterar o local de atendimento depois de publicar seu perfil.</p>
+            <AttendanceFields location={attendance ?? emptyLocation} catalog={catalog} onChange={setAttendance} />
+          </section>}
         </fieldset>
         {error && <p ref={formError} tabIndex={-1} role="alert" className="form-error">{error}</p>}
         <div className="registration-actions">

@@ -573,8 +573,9 @@ it.each(categoryCatalog16.flatMap(category=>[false,true].map(company=>({category
   expect(repo.createDraft).toHaveBeenCalledOnce();
 });
 
-it('publica um perfil com endereço paraguaio e as duas modalidades sem mudar a cidade de origem', async () => {
+it('salva as duas modalidades no Paraguai e respeita a revogação antes de repetir uma publicação', async () => {
   const repo = repository();
+  vi.mocked(repo.publication!).mockRejectedValueOnce(new Error('Falha ao publicar'));
   const presence = presenceFixture();
   repo.getCatalog = vi.fn(async () => ({ ...catalog, cities: [...catalog.cities,
     { id: 'salto-del-guaira-py', name: 'Salto del Guairá', state_code: 'PY' }] }));
@@ -588,7 +589,6 @@ it('publica um perfil com endereço paraguaio e as duas modalidades sem mudar a 
   selectCategory('Elétrica');
   await finalStep();
   const section = within(screen.getByRole('region', { name: 'Local de atendimento no cadastro' }));
-  fireEvent.click(section.getByLabelText(/Configurar local de atendimento agora/));
   fireEvent.click(section.getByLabelText('Atendo em um local fixo'));
   expect(section.getByLabelText('Atendo no endereço do cliente')).toBeChecked();
   fireEvent.change(section.getByLabelText('Estado ou região'), { target: { value: 'PY' } });
@@ -601,8 +601,14 @@ it('publica um perfil com endereço paraguaio e as duas modalidades sem mudar a 
   expect(consent).not.toBeChecked();
   fireEvent.click(consent);
   fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
-  await waitFor(() => expect(repo.publication).toHaveBeenCalledWith(bid, 'publish', 'draft'));
+  await screen.findByRole('alert');
+  expect(repo.publication).toHaveBeenCalledWith(bid, 'publish', 'draft');
   expect(presence.repository.command).toHaveBeenCalledExactlyOnceWith(bid, 'location',
     expect.objectContaining({ mode: 'both', public_address: true, city_id: 'salto-del-guaira-py', postal_code: '140101' }));
   expect(repo.saveDraft).toHaveBeenCalledWith(bid, expect.objectContaining({ cityId: 'mundo-novo-ms' }));
+  fireEvent.click(section.getByLabelText('Atendo em um local fixo'));
+  fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
+  await waitFor(() => expect(repo.publication).toHaveBeenCalledTimes(2));
+  expect(presence.repository.command).toHaveBeenLastCalledWith(bid, 'location',
+    expect.objectContaining({ mode: 'home', public_address: false, version: 1 }));
 });
