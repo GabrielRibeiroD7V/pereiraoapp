@@ -10,7 +10,7 @@ import {profileViews} from '../posts/postReturn';
 import {postVisibility} from '../posts/PostContent';
 import {useSectionAnchor} from '../hooks/useSectionAnchor';
 import {useReturnRevision} from '../hooks/useReturnRevision';
-import { publishWorkService } from '../work/publishWorkService';
+import { publishPortfolioToFeed, publishWorkService } from '../work/publishWorkService';
 import {WorkPhotoDetail} from '../work/WorkPhotoDetail';
 import {PhotoEditor} from '../work/PhotoEditor';
 import { usePostCreation } from '../posts/usePostCreation';
@@ -254,17 +254,19 @@ export function ProfilePreviewPage({ businessIdOverride, embedded = false, readO
         {deleteError&&<p role="alert" className="form-error">{deleteError}</p>}
         <div className="work-actions"><button type="button" className="button button--secondary" disabled={deletePending} onClick={()=>{setDeletingPhoto(null);setDeleteError('');}}>Cancelar</button><button type="button" className="button button--danger" disabled={deletePending} onClick={()=>void removePortfolioPhoto()}>{deletePending?'Excluindo…':'Confirmar exclusão'}</button></div>
       </Modal>}
-      {!readOnly && addingPhoto && work && <PhotoEditor services={services} onClose={() => setAddingPhoto(false)} onSave={async (id, file, caption, serviceId, newService) => {
+      {!readOnly && addingPhoto && work && <PhotoEditor services={services} canPublishToFeed={isPublished} onClose={() => setAddingPhoto(false)} onSave={async (id, file, caption, serviceId, newService, feedTitle) => {
         if (!file) return;
         await work.uploadPhoto(businessId, id, file, caption, serviceId);
         if (newService) await publishWorkService(businessId, id, newService.id, newService, 'photo', caption);
+        if (feedTitle) await publishPortfolioToFeed(businessId, id, feedTitle);
         setContentSection('trabalhos');
         invalidatePublicQueries();
         setPostRefresh(n=>n+1);
       }} />}
-      {!readOnly && editingPhoto && work && <PhotoEditor initial={editingPhoto} services={services} onClose={()=>setEditingPhoto(null)} onSave={async(id,_file,caption,serviceId,newService)=>{
+      {!readOnly && editingPhoto && work && <PhotoEditor initial={editingPhoto} services={services} canPublishToFeed={isPublished} onClose={()=>setEditingPhoto(null)} onSave={async(id,_file,caption,serviceId,newService,feedTitle)=>{
         if (newService) await publishWorkService(businessId,id,newService.id,newService,'photo',caption);
         else await work.savePhotoDetails(businessId,id,caption,serviceId);
+        if (feedTitle) await publishPortfolioToFeed(businessId,id,feedTitle);
         invalidatePublicQueries();
         setPostRefresh(n=>n+1);
       }} />}

@@ -15,3 +15,11 @@ export async function publishWorkService(
   });
   if (error) throw error;
 }
+
+export async function publishPortfolioToFeed(businessId: string, photoId: string, title: string) {
+  if (!supabase) throw { code: 'SETUP_REQUIRED' };
+  const { error } = await supabase.rpc('publish_portfolio_to_feed', {
+    target_business: businessId, target_photo: photoId, post_title: title,
+  });
+  if (error) throw error;
+}

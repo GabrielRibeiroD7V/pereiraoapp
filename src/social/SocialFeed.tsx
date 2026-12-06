@@ -38,6 +38,14 @@ export function SocialFeed({authorId,coversOnly=false}:{authorId?:string;coversO
   })().catch(()=>{if(request.current===revision)setState(old=>({...old,error:true,loading:false}));}).finally(()=>{if(request.current===revision)busy.current=false;});
   return()=>{request.current++;};
  },[repository,viewKey,authorId,resume,attempt]);
+ useEffect(()=>{
+  if(!repository||authorId)return;
+  const timer=window.setInterval(()=>{
+   if(document.visibilityState==='visible'&&navigator.onLine&&!busy.current&&(publicFeedPageCounts.get(viewKey)??1)===1)
+    setAttempt(value=>value+1);
+  },60_000);
+  return()=>window.clearInterval(timer);
+ },[repository,authorId,viewKey]);
  const current=state.key===viewKey?state:{key:viewKey,items:[],hasNext:false,loading:true,error:false},items=current.items,last=items.at(-1);
  const identities=useFeedProfiles(items);
  async function more(){
