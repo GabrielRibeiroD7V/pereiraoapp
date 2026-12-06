@@ -188,8 +188,10 @@ export function UnifiedSearch() {
                 whatsapp: details?.whatsapp, instagram: details?.instagram,
               }} />;
             }
-            const card = result.kind === 'service' ? result.service_card : null;
-            return <li key={`${result.kind}:${result.url}`} className={result.kind === 'service' ? 'discovery-offer service-showcase-card' : 'discovery-offer'}>
+            const card = result.service_card;
+            const serviceStyle = result.kind === 'service' || (result.kind === 'project' && !!card);
+            const pricingType = serviceStyle && result.price_amount_cents == null ? 'quote' : result.pricing_type;
+            return <li key={`${result.kind}:${result.url}`} className={serviceStyle ? 'discovery-offer service-showcase-card' : 'discovery-offer'}>
               <div className="service-card-heading">
               <Link className="search-result-heading" aria-label={result.title} to={result.url}>
                 <SearchResultAvatar result={result} defer />
@@ -206,7 +208,7 @@ export function UnifiedSearch() {
               </div>
               <p className="discovery-offer-author">{result.author}</p>
               {result.description && <p className="public-description-preview">{result.description}</p>}
-              {result.pricing_type && <strong className={result.kind === 'service' ? `service-card-price${result.pricing_type === 'quote' ? ' service-card-price--quote' : ''}` : undefined}>{formatPrice(result.pricing_type, result.price_amount_cents)}</strong>}
+              {pricingType && <strong className={serviceStyle ? `service-card-price${pricingType === 'quote' ? ' service-card-price--quote' : ''}` : undefined}>{formatPrice(pricingType, result.price_amount_cents)}</strong>}
               {card && result.business_id && <ServiceCardActions name={result.author} profile={card.profile_url}
                 whatsapp={card.whatsapp} instagram={card.instagram}
                 conversation={canContact(result.business_id) ? `/mensagens/iniciar/${result.business_id}` : undefined} />}

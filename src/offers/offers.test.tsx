@@ -263,6 +263,35 @@ describe("ofertas reais, sem inferir tipo pela categoria", () => {
     }), expect.any(AbortSignal));
   });
 
+  it("mostra orçamento e contatos no trabalho profissional sem preço e preserva preços reais", async () => {
+    const repo = fixtureOffers();
+    const [base] = await repo.search({ query: "", city: "todas", area: "", kind: "", page: 1, providerType: "" });
+    const card = { profile_url: "/prestadores/responsavel-local", whatsapp: "5567999990000",
+      instagram: "responsavel.local", portfolio_path: null };
+    vi.mocked(repo.search).mockResolvedValue([
+      { ...base!, id: "project", url: "/trabalhos/projeto", kind: "project", title: "Projeto sem preço",
+        pricing_type: null, price_amount_cents: null, service_card: card },
+      { ...base!, id: "priced", url: "/trabalhos/com-preco", kind: "project", title: "Projeto com preço",
+        pricing_type: "fixed", price_amount_cents: 3300, service_card: card },
+      { ...base!, id: "personal", url: "/publicacoes/pessoal", kind: "project", title: "Publicação pessoal",
+        pricing_type: null, price_amount_cents: null, business_id: null, service_card: null },
+    ]);
+    render(<MemoryRouter initialEntries={["/buscar?q=projeto"]}>
+      <OffersProvider repository={repo}><UnifiedSearch /></OffersProvider>
+    </MemoryRouter>);
+    const project = within((await screen.findByRole("heading", { name: "Projeto sem preço" })).closest("li")!);
+    expect(project.getByText("Sob orçamento")).toBeVisible();
+    expect(project.getByRole("link", { name: /WhatsApp/ })).toBeVisible();
+    expect(project.getByRole("link", { name: /Instagram/ })).toBeVisible();
+    expect(project.getByRole("link", { name: "Conversar" })).toBeVisible();
+    const priced = within(screen.getByRole("heading", { name: "Projeto com preço" }).closest("li")!);
+    expect(priced.getByText(/33,00/)).toBeVisible();
+    expect(priced.queryByText("Sob orçamento")).not.toBeInTheDocument();
+    const personal = within(screen.getByRole("heading", { name: "Publicação pessoal" }).closest("li")!);
+    expect(personal.queryByText("Sob orçamento")).not.toBeInTheDocument();
+    expect(personal.queryByRole("link", { name: "Conversar" })).not.toBeInTheDocument();
+  });
+
   it("busca Tudo distingue tipo e preserva cidade ao trocar filtro", async () => {
     const repo = fixtureOffers();
     render(
