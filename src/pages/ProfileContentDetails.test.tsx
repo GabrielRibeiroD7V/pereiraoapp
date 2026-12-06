@@ -221,7 +221,7 @@ it("exibe o nome do trabalho uma vez e preserva o acesso ao perfil, serviços e 
   </MemoryRouter>);
   const detail = (await screen.findByRole("heading", { name: "Envelopamento" })).closest("article")!;
   expect(within(detail).getAllByText("Envelopamento")).toHaveLength(1);
-  expect(within(detail).getByRole("link", { name: "Ver perfil", exact: true })).toHaveAttribute("href", `/prestadores/${slug}`);
+  expect(within(detail).getByRole("link", { name: "Ver perfil" })).toHaveAttribute("href", `/prestadores/${slug}`);
   expect(within(detail).getByRole("link", { name: "Conferir serviços" })).toHaveAttribute("href", `/prestadores/${slug}#servicos`);
   expect(within(detail).getByRole("link", { name: /WhatsApp/ })).toBeVisible();
   expect(within(detail).getByRole("link", { name: /Instagram/ })).toBeVisible();
