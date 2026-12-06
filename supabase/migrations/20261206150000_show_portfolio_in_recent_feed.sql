@@ -110,7 +110,7 @@ AS $function$
  join public.businesses b on b.id=o.business_id
  left join public.services s on o.source='legacy' and s.id=o.id
  left join public.business_offers bo on o.source='offer' and bo.id=o.id
- left join public.offer_images oi on oi.id=o.image_id and oi.business_id=b.id
+ left join public.offer_images oi on oi.id=o.image_id
  where author_filter is null and o.kind='service' and o.active and private.business_is_public(b.id)
    and (o.source='legacy' or private.offer_public(o.id))
    and not exists (
