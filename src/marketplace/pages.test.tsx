@@ -112,10 +112,10 @@ describe('navegação do marketplace sem login', () => {
     const enlarge = await screen.findByRole('link', { name: 'Abrir fotografia Imagem sintética local' });
     await waitFor(() => expect(sign).toHaveBeenCalledTimes(1));
     fireEvent.click(enlarge);
-    await screen.findByRole('heading', { name: 'Foto de trabalho' });
+    expect(await screen.findByRole('heading', { name: 'Imagem sintética local' })).toBeVisible();
     expect(screen.getByLabelText('URL atual')).toHaveTextContent(`/prestadores/prestador-simulado/fotos/${photoFixtureId}`);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByText('Imagem sintética local')).toBeVisible();
+    expect(screen.getByRole('img', { name: 'Imagem sintética local' })).toBeVisible();
     expect(screen.getByRole('link',{name:'Voltar ao perfil'})).toBeVisible();
   });
   it('não distingue perfil inexistente de rascunho e não mostra dados privados', async () => {
