@@ -15,6 +15,10 @@ export interface Offer {
   featured: boolean;
   image_id: string | null;
   image_path: string | null;
+  portfolio_path?: string | null;
+  avatar_path?: string | null;
+  whatsapp?: string | null;
+  instagram?: string | null;
   created_at: string;
   updated_at?: string;
   author: string;
@@ -53,6 +57,13 @@ export interface SearchResult {
   price_amount_cents: number | null;
   score: number;
   avatar_path?: string | null;
+  service_card?: {
+    profile_url: string;
+    whatsapp: string | null;
+    instagram: string | null;
+    portfolio_path: string | null;
+    offer_path?: string | null;
+  } | null;
   provider?: {
     type: 'empresa' | 'autonomo';
     specialty: string | null;

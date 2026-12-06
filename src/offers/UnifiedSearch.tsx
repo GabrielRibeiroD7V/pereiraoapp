@@ -2,6 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { MapPin, Search } from 'lucide-react';
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../components/PageHeader';
+import { PublicImage } from '../marketplace/PublicImage';
+import { useWorkContactAccess } from '../posts/WorkContactLinks';
+import { OfferPhoto } from './OfferPhoto';
+import { ServiceCardActions } from './ServiceCardActions';
 import { ProviderCard } from '../components/ProviderCard';
 import { CitySelect } from '../locations/CitySelect';
 import { cityLabel, regionLabel } from '../locations/cities';
@@ -28,6 +32,7 @@ export function UnifiedSearch() {
   const { key: locationKey } = useLocation();
   const navigationType = useNavigationType();
   const repository = useOffers();
+  const canContact = useWorkContactAccess();
   const { query: submitted, categoryId: area, type } = readFilters(params);
   const rawCity = params.get('cidade') ?? '';
   const city = rawCity !== 'todas' && validSlug(rawCity) ? rawCity : '';
@@ -65,7 +70,7 @@ export function UnifiedSearch() {
   }, [query]);
   const queryCity = (editing ? cityInput : city) || 'todas';
   const queryRegion = queryCity === 'todas' ? (editing ? regionInput : region) : '';
-  const queryArea = editing ? areaInput : area;
+  const queryArea = area;
   const queryType = editing ? typeInput : type;
   const queryPage = editing ? 1 : page;
   const ready = !editing || isSearchSuggestionTerm(query);
@@ -83,12 +88,12 @@ export function UnifiedSearch() {
     setCityInput(next);
   }
 
-  function searchParams(resultKind: ResultKind | '') {
+  function searchParams(resultKind: ResultKind | '', selectedArea = areaInput) {
     const next = new URLSearchParams();
     if (query) next.set('q', query);
     next.set('cidade', cityInput || 'todas');
     if (!cityInput && regionInput) next.set('regiao', regionInput);
-    if (areaInput) next.set('categoria', areaInput);
+    if (selectedArea) next.set('categoria', selectedArea);
     if (typeInput) next.set('tipo', typeInput);
     if (resultKind) next.set('resultado', resultKind);
     return next;
@@ -122,7 +127,10 @@ export function UnifiedSearch() {
         </div>
       </div>
       <label className="form-field">Área
-        <select name="area" value={areaInput} onChange={event => setAreaInput(event.target.value)}>
+        <select name="area" value={areaInput} onChange={event => {
+          setAreaInput(event.target.value);
+          setParams(searchParams(kind, event.target.value));
+        }}>
           <CategoryOptions catalog={catalog} selected={areaInput} emptyLabel="Todas" />
         </select>
       </label>
@@ -180,7 +188,9 @@ export function UnifiedSearch() {
                 whatsapp: details?.whatsapp, instagram: details?.instagram,
               }} />;
             }
+            const card = result.kind === 'service' ? result.service_card : null;
             return <li key={`${result.kind}:${result.url}`} className="discovery-offer">
+              <div className="service-card-heading">
               <Link className="search-result-heading" aria-label={result.title} to={result.url}>
                 <SearchResultAvatar result={result} defer />
                 <div>
@@ -188,9 +198,18 @@ export function UnifiedSearch() {
                   <h3>{result.title}</h3>
                 </div>
               </Link>
+              {result.business_id && (card?.portfolio_path || card?.offer_path) && <Link to={result.url} className="service-card-thumbnail" aria-label={`Ver foto de ${result.title}`}>
+                {card.portfolio_path
+                  ? <PublicImage businessId={result.business_id} path={card.portfolio_path} alt="" defer />
+                  : <OfferPhoto path={card.offer_path!} alt="" />}
+              </Link>}
+              </div>
               <p className="discovery-offer-author">{result.author}</p>
               {result.description && <p className="public-description-preview">{result.description}</p>}
-              {result.pricing_type && <strong>{formatPrice(result.pricing_type, result.price_amount_cents)}</strong>}
+              {result.pricing_type && <strong className={card ? 'service-card-price' : undefined}>{formatPrice(result.pricing_type, result.price_amount_cents)}</strong>}
+              {card && result.business_id && <ServiceCardActions name={result.author} profile={card.profile_url}
+                whatsapp={card.whatsapp} instagram={card.instagram}
+                conversation={canContact(result.business_id) ? `/mensagens/iniciar/${result.business_id}` : undefined} />}
             </li>;
           })}
         </ul>
