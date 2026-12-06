@@ -189,7 +189,7 @@ export function UnifiedSearch() {
               }} />;
             }
             const card = result.kind === 'service' ? result.service_card : null;
-            return <li key={`${result.kind}:${result.url}`} className="discovery-offer">
+            return <li key={`${result.kind}:${result.url}`} className={result.kind === 'service' ? 'discovery-offer service-showcase-card' : 'discovery-offer'}>
               <div className="service-card-heading">
               <Link className="search-result-heading" aria-label={result.title} to={result.url}>
                 <SearchResultAvatar result={result} defer />
@@ -206,7 +206,7 @@ export function UnifiedSearch() {
               </div>
               <p className="discovery-offer-author">{result.author}</p>
               {result.description && <p className="public-description-preview">{result.description}</p>}
-              {result.pricing_type && <strong className={card ? 'service-card-price' : undefined}>{formatPrice(result.pricing_type, result.price_amount_cents)}</strong>}
+              {result.pricing_type && <strong className={result.kind === 'service' ? `service-card-price${result.pricing_type === 'quote' ? ' service-card-price--quote' : ''}` : undefined}>{formatPrice(result.pricing_type, result.price_amount_cents)}</strong>}
               {card && result.business_id && <ServiceCardActions name={result.author} profile={card.profile_url}
                 whatsapp={card.whatsapp} instagram={card.instagram}
                 conversation={canContact(result.business_id) ? `/mensagens/iniciar/${result.business_id}` : undefined} />}

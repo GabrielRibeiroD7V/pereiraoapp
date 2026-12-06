@@ -3,13 +3,13 @@ import type { ReactNode } from 'react';
 
 type Section = { id: string; label: string; icon?: ReactNode; content: ReactNode };
 /** Abas internas: setas/Home/End movem foco e seleção; painéis mantêm seus dados. */
-export function SectionTabs({ label, sections, selectedId, onSelect }: { label: string; sections: readonly Section[]; selectedId?: string; onSelect?: (id: string) => void }) {
+export function SectionTabs({ label, sections, selectedId, onSelect, variant }: { variant?: 'profile'; label: string; sections: readonly Section[]; selectedId?: string; onSelect?: (id: string) => void }) {
   const prefix = useId();
   const [internal, setInternal] = useState(sections[0]?.id ?? '');
   const selected = selectedId ?? internal;
   const setSelected = (id: string) => { setInternal(id); onSelect?.(id); };
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  return <div className="section-tabs">
+  return <div className={variant === 'profile' ? 'section-tabs profile-content-tabs' : 'section-tabs'}>
     <div className="section-tabs__list" role="tablist" aria-label={label}>
       {sections.map((section, index) => <button key={section.id} ref={(node) => { buttons.current[index] = node; }}
         type="button" role="tab" id={`${prefix}-tab-${section.id}`} aria-controls={`${prefix}-panel-${section.id}`}

@@ -11,7 +11,7 @@ import { usePresentation } from '../presentation/PresentationProvider';
 import { PresentationSections } from '../presentation/PresentationSections';
 import { useCallback, useState, useEffect } from 'react';
 import { Link, useParams, useLocation } from 'react-router-dom';
-import { Flame, MessageCircle, UserRound, Wrench } from 'lucide-react';
+import { Flame, Package, Info, MessageCircle, UserRound, Wrench } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useMarketplace } from '../marketplace/MarketplaceProvider';
 import { usePublicQuery } from '../marketplace/usePublicQuery';
@@ -82,14 +82,14 @@ function ProfileContent({ provider }: { provider: PublicProvider }) {
       whatsapp={provider.whatsapp} instagram={provider.instagram} onSelect={setTab}
     />
     {presentation.error && <p role="status">Informações adicionais indisponíveis no momento.</p>}
-    <SectionTabs label="Conteúdo do perfil" selectedId={tab} onSelect={setTab} sections={[
+    <SectionTabs variant="profile" label="Conteúdo do perfil" selectedId={tab} onSelect={setTab} sections={[
       { id: 'trabalhos', label: 'Trabalhos', icon: <Flame size={16} aria-hidden="true" />, content: <>
     <PublishedWorks key={provider.id} businessId={provider.id} provider={provider} coversOnly/>
     <PagedSection<PublicPhoto> title="Fotos de trabalhos" load={photos} empty="O prestador ainda não adicionou fotografias públicas." render={(items) => <ul className="public-gallery">{items.map((item) => <li key={item.id}><Link className="public-gallery-open" to={`/prestadores/${provider.slug}/fotos/${item.id}`} aria-label={`Abrir fotografia ${item.caption ?? 'do trabalho'}`}><PublicImage businessId={provider.id} path={item.storagePath} alt={item.caption ?? 'Trabalho do prestador'} /></Link>{item.caption && <p>{item.caption}</p>}</li>)}</ul>} />
       </> },
       {id:'servicos',label:'Serviços',icon:<Wrench size={16} aria-hidden="true" />,content:offers.available?<OffersSection business={provider.id} kind="service" state={offers.state} items={offers.services}/>:<PagedSection<PublicService> title="Serviços e preços" load={services} firstPage={{ ...legacyServices, data: legacy }} empty="Nenhum serviço disponível no momento." render={(items) => <ul className="public-services">{items.map((item) => <li key={item.id}><div><h3>{item.name}</h3>{item.description && <p>{item.description}</p>}</div><strong className="service-price">{formatPrice(item.pricing_type, item.price_amount_cents)}</strong></li>)}</ul>} />},
-      ...(offers.available?[{id:'produtos',label:'Produtos',content:<OffersSection business={provider.id} kind="product" state={offers.state} items={offers.products}/>}]:[]),
-      { id: 'sobre', label: 'Sobre', content: <>
+      ...(offers.available?[{id:'produtos',label: 'Produtos', icon: <Package size={16} aria-hidden="true" />,content:<OffersSection business={provider.id} kind="product" state={offers.state} items={offers.products}/>}]:[]),
+      { id: 'sobre', label: 'Sobre', icon: <Info size={16} aria-hidden="true" />, content: <>
     <PresentationIdentity data={presentation.data} company={provider.type === 'empresa'} />
     <SpecialtyBadges primary={provider.categoryId ? { id: provider.categoryId, name: provider.specialty } : null} additional={provider.additionalSpecialties ?? []} />
     {provider.description && provider.description !== clientBioExcerpt(provider.description) && <p className="public-about">{provider.description}</p>}
