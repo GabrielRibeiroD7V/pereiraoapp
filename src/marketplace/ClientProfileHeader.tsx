@@ -17,11 +17,12 @@ type ProfileIdentity = {
   whatsapp: string | null;
   instagram: string | null;
   menu?: ReactNode;
+  extraContact?: ReactNode;
 };
 
 export function ProfessionalProfileHeader({
   name, company, city, avatar, headline, bio, metrics, attendance, whatsapp, instagram,
-  menu, actions, specialties, status, footer, embedded = false,
+  menu, extraContact, actions, specialties, status, footer, embedded = false,
 }: ProfileIdentity & {
   actions: ReactNode;
   specialties?: ReactNode;
@@ -59,7 +60,7 @@ export function ProfessionalProfileHeader({
       </div>}
       {attendance}
       <div className="professional-profile-actions">{actions}</div>
-      <ContactLinks profile name={name} whatsapp={whatsapp} instagram={instagram} />
+      <ContactLinks profile name={name} whatsapp={whatsapp} instagram={instagram} extra={extraContact} />
       {footer}
     </header>
   );

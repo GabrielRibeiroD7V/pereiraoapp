@@ -16,5 +16,10 @@ export function usePresence(id:string,owner:boolean,refreshOnReturn=true){
  useEffect(()=>{let live=true;setData(null);setError('');if(!repository)return;
  void repository.read(id,owner).then(value=>{if(live)setData(value);}).catch(()=>{if(live)setError('Equipe e localização indisponíveis. A ativação da migração ainda pode estar pendente.');});
  return()=>{live=false;};},[repository,id,owner,session?.user.id,effectiveResume,revision]);
- return {repository,data,error,reload:()=>setRevision(n=>n+1)};
+ function reload() {
+  setData(null);
+  setError('');
+  setRevision(n=>n+1);
+ }
+ return {repository,data,error,reload};
 }

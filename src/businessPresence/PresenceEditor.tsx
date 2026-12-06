@@ -33,6 +33,7 @@ export function PresenceEditor(){
  useEffect(()=>{let live=true;setBusiness(null);setCatalog(null);if(professional)void Promise.all([professional.getEditable(businessId),professional.getCatalog()]).then(([b,c])=>{if(live){setBusiness(b);setCatalog(c);}}).catch(c=>{if(live)setFailure(errorText(c));});return()=>{live=false;};},[professional,businessId,session?.user.id]);
  useEffect(()=>{if(data)setLocation({...emptyLocation,...data.location,city_id:data.location?.city_id??''});},[data]);
  useEffect(()=>{return()=>{if(photo)URL.revokeObjectURL(photo.url);};},[photo]);
+ const refreshing=!!data&&location.version!==(data.location?.version??0);
  const dirty=!!data&&JSON.stringify(location)!==JSON.stringify({...emptyLocation,...data.location,city_id:data.location?.city_id??''});
  useEffect(()=>{if(!dirty&&!member&&!photo&&!pending)return;const leave=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',leave);return()=>window.removeEventListener('beforeunload',leave);},[dirty,member,photo,pending]);
  useEffect(()=>{if(!dirty&&!member&&!photo&&!pending)return;const follow=(event:MouseEvent)=>{
@@ -50,14 +51,13 @@ export function PresenceEditor(){
   await repository.command(businessId,'photo_finish',payload);setPhoto(null);
  },'Fotografia da equipe salva. Ela não foi adicionada ao portfólio.');}
  const company=business?.input.type==='empresa';
- function update<K extends keyof Location>(key:K,value:Location[K]){setLocation(current=>({...current,[key]:value,...(key==='mode'&&value==='home'?{public_address:false}:{})}));}
  return <div className="presence-editor"><Link className="back-link" to={`/conta/profissional/${businessId}/editar?secao=atendimento`}>Voltar à edição do mesmo perfil</Link><PageHeader title={company?"Equipe e local de atendimento":"Local de atendimento"}/>
  <p>Salvar aqui não publica seu perfil.{company&&' Integrantes não recebem acesso à conta, à administração ou às conversas.'}</p>
  {(error||failure)&&!member&&!photo&&<p className="form-error" role="alert">{failure||error}</p>}{message&&<p className="form-notice" role="status">{message}</p>}
  {!data&&!error&&<p role="status">Carregando dados salvos…</p>}
  {data&&repository&&business&&catalog&&<>
- <form className="auth-form" onSubmit={e=>{e.preventDefault();const text=locationError(location, catalog.cities.find(city => city.id === location.city_id)?.state_code);if(text){setFailure(text);return;}void run(()=>repository.command(businessId,'location',{...location}),'Local de atendimento salvo.');}}><fieldset disabled={pending}><legend>Atendimento e endereço</legend>
- <AttendanceFields location={location} update={update} catalog={catalog}/>
+ <form className="auth-form" onSubmit={e=>{e.preventDefault();if(refreshing)return;const text=locationError(location, catalog.cities.find(city => city.id === location.city_id)?.state_code);if(text){setFailure(text);return;}void run(()=>repository.command(businessId,'location',{...location}),'Local de atendimento salvo.');}}><fieldset disabled={pending||refreshing}><legend>Atendimento e endereço</legend>
+ <AttendanceFields location={location} onChange={setLocation} catalog={catalog}/>
  <div className="work-actions"><button className="button button--primary" disabled={pending||!dirty}>Salvar atendimento</button><button type="button" className="button button--secondary" disabled={pending||!dirty} onClick={()=>setLocation({...emptyLocation,...data.location,city_id:data.location?.city_id??''})}>Cancelar alterações</button></div>
  </fieldset></form>
  {company&&<section aria-label="Gerenciar equipe"><div className="work-toolbar"><h2>Nossa equipe</h2><button className="button button--primary" disabled={pending||dirty||data.members.length>=TEAM_LIMIT} onClick={()=>{setMember(newMember());setConsent(false);setSpecialtiesText('');}}>Adicionar integrante</button></div><p className="field-help">{dirty&&'Salve ou cancele o endereço antes de editar a equipe. '}Até {TEAM_LIMIT} integrantes. Contatos individuais usam WhatsApp; o chat do PEREIRÃO continua centralizado na empresa.</p>

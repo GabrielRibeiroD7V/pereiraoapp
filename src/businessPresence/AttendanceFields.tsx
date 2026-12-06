@@ -1,13 +1,55 @@
-import {FormField} from '../components/FormField';
-import {CitySelect} from '../locations/CitySelect';
-import type {ProfessionalCatalog} from '../professional/types';
-import type {Location} from './model';
-export function AttendanceFields({location,update,catalog}:{location:Location;update:<K extends keyof Location>(key:K,value:Location[K])=>void;catalog:ProfessionalCatalog}){
- const paraguay = catalog.cities.some(city => city.id === location.city_id && city.state_code === 'PY');
- return <>
- <label htmlFor="attendance-mode">Como você atende?</label><select id="attendance-mode" value={location.mode} onChange={e=>update('mode',e.target.value as Location['mode'])}><option value="home">A domicílio</option><option value="physical">Presencial</option><option value="both">Ambos</option></select>
- {location.mode!=='home'?<><p className="field-help">O endereço fica privado até você confirmar a localização e autorizar a exibição. Não usamos GPS nem geocodificação automática.</p>
- {(['postal_code','street','number','neighborhood','complement'] as const).map(key=><FormField key={key} id={`location-${key}`} label={{postal_code:paraguay ? 'Código postal' : 'CEP',street:'Rua',number:'Número',neighborhood:'Bairro',complement:'Complemento (opcional)'}[key]} value={location[key]} maxLength={{postal_code:paraguay ? 6 : 8,street:160,number:20,neighborhood:100,complement:120}[key]} inputMode={key==='postal_code'?'numeric':undefined} onChange={e=>{update(key,e.target.value);update('public_address',false);}}/>)}
- <CitySelect id="location-city" label="Cidade do estabelecimento" cities={catalog.cities.map(c=>({...c,stateCode:c.state_code}))} value={location.city_id} onChange={id=>{update('city_id',id);update('public_address',false);}}/>
- <label className="presence-consent"><input type="checkbox" checked={location.public_address} onChange={e=>update('public_address',e.target.checked)}/>Conferi a localização e autorizo a exibição pública deste endereço quando o perfil estiver no ar.</label></>:<p className="field-help">Use as cidades atendidas do perfil. Nenhum endereço residencial precisa ser divulgado. Se havia um endereço salvo, ele permanece privado.</p>}
-</>;}
+import { useId } from 'react';
+import { FormField } from '../components/FormField';
+import { CitySelect } from '../locations/CitySelect';
+import type { ProfessionalCatalog } from '../professional/types';
+import { addressCountry, addressRegion } from './model';
+import type { Location } from './model';
+
+const addressFields = [
+  ['street', 'Rua ou avenida', 160], ['number', 'Número', 20],
+  ['neighborhood', 'Bairro', 100], ['complement', 'Complemento (opcional)', 120],
+] as const;
+
+export function AttendanceFields({ location, catalog, onChange }: {
+  location: Location;
+  catalog: ProfessionalCatalog;
+  onChange: (location: Location) => void;
+}) {
+  const id = useId();
+  const city = catalog.cities.find(item => item.id === location.city_id);
+  const country = addressCountry(city?.state_code);
+  const department = city?.state_code === 'PY' ? addressRegion(city.state_code, city.id) : '';
+  const postalLength = city?.state_code === 'PY' ? 6 : 8;
+  const fixed = location.mode !== 'home';
+  const mobile = location.mode !== 'physical';
+  const hasAddress = !!(location.postal_code || location.street || location.number || location.neighborhood || location.complement || location.city_id);
+  function changeAddress(patch: Partial<Location>) {
+    onChange({ ...location, ...patch, public_address: false });
+  }
+  return <div className="attendance-fields">
+    <label className="presence-consent"><input type="checkbox" checked={fixed} disabled={fixed && !mobile}
+      onChange={event => onChange({ ...location, mode: event.target.checked ? 'both' : 'home', public_address: false })} />
+      Atendo em um local fixo
+    </label>
+    <label className="presence-consent"><input type="checkbox" checked={mobile} disabled={mobile && !fixed}
+      onChange={event => onChange({ ...location, mode: event.target.checked ? 'both' : 'physical' })} />
+      Atendo no endereço do cliente
+    </label>
+    {fixed && <div className="attendance-fields__address">
+      <CitySelect id={`${id}-city`} label="Cidade do local de atendimento" cities={catalog.cities.map(item => ({ ...item, stateCode: item.state_code }))}
+        value={location.city_id} onChange={city_id => changeAddress({ city_id })} />
+      {country && <p className="field-help">País {country}{department && ` · Departamento ${department}`}</p>}
+      <FormField id={`${id}-postal-code`} label={postalLength === 6 ? 'Código postal' : 'CEP'}
+        value={location.postal_code} inputMode="numeric" onChange={event => changeAddress({ postal_code: event.target.value.replace(/\D/g, '').slice(0, postalLength) })} />
+      {addressFields.map(([key, label, maxLength]) => <FormField key={key} id={`${id}-${key}`} label={label}
+        maxLength={maxLength} value={location[key]} onChange={event => changeAddress({ [key]: event.target.value })} />)}
+      <label className="presence-consent"><input type="checkbox" checked={location.public_address} aria-describedby={`${id}-consent-help`}
+        onChange={event => onChange({ ...location, public_address: event.target.checked })} />
+        Exibir meu endereço de atendimento no perfil público
+      </label>
+      <p className="field-help" id={`${id}-consent-help`}>Seu endereço ficará visível para que clientes possam encontrar seu local de atendimento. Ative somente se desejar receber clientes nesse endereço.</p>
+    </div>}
+    {hasAddress && <button type="button" className="button button--secondary attendance-fields__clear"
+      onClick={() => changeAddress({ postal_code: '', street: '', number: '', neighborhood: '', complement: '', city_id: '' })}>Limpar endereço</button>}
+  </div>;
+}
