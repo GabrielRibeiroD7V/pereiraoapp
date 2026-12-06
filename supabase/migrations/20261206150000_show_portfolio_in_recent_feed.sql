@@ -6,7 +6,7 @@ alter table public.services add column feed_published_at timestamptz;
 alter table public.business_offers add column feed_published_at timestamptz;
 
 create function private.stamp_service_publication()
-returns trigger language plpgsql set search_path = '' as $
+returns trigger language plpgsql set search_path = '' as $$
 begin
   if tg_op='INSERT' then
     new.feed_published_at := case when new.active then clock_timestamp() end;
@@ -17,7 +17,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function private.stamp_service_publication() from public, anon, authenticated;
 create trigger service_feed_publication_time before insert or update on public.services
 for each row execute function private.stamp_service_publication();
