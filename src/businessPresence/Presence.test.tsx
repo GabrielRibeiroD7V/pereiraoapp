@@ -1,4 +1,4 @@
-import {fireEvent,render,screen} from '@testing-library/react';
+import {fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {describe,it,expect,vi,beforeEach} from 'vitest';
 import {AuthProvider} from '../auth/AuthProvider';
@@ -38,9 +38,10 @@ it('desativa a divulgação ao editar ou limpar um endereço salvo', async () =>
  await screen.findByText('Local de atendimento salvo.');
  expect(presence.repository.command).toHaveBeenLastCalledWith(bid, 'location',
   expect.objectContaining({ street: 'Avenida de teste', mode: 'both', public_address: false }));
- fireEvent.click(await screen.findByRole('button', { name: 'Limpar endereço' }));
+ const clear = await screen.findByRole('button', { name: 'Limpar endereço' });
+ await waitFor(() => expect(clear).toBeEnabled());
+ fireEvent.click(clear);
  fireEvent.click(screen.getByRole('button', { name: 'Salvar atendimento' }));
- await screen.findByText('Local de atendimento salvo.');
- expect(presence.repository.command).toHaveBeenLastCalledWith(bid, 'location',
-  expect.objectContaining({ street: '', city_id: '', public_address: false, version: 2 }));
+ await waitFor(() => expect(presence.repository.command).toHaveBeenLastCalledWith(bid, 'location',
+  expect.objectContaining({ street: '', city_id: '', public_address: false, version: 2 })));
 });

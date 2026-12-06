@@ -33,6 +33,7 @@ export function PresenceEditor(){
  useEffect(()=>{let live=true;setBusiness(null);setCatalog(null);if(professional)void Promise.all([professional.getEditable(businessId),professional.getCatalog()]).then(([b,c])=>{if(live){setBusiness(b);setCatalog(c);}}).catch(c=>{if(live)setFailure(errorText(c));});return()=>{live=false;};},[professional,businessId,session?.user.id]);
  useEffect(()=>{if(data)setLocation({...emptyLocation,...data.location,city_id:data.location?.city_id??''});},[data]);
  useEffect(()=>{return()=>{if(photo)URL.revokeObjectURL(photo.url);};},[photo]);
+ const refreshing=!!data&&location.version!==(data.location?.version??0);
  const dirty=!!data&&JSON.stringify(location)!==JSON.stringify({...emptyLocation,...data.location,city_id:data.location?.city_id??''});
  useEffect(()=>{if(!dirty&&!member&&!photo&&!pending)return;const leave=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',leave);return()=>window.removeEventListener('beforeunload',leave);},[dirty,member,photo,pending]);
  useEffect(()=>{if(!dirty&&!member&&!photo&&!pending)return;const follow=(event:MouseEvent)=>{
@@ -55,7 +56,7 @@ export function PresenceEditor(){
  {(error||failure)&&!member&&!photo&&<p className="form-error" role="alert">{failure||error}</p>}{message&&<p className="form-notice" role="status">{message}</p>}
  {!data&&!error&&<p role="status">Carregando dados salvos…</p>}
  {data&&repository&&business&&catalog&&<>
- <form className="auth-form" onSubmit={e=>{e.preventDefault();const text=locationError(location, catalog.cities.find(city => city.id === location.city_id)?.state_code);if(text){setFailure(text);return;}void run(()=>repository.command(businessId,'location',{...location}),'Local de atendimento salvo.');}}><fieldset disabled={pending}><legend>Atendimento e endereço</legend>
+ <form className="auth-form" onSubmit={e=>{e.preventDefault();if(refreshing)return;const text=locationError(location, catalog.cities.find(city => city.id === location.city_id)?.state_code);if(text){setFailure(text);return;}void run(()=>repository.command(businessId,'location',{...location}),'Local de atendimento salvo.');}}><fieldset disabled={pending||refreshing}><legend>Atendimento e endereço</legend>
  <AttendanceFields location={location} onChange={setLocation} catalog={catalog}/>
  <div className="work-actions"><button className="button button--primary" disabled={pending||!dirty}>Salvar atendimento</button><button type="button" className="button button--secondary" disabled={pending||!dirty} onClick={()=>setLocation({...emptyLocation,...data.location,city_id:data.location?.city_id??''})}>Cancelar alterações</button></div>
  </fieldset></form>
