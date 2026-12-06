@@ -38,6 +38,8 @@ insert into storage.objects(bucket_id,name,metadata)
 select 'business-portfolio',storage_path,'{"size":100,"mimetype":"image/webp"}'::jsonb from public.portfolio_items where id=:'newer_photo';
 select public.portfolio_command('finalize',:'newer',:'newer_photo');
 select public.publish_portfolio_to_feed(:'newer',:'newer_photo','Segundo trabalho');
+insert into public.services(id,business_id,category_id,name,pricing_type,price_amount_cents,active)
+values ('00000000-0000-4000-8000-00000000b849',:'newer','beleza-estetica','Serviço sem fotografia','fixed',4567,true);
 reset role;
 
 set local role anon;
@@ -53,4 +55,10 @@ select test.assert_true(
  and exists(select 1 from jsonb_array_elements(public.publication_feed()->'items') entry
    where entry->>'id'=:'older_photo' and entry->>'portfolioUrl' is null and entry#>>'{service,name}'='Placa demonstrativa'),
  'post público com uma foto do portfólio é exibido uma vez e conserva o serviço');
+select test.assert_true(
+  exists(select 1 from jsonb_array_elements(public.publication_feed()->'items') entry
+    where entry->>'title'='Serviço sem fotografia' and entry->>'standaloneService'='legacy' and (entry#>>'{service,priceCents}')::int=4567)
+  and not exists(select 1 from jsonb_array_elements(public.publication_feed()->'items') entry
+    where entry->>'title'='Placa demonstrativa' and entry->>'standaloneService' is not null),
+ 'serviço avulso aparece com preço e serviço vinculado aparece apenas junto do trabalho');
 rollback;

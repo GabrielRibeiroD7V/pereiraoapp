@@ -13,6 +13,7 @@ import { PostDates } from "../posts/PostDates";
 import { SocialImage } from "./SocialImage";
 import { useSocial } from "./SocialProvider";
 import { feedKind, postPath } from "./model";
+import { OfferPhoto } from "../offers/OfferPhoto";
 import { formatPrice } from "../work/validation";
 import type { SocialCursor, SocialPost } from "./model";
 // Só número de páginas por entrada do histórico; sem dados privados ou URLs assinadas.
@@ -86,14 +87,15 @@ export function SocialFeed({authorId,coversOnly=false}:{authorId?:string;coversO
      </article>;
      return <article className="published-work" key={key}>
        <FeedIdentity post={post} provider={provider}/>
+       {post.serviceImagePath && <OfferPhoto path={post.serviceImagePath} alt={post.title} />}
        <PhotoCarousel label={`Fotos de ${post.title || post.author}`} items={post.images.map((image, index) => ({
          id: image.id, content: <SocialImage image={image} alt={`${post.title || 'Fotografia da publicação'} — foto ${index + 1}`}/>,
        }))}/>
        {title.trim() && <h3><PostLink to={postPath(post)}>{title}</PostLink></h3>}
        {post.kind === 'professional' ? <WorkCaption title={title} description={post.description}/> : <p>{post.description}</p>}
        {post.service && <div className="feed-work-service">
-         <PostLink to={post.service.url} className="button button--secondary">Ver serviço: {post.service.name}</PostLink>
-         <strong className="service-card-price">{formatPrice(post.service.pricingType, post.service.priceCents)}</strong>
+         {!post.standaloneService && <PostLink to={post.service.url} className="button button--secondary">Ver serviço: {post.service.name}</PostLink>}
+         <strong className={post.service.pricingType === 'quote' ? 'service-card-price service-card-price--quote' : 'service-card-price'}>{formatPrice(post.service.pricingType, post.service.priceCents)}</strong>
        </div>}
        {contacts}
        <PostDates publishedAt={post.publishedAt} absolute/>

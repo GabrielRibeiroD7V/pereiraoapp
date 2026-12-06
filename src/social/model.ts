@@ -17,6 +17,8 @@ export interface SocialPost {
   profileUrl: string | null;
   businessId?: string;
   portfolioUrl?: string;
+  standaloneService?: 'legacy' | 'offer';
+  serviceImagePath?: string;
   service?: {
     name: string;
     url: string;
@@ -51,6 +53,6 @@ export interface SocialRepository {
     action: "publish" | "unpublish" | "delete",
   ): Promise<void>;
 }
-export const feedKind = (post: SocialPost) => post.portfolioUrl ? 'portfolio' : post.kind;
+export const feedKind = (post: SocialPost) => post.standaloneService ? `service-${post.standaloneService}` : post.portfolioUrl ? 'portfolio' : post.kind;
 export const postPath = (post: SocialPost) =>
-  post.portfolioUrl ?? (post.kind === "personal" ? `/publicacoes/${post.id}` : `/trabalhos/${post.id}`);
+  (post.standaloneService ? post.service?.url : undefined) ?? post.portfolioUrl ?? (post.kind === "personal" ? `/publicacoes/${post.id}` : `/trabalhos/${post.id}`);
