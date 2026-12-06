@@ -28,7 +28,7 @@ export function useFeedProfiles(posts: SocialPost[]) {
  };
 }
 export function FeedIdentity({post,provider}:{post:SocialPost;provider?:PublicProvider}){
- const identity=<><span className="post-provider-avatar">{provider?.avatarPath?<PublicImage businessId={provider.id} path={provider.avatarPath} alt="" avatar/>:<UserRound size={20} aria-hidden="true"/>}</span><span><strong>{post.author}</strong><small>{post.kind==='personal'?'Publicação pessoal':'Trabalho profissional'}</small></span></>;
+ const identity=<><span className="post-provider-avatar">{provider?.avatarPath?<PublicImage businessId={provider.id} path={provider.avatarPath} alt="" avatar/>:<UserRound size={20} aria-hidden="true"/>}</span><span><strong>{post.author}</strong><small>{post.kind==='personal'?'Publicação pessoal':post.standaloneService?'Serviço':'Trabalho profissional'}</small></span></>;
  return <header className="feed-author">{post.profileUrl?<PostLink to={post.profileUrl} aria-label={post.author}>{identity}</PostLink>:<div>{identity}</div>}</header>;
 }
 export function ProfessionalFeedContact({post,provider}:{post:SocialPost;provider?:PublicProvider}){
