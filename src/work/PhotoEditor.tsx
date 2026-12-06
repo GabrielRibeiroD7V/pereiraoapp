@@ -13,9 +13,10 @@ export function PhotoEditor({ initial, services, canPublishToFeed = false, onClo
   const [newServiceId] = useState(() => crypto.randomUUID());
   const [service, setService] = useState(emptyPublicationService);
   const creatingService = serviceId === 'new';
-  const [publishInFeed, setPublishInFeed] = useState(false);
+  const [publishInFeed, setPublishInFeed] = useState(initial?.media_state !== 'ready');
   const [feedTitle, setFeedTitle] = useState<string | null>(null);
-  const suggestedTitle = (caption.trim() || (creatingService ? service.name.trim() : services.find(item => item.id === serviceId)?.name) || '').slice(0, 120);
+  const serviceTitle = creatingService ? service.name.trim() : services.find(item => item.id === serviceId)?.name.trim();
+  const suggestedTitle = [caption.trim(), serviceTitle].find(value => value && value.length >= 2)?.slice(0, 120) ?? 'Foto do trabalho';
   const title = (feedTitle ?? suggestedTitle).trim();
   const shouldPublish = canPublishToFeed && publishInFeed;
   const [file, setFile] = useState<Blob | null>(null);
