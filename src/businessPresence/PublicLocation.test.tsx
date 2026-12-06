@@ -83,3 +83,61 @@ it('mantém o endereço brasileiro e a rota disponíveis sem chave', async () =>
   expect(within(dialog).getByRole('link', { name: 'Como chegar' })).toBeVisible();
   expect(dialog.querySelector('iframe')).toBeNull();
 });
+
+function showOwner(location: Location | null, readOnly = false, published = true) {
+  const presence = presenceFixture();
+  presence.get().location = location;
+  const { gateway, professional, work } = createWorkFixtures(true);
+  const editable = professional.getEditable;
+  professional.getEditable = async id => {
+    const data = await editable(id);
+    return {
+      ...data,
+      input: { ...data.input, whatsapp: '5567999991234', instagram: 'perfil.simulado' },
+      business: { ...data.business, status: published ? 'published' : 'draft' },
+    };
+  };
+  const path = readOnly ? `/conta/profissional/${publicProviderFixture.id}/previa` : '/conta';
+  render(<PresenceProvider value={presence.repository}><MemoryRouter initialEntries={[path]}>
+    <App authGateway={gateway} professionalRepository={professional} workRepository={work} />
+  </MemoryRouter></PresenceProvider>);
+  return presence.repository;
+}
+
+it.each([false, true])('mostra Localização junto dos contatos no perfil do dono, prévia=%s', async readOnly => {
+  vi.stubEnv('VITE_MAPS_API_KEY', '');
+  const repository = showOwner(publicLocation, readOnly);
+  const button = await screen.findByRole('button', { name: 'Localização' });
+  expect(within(button.parentElement!).getByRole('link', { name: /Instagram/ })).toBeVisible();
+  expect(within(button.parentElement!).getByRole('link', { name: /WhatsApp/ })).toBeVisible();
+  expect(document.querySelector('iframe')).toBeNull();
+  fireEvent.click(button);
+  expect(within(screen.getByRole('dialog')).getByRole('link', { name:'Como chegar' })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name:'Fechar' }));
+  fireEvent.click(screen.getByRole('tab', { name:'Sobre' }));
+  expect(screen.getByText(/Avenida & Comércio/)).toBeVisible();
+  expect(repository.read).toHaveBeenCalledExactlyOnceWith(publicProviderFixture.id, true);
+});
+
+it('encaminha o dono direto ao editor quando o endereço não foi divulgado', async () => {
+  showOwner({ ...publicLocation, public_address:false });
+  const link = await screen.findByRole('link', { name:'Configurar localização' });
+  expect(within(link.parentElement!).getByRole('link', { name:/Instagram/ })).toBeVisible();
+  expect(link).toHaveAttribute('href', `/conta/profissional/${publicProviderFixture.id}/equipe-localizacao`);
+  expect(screen.queryByRole('button', { name:'Localização' })).not.toBeInTheDocument();
+  expect(screen.queryByText(/Avenida & Comércio/)).not.toBeInTheDocument();
+  fireEvent.click(link);
+  expect(await screen.findByRole('heading', { name:'Local de atendimento' })).toBeVisible();
+});
+
+it.each([
+  [{ ...publicLocation, public_address:false }, true],
+  [publicLocation, false],
+] as const)('omite o mapa na prévia quando a localização não está pública', async (location, published) => {
+  const repository = showOwner(location, true, published);
+  await screen.findByRole('link', { name:/Instagram/ });
+  await waitFor(() => expect(repository.read).toHaveBeenCalledWith(publicProviderFixture.id, true));
+  expect(screen.queryByRole('button', { name:'Localização' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name:'Configurar localização' })).not.toBeInTheDocument();
+  expect(document.querySelector('iframe')).toBeNull();
+});
