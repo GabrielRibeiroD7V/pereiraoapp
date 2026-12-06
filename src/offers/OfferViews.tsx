@@ -1,6 +1,9 @@
 import { useSectionAnchor } from "../hooks/useSectionAnchor";
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { PublicImage } from "../marketplace/PublicImage";
+import { useWorkContactAccess } from "../posts/WorkContactLinks";
+import { ServiceCardActions } from "./ServiceCardActions";
 import { useAuth } from "../auth/AuthProvider";
 import { useProfessionalRepository } from "../professional/ProfessionalProvider";
 import { invalidatePublicQueries, usePublicQuery } from "../marketplace/usePublicQuery";
@@ -30,6 +33,7 @@ export function OffersSection({
   manage?: boolean;
 }) {
   useSectionAnchor(kind === "service" && !!items);
+  const canContact = useWorkContactAccess();
   return (
     <section
       id={kind === "service" ? "servicos" : "produtos"}
@@ -42,20 +46,32 @@ export function OffersSection({
       <ul className="offer-list">
         {items?.map((o) => (
           <li key={offerKey(o)}>
+            <div className="service-card-heading">
             <Link
               to={
                 privateView
                   ? `/conta/profissional/${business}/${manage ? "perfil" : "previa"}/ofertas/${o.source}/${o.id}`
                   : `/ofertas/${o.source}/${o.id}`
               }
+              className={kind === 'service' ? 'search-result-heading' : undefined}
             >
+              {kind === 'service' && !privateView && o.avatar_path && <span className="search-result-avatar">
+                <PublicImage businessId={o.business_id} path={o.avatar_path} alt="" avatar defer />
+              </span>}
               <h3>{o.name}</h3>
             </Link>
+            {!privateView && o.portfolio_path && <span className="service-card-thumbnail">
+              <PublicImage businessId={o.business_id} path={o.portfolio_path} alt={`Trabalho de ${o.author}`} defer />
+            </span>}
+            </div>
             {o.image_path && (
               <OfferPhoto path={o.image_path} privateView={privateView} />
             )}
-            <p>{o.description}</p>
-            <strong>{formatPrice(o.pricing_type, o.price_amount_cents)}</strong>
+            {o.description && <p>{o.description}</p>}
+            <strong className={kind === 'service' ? 'service-card-price' : undefined}>{formatPrice(o.pricing_type, o.price_amount_cents)}</strong>
+            {kind === 'service' && !privateView && <ServiceCardActions name={o.author} profile={`/prestadores/${o.slug}`}
+              whatsapp={o.whatsapp} instagram={o.instagram}
+              conversation={canContact(o.business_id) ? `/mensagens/iniciar/${o.business_id}` : undefined} />}
           </li>
         ))}
       </ul>
@@ -234,6 +250,9 @@ export function OfferPage({
           {offer.image_path && (
             <OfferPhoto path={offer.image_path} privateView={privateView} />
           )}
+          {!privateView && offer.portfolio_path && <div className="offer-image-preview">
+            <PublicImage businessId={offer.business_id} path={offer.portfolio_path} alt={`Trabalho de ${offer.author}`} />
+          </div>}
           <p className="post-full-description">
             {offer.description || "Descrição não informada."}
           </p>

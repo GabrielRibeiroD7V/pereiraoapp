@@ -4,6 +4,9 @@ import type { FormEvent } from "react";
 import { Modal } from "../components/Modal";
 import { usePosts } from "./PostsProvider";
 import { ManagedPhoto } from "./ManagedPhoto";
+import { PublicationServiceFields, emptyPublicationService, publicationServiceError } from "../work/PublicationServiceFields";
+import { publishWorkService } from "../work/publishWorkService";
+import { invalidatePublicQueries } from "../marketplace/usePublicQuery";
 import { optimizeImage } from "../work/images";
 import { postError, validatePost } from "./validation";
 import type { ManagedPost, PostInput, PostPhoto } from "./types";
@@ -29,6 +32,9 @@ export function PostEditor({
 }) {
   const { managed } = usePosts();
   const [id] = useState(() => initial?.id ?? crypto.randomUUID());
+  const [serviceId] = useState(() => crypto.randomUUID());
+  const [creatingService, setCreatingService] = useState(false);
+  const [service, setService] = useState(emptyPublicationService);
   const [photos, setPhotos] = useState<LocalPhoto[]>(
       initial?.images ?? initialPhotos,
     ),
@@ -120,7 +126,7 @@ export function PostEditor({
     event.preventDefault();
     if (busy.current || preparing) return;
     const input: PostInput = { title, description, photos };
-    const issue = validatePost(input);
+    const issue = validatePost(input) || (creatingService ? publicationServiceError(service) : null);
     if (issue) {
       setError(issue);
       return;
@@ -158,6 +164,10 @@ export function PostEditor({
         ...input,
         photos: photos.map(({ blob, preview, ...p }) => p),
       });
+      if (creatingService) {
+        await publishWorkService(businessId, id, serviceId, service, 'post');
+        invalidatePublicQueries();
+      }
       onClose();
     } catch (cause) {
       setError(
@@ -303,6 +313,13 @@ export function PostEditor({
                 Título obrigatório no modelo atual; não é sua bio.
               </p>
             </div>
+            {!initial && <div className="form-field">
+              <label>
+                <input type="checkbox" checked={creatingService} disabled={pending}
+                  onChange={event => setCreatingService(event.target.checked)} /> Publicar também como serviço
+              </label>
+            </div>}
+            {creatingService && <PublicationServiceFields value={service} onChange={setService} disabled={pending} />}
             <section
               className="post-composer__preview"
               aria-label="Prévia da publicação"

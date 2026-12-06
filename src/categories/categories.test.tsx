@@ -42,11 +42,10 @@ it.each([false,true])('as 16 opções e URLs não dependem das seis ilustraçõe
   await screen.findByRole('option',{name:'Beleza e Estética'});
   expect(select).toHaveValue('beleza-estetica');
   for(const category of catalog){
-    fireEvent.change(select,{target:{value:category.id}});
-    expect(select).toHaveValue(category.id);
+    expect(Array.from((select as HTMLSelectElement).options).some(option => option.value === category.id)).toBe(true);
   }
   fireEvent.change(select,{target:{value:'mecanica-automotivo'}});
-  fireEvent.submit(screen.getByRole('search'));
+  if (!unified) fireEvent.submit(screen.getByRole('search'));
   await waitFor(()=>expect(screen.getByLabelText('URL de teste')).toHaveTextContent('categoria=mecanica-automotivo'));
   expect(screen.getByLabelText('URL de teste')).toHaveTextContent('cidade=guaira-pr');
   if(unified)await waitFor(()=>expect(f.offers.search).toHaveBeenLastCalledWith(expect.objectContaining({area:'mecanica-automotivo',city:'guaira-pr'}),expect.any(AbortSignal)));

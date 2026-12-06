@@ -3,11 +3,16 @@ import type { FormEvent } from 'react';
 import type { PortfolioRow, ServiceRow } from '../lib/database.types';
 import { Modal } from '../components/Modal';
 import { optimizeImage } from './images';
+import { PublicationServiceFields, emptyPublicationService, publicationServiceError } from './PublicationServiceFields';
+import type { PublicationService } from './PublicationServiceFields';
 import { workError } from './validation';
-export function PhotoEditor({ initial, services, onClose, onSave }: { initial?: PortfolioRow; services: ServiceRow[]; onClose: () => void; onSave: (id: string, file: Blob | null, caption: string, serviceId: string | null) => Promise<void> }) {
+export function PhotoEditor({ initial, services, onClose, onSave }: { initial?: PortfolioRow; services: ServiceRow[]; onClose: () => void; onSave: (id: string, file: Blob | null, caption: string, serviceId: string | null, newService?: PublicationService & { id: string }) => Promise<void> }) {
   const [id] = useState(() => initial?.id ?? crypto.randomUUID());
   const [caption, setCaption] = useState(initial?.caption ?? '');
   const [serviceId, setServiceId] = useState(initial?.service_id ?? '');
+  const [newServiceId] = useState(() => crypto.randomUUID());
+  const [service, setService] = useState(emptyPublicationService);
+  const creatingService = serviceId === 'new';
   const [file, setFile] = useState<Blob | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
@@ -29,8 +34,12 @@ export function PhotoEditor({ initial, services, onClose, onSave }: { initial?: 
   async function submit(event: FormEvent) {
     event.preventDefault(); if (busy.current || processing) return;
     if (!initial && !file) { setError('Selecione uma fotografia antes de enviar.'); return; }
+    if (creatingService) {
+      const issue = publicationServiceError(service);
+      if (issue) { setError(issue); return; }
+    }
     busy.current = true; setPending(true); setError(null);
-    try { await onSave(id, file, caption, serviceId || null); onClose(); }
+    try { await onSave(id, file, caption, creatingService ? initial?.service_id ?? null : serviceId || null, creatingService ? { ...service, id: newServiceId } : undefined); onClose(); }
     catch (cause) { setError(workError(cause)); } finally { busy.current = false; setPending(false); }
   }
   return <Modal title={detailsOnly ? 'Editar fotografia' : initial ? 'Retomar envio' : 'Adicionar fotografia'} onClose={onClose} locked={pending}>
@@ -41,7 +50,8 @@ export function PhotoEditor({ initial, services, onClose, onSave }: { initial?: 
       {processing && <p role="status">Preparando imagem…</p>}
       {preview && <img className="upload-preview" src={preview} alt="Prévia da fotografia selecionada" />}
       <div className="form-field"><label htmlFor="portfolio-caption">Legenda (opcional)</label><textarea id="portfolio-caption" rows={2} maxLength={500} value={caption} onChange={(event) => setCaption(event.target.value)} /></div>
-      <div className="form-field"><label htmlFor="portfolio-service">Associar a um serviço (opcional)</label><select id="portfolio-service" value={serviceId} onChange={(event) => setServiceId(event.target.value)}><option value="">Sem associação</option>{services.map((service) => <option key={service.id} value={service.id}>{service.name}{service.active ? '' : ' (inativo)'}</option>)}</select></div>
+      <div className="form-field"><label htmlFor="portfolio-service">Serviço do trabalho (opcional)</label><select id="portfolio-service" value={serviceId} onChange={(event) => setServiceId(event.target.value)}><option value="">Sem associação</option><option value="new">Criar e publicar um serviço</option>{services.map((service) => <option key={service.id} value={service.id}>{service.name}{service.active ? '' : ' (inativo)'}</option>)}</select></div>
+      {creatingService && <PublicationServiceFields value={service} onChange={setService} />}
     </fieldset>{error && <p role="alert" className="form-error">{error}</p>}<div className="work-actions"><button className="button button--secondary" type="button" disabled={pending} onClick={onClose}>Cancelar</button><button className="button button--primary" disabled={pending || processing}>{pending ? 'Aguarde…' : detailsOnly ? 'Salvar detalhes' : initial && !file ? 'Verificar envio' : 'Publicar'}</button></div></form>
   </Modal>;
 }

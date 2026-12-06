@@ -1,4 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render as renderComponent, screen, waitFor, within } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { AuthProvider } from "../auth/AuthProvider";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, it, expect, vi } from "vitest";
 import { OfferEditor } from "./OfferEditor";
@@ -7,6 +9,9 @@ import { marketplaceFixture } from "../test/marketplaceFixtures";
 import { UnifiedSearch } from "./UnifiedSearch";
 import { OffersProvider } from "./OffersProvider";
 import type { Offer, OfferCatalog, OffersRepository } from "./model";
+function render(element: ReactElement) {
+  return renderComponent(<AuthProvider gateway={null}>{element}</AuthProvider>);
+}
 const catalog: OfferCatalog = {
   areas: [
     { id: "limpeza", name: "Limpeza e conservação" },
@@ -221,6 +226,41 @@ describe("ofertas reais, sem inferir tipo pela categoria", () => {
     await waitFor(() => expect(repo.search).toHaveBeenLastCalledWith(expect.objectContaining({
       area: "limpeza", city: "guaira-pr", kind: "service", page: 1, query: "Limpeza de telhados",
     }), expect.any(AbortSignal)));
+  });
+
+  it("aplica a área ao selecionar e mostra as ações no serviço correto", async () => {
+    const repo = fixtureOffers();
+    const market = marketplaceFixture();
+    market.getCategories = async () => [
+      { id: "comunicacao-visual", name: "Comunicação Visual" },
+      { id: "beleza-estetica", name: "Beleza e Estética" },
+    ];
+    const [item] = await repo.search({ query: "", city: "", area: "", kind: "", page: 1, providerType: "" });
+    if (!item) throw new Error("Serviço de teste ausente");
+    vi.mocked(repo.search).mockImplementation(async ({ area }) => area === "comunicacao-visual"
+      ? [{ ...item, title: "Placas", service_card: {
+        profile_url: "/prestadores/global", whatsapp: "5567984191287",
+        instagram: "globaladesivos", portfolio_path: null,
+      } }]
+      : [{ ...item, title: "Barba" }]);
+    render(<MemoryRouter initialEntries={["/buscar?cidade=guaira-pr&pagina=2"]}>
+      <MarketplaceProvider repository={market}>
+        <OffersProvider repository={repo}><UnifiedSearch /></OffersProvider>
+      </MarketplaceProvider>
+    </MemoryRouter>);
+    await screen.findByRole("heading", { name: "Barba" });
+    await screen.findByRole("option", { name: "Comunicação Visual" });
+    fireEvent.change(screen.getByRole("combobox", { name: "Área" }), { target: { value: "comunicacao-visual" } });
+    expect(screen.queryByRole("heading", { name: "Barba" })).not.toBeInTheDocument();
+    const row = (await screen.findByRole("heading", { name: "Placas" })).closest("li")!;
+    expect(within(row).getByText("Sob orçamento")).toBeVisible();
+    expect(within(row).getByRole("link", { name: /WhatsApp/ })).toBeVisible();
+    expect(within(row).getByRole("link", { name: /Instagram/ })).toBeVisible();
+    expect(within(row).getByRole("link", { name: "Conversar" })).toHaveAttribute("href", "/mensagens/iniciar/business");
+    expect(within(row).getByRole("link", { name: "Ver perfil" })).toHaveAttribute("href", "/prestadores/global");
+    expect(repo.search).toHaveBeenLastCalledWith(expect.objectContaining({
+      area: "comunicacao-visual", city: "guaira-pr", page: 1,
+    }), expect.any(AbortSignal));
   });
 
   it("busca Tudo distingue tipo e preserva cidade ao trocar filtro", async () => {

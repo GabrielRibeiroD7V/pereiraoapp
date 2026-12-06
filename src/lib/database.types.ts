@@ -457,6 +457,19 @@ export interface Database {
         };
         Returns: Json;
       };
+      publish_work_service: {
+        Args: {
+          target_business: string;
+          target_work: string;
+          target_service: string;
+          service_name: string;
+          service_pricing: string;
+          service_price: number | null;
+          work_type: string;
+          photo_caption: string;
+        };
+        Returns: undefined;
+      };
       portfolio_command: {
         Args: {
           command: string;

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Image, PencilLine, Plus, Trash2 } from 'lucide-react';
 import type { PortfolioRow } from '../lib/database.types';
 import { Modal } from '../components/Modal';
+import { publishWorkService } from '../work/publishWorkService';
 import { WorkFrame } from '../work/WorkFrame';
 import { useBusinessWork } from '../work/useBusinessWork';
 import { PhotoEditor } from '../work/PhotoEditor';
@@ -45,11 +46,14 @@ export function PortfolioPage({ embedded = false, onChanged }: { embedded?: bool
         <button type="button" className="button button--danger portfolio-delete-button" aria-label={photo.media_state === 'deleting' ? 'Concluir exclusão da fotografia' : `Excluir fotografia ${photo.caption || ''}`} disabled={pending || state.loading} onClick={() => { setError(null); setDeleting(photo); }}><Trash2 size={17} aria-hidden="true" /><span>{photo.media_state === 'deleting' ? 'Concluir exclusão' : 'Excluir foto'}</span></button>
       </div>
     </li>)}</ul>}
-    {editor && <PhotoEditor key={editor === 'new' ? 'new' : editor.id} initial={editor === 'new' ? undefined : editor} services={state.data.services} onClose={() => setEditor(null)} onSave={async (id, file, caption, serviceId) => {
+    {editor && <PhotoEditor key={editor === 'new' ? 'new' : editor.id} initial={editor === 'new' ? undefined : editor} services={state.data.services} onClose={() => setEditor(null)} onSave={async (id, file, caption, serviceId, newService) => {
       try {
-        if (editor !== 'new' && editor.media_state === 'ready') await state.repository!.savePhotoDetails(state.businessId, id, caption, serviceId);
+        if (editor !== 'new' && editor.media_state === 'ready') {
+          if (!newService) await state.repository!.savePhotoDetails(state.businessId, id, caption, serviceId);
+        }
         else if (file) await state.repository!.uploadPhoto(state.businessId, id, file, caption, serviceId);
         else { await state.repository!.savePhotoDetails(state.businessId, id, caption, serviceId); await state.repository!.finalizePhoto(state.businessId, id); }
+        if (newService) await publishWorkService(state.businessId, id, newService.id, newService, 'photo', caption);
         invalidatePublicQueries();
       } finally { state.refresh(); onChanged?.(); }
     }} />}
