@@ -1,5 +1,8 @@
 import{WorkingHoursDisplay}from'../hours/WorkingHours';
-import {PresenceSections} from '../businessPresence/PresenceSections';
+import {PresenceDetails} from '../businessPresence/PresenceSections';
+import {usePresence} from '../businessPresence/PresenceProvider';
+import {publicAddress} from '../businessPresence/model';
+import {PublicLocationButton} from '../businessPresence/PublicLocationButton';
 import {OffersSection} from '../offers/OfferViews';
 import {offerKey, useProfileOffers} from '../offers/useProfileOffers';
 import {PostBackLink,validPostOrigin} from '../posts/PostBackLink';
@@ -51,6 +54,9 @@ function PublicAttendance({ businessId, primaryCityId }: { businessId: string; p
 
 function ProfileContent({ provider }: { provider: PublicProvider }) {
   const offers = useProfileOffers(provider.id);
+  const presence = usePresence(provider.id, false);
+  const attendanceLocation = presence.data?.location;
+  const address = publicAddress(attendanceLocation);
   const repository = useMarketplace()!;
   const location=useLocation(),viewKey=`${location.key}:public:${provider.id}`;
   const [tab,setTab]=useState(location.hash==='#servicos'?'servicos':location.hash==='#horarios'?'sobre':profileViews.get(viewKey)?.tab??'trabalhos');
@@ -80,6 +86,7 @@ function ProfileContent({ provider }: { provider: PublicProvider }) {
       menu={<ReportContent kind="business" id={provider.id}/>}
       conversation={<Link className="button button--primary" to={'/mensagens/iniciar/' + provider.id}><MessageCircle size={18} aria-hidden="true" />Conversar</Link>}
       whatsapp={provider.whatsapp} instagram={provider.instagram} onSelect={setTab}
+      extraContact={address && attendanceLocation && <PublicLocationButton key={address} address={address} location={attendanceLocation} name={provider.name} />}
     />
     {presentation.error && <p role="status">Informações adicionais indisponíveis no momento.</p>}
     <SectionTabs variant="profile" label="Conteúdo do perfil" selectedId={tab} onSelect={setTab} sections={[
@@ -95,7 +102,7 @@ function ProfileContent({ provider }: { provider: PublicProvider }) {
     {provider.description && provider.description !== clientBioExcerpt(provider.description) && <p className="public-about">{provider.description}</p>}
     {!!featuredServices?.length && <div className="profile-featured-services" aria-label="Principais serviços"><strong>Principais serviços</strong><ul>{featuredServices.slice(0, 3).map(service => <li key={service.id}>{service.name}</li>)}</ul></div>}
     {tab==='sobre'&&<WorkingHoursDisplay businessId={provider.id} publicOnly/>}
-    <PresenceSections businessId={provider.id} company={provider.type === 'empresa'}/><PresentationSections data={presentation.data} company={provider.type === 'empresa'} />
+    <PresenceDetails {...presence} company={provider.type === 'empresa'}/><PresentationSections data={presentation.data} company={provider.type === 'empresa'} />
     <a className="profile-area-link text-link" href="#atendimento">Consultar cidades atendidas</a>
       </> },
     ]} />

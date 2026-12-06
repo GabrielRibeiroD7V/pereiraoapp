@@ -182,7 +182,8 @@ export function ProfessionalRegistrationPage() {
     if (!catalog || !repository || submitting.current) return;
     const message = validateRegistration(input, catalog, step);
     if (message) { setError(message); return; }
-    if(step===publicationStep&&attendance&&locationError(attendance)){setError(locationError(attendance));return;}
+    const attendanceError = attendance && locationError(attendance, catalog.cities.find(city => city.id === attendance.city_id)?.state_code);
+    if (step === publicationStep && attendanceError) { setError(attendanceError); return; }
     if (step === identityStep) {
       if (snapshot) persist({ ...snapshot, step: publicationStep });
       setStep(publicationStep);
@@ -322,7 +323,7 @@ export function ProfessionalRegistrationPage() {
               setError(null);
             }} />
           </details>}
-          {review&&<section aria-label="Local de atendimento no cadastro"><label className="presence-consent"><input type="checkbox" checked={attendance!==null} onChange={e=>setAttendance(e.target.checked?{...emptyLocation}:null)}/>Configurar local de atendimento agora (opcional)</label>{attendance&&<AttendanceFields location={attendance} catalog={catalog} update={(key,value)=>setAttendance(current=>current?{...current,[key]:value,...(key==='mode'&&value==='home'?{public_address:false}:{})}:current)}/>}<p className="field-help">Você também poderá configurar endereço e equipe na edição do perfil após publicar o perfil.</p></section>}
+          {review&&<section aria-label="Local de atendimento no cadastro"><h2>Local de atendimento</h2><label className="presence-consent"><input type="checkbox" checked={attendance!==null} onChange={e=>setAttendance(e.target.checked?{...emptyLocation}:null)}/>Configurar local de atendimento agora (opcional)</label>{attendance&&<AttendanceFields location={attendance} catalog={catalog} onChange={setAttendance}/>}<p className="field-help">Você também poderá configurar endereço e equipe na edição do perfil após publicar o perfil.</p></section>}
         </fieldset>
         {error && <p ref={formError} tabIndex={-1} role="alert" className="form-error">{error}</p>}
         <div className="registration-actions">

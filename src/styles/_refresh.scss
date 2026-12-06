@@ -171,3 +171,21 @@
 .presence-editor .team-actions button {flex:0 1 auto;min-width:44px;}
 .presence-editor textarea {padding:.75rem;border:1px solid #dbe5f0;border-radius:10px;background:#f7faff;color:#0b1739;}
 .business-presence a {display:inline-flex;align-items:center;min-height:44px;}
+
+.attendance-fields, .attendance-fields__address {
+  display: grid;
+  gap: .75rem;
+  min-width: 0;
+}
+.attendance-fields .field-help, .public-location-map .field-help { margin: 0; }
+.attendance-fields__clear { justify-self: start; }
+.public-location-address { overflow-wrap: anywhere; }
+.public-location-map, .public-location-map-status { margin-top: .75rem; }
+.public-location-map iframe {
+  display: block;
+  width: 100%;
+  height: 200px;
+  border: 0;
+  border-radius: var(--radius-medium, .75rem);
+  background: var(--color-surface, #f5f8fc);
+}

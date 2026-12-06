@@ -15,6 +15,8 @@ import { regionalCityFixture } from '../test/regionalCities';
 import { categoryCatalog16 } from '../test/categoryCatalog';
 import { createWorkFixtures } from '../test/workFixtures';
 import type { WorkRepository } from '../work/types';
+import { PresenceProvider } from '../businessPresence/PresenceProvider';
+import { presenceFixture } from '../test/presenceFixtures';
 
 vi.mock('../work/profileCrop', async original => ({
   ...await original<typeof import('../work/profileCrop')>(),
@@ -569,4 +571,38 @@ it.each(categoryCatalog16.flatMap(category=>[false,true].map(company=>({category
   fireEvent.click(screen.getByRole('button',{name:'Publicar meu perfil'}));
   await waitFor(()=>expect(repo.saveDraft).toHaveBeenCalledWith(bid,expect.objectContaining({categoryId:category.id,type:company?'empresa':'autonomo',additionalCategoryIds:[extra.id]})));
   expect(repo.createDraft).toHaveBeenCalledOnce();
+});
+
+it('publica um perfil com endereço paraguaio e as duas modalidades sem mudar a cidade de origem', async () => {
+  const repo = repository();
+  const presence = presenceFixture();
+  repo.getCatalog = vi.fn(async () => ({ ...catalog, cities: [...catalog.cities,
+    { id: 'salto-del-guaira-py', name: 'Salto del Guairá', state_code: 'PY' }] }));
+  render(<PresenceProvider value={presence.repository}><MemoryRouter initialEntries={['/conta/profissional/cadastro']}>
+    <App authGateway={gateway()} professionalRepository={repo} />
+  </MemoryRouter></PresenceProvider>);
+  await screen.findByRole('radio', { name: 'Empresa' });
+  fireEvent.change(screen.getByLabelText('Nome profissional'), { target: { value: 'Nome de teste' } });
+  fireEvent.change(screen.getByLabelText('Estado ou região'), { target: { value: 'MS' } });
+  fireEvent.change(screen.getByLabelText('Cidade', { exact: true }), { target: { value: 'mundo-novo-ms' } });
+  selectCategory('Elétrica');
+  await finalStep();
+  const section = within(screen.getByRole('region', { name: 'Local de atendimento no cadastro' }));
+  fireEvent.click(section.getByLabelText(/Configurar local de atendimento agora/));
+  fireEvent.click(section.getByLabelText('Atendo em um local fixo'));
+  expect(section.getByLabelText('Atendo no endereço do cliente')).toBeChecked();
+  fireEvent.change(section.getByLabelText('Estado ou região'), { target: { value: 'PY' } });
+  fireEvent.change(section.getByLabelText('Cidade do local de atendimento'), { target: { value: 'salto-del-guaira-py' } });
+  fireEvent.change(section.getByLabelText('Código postal'), { target: { value: '140101' } });
+  fireEvent.change(section.getByLabelText('Rua ou avenida'), { target: { value: 'Av. de teste' } });
+  fireEvent.change(section.getByLabelText('Número'), { target: { value: '10' } });
+  fireEvent.change(section.getByLabelText('Bairro'), { target: { value: 'Centro' } });
+  const consent = section.getByLabelText('Exibir meu endereço de atendimento no perfil público');
+  expect(consent).not.toBeChecked();
+  fireEvent.click(consent);
+  fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
+  await waitFor(() => expect(repo.publication).toHaveBeenCalledWith(bid, 'publish', 'draft'));
+  expect(presence.repository.command).toHaveBeenCalledExactlyOnceWith(bid, 'location',
+    expect.objectContaining({ mode: 'both', public_address: true, city_id: 'salto-del-guaira-py', postal_code: '140101' }));
+  expect(repo.saveDraft).toHaveBeenCalledWith(bid, expect.objectContaining({ cityId: 'mundo-novo-ms' }));
 });
