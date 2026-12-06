@@ -6,13 +6,18 @@ import { optimizeImage } from './images';
 import { PublicationServiceFields, emptyPublicationService, publicationServiceError } from './PublicationServiceFields';
 import type { PublicationService } from './PublicationServiceFields';
 import { workError } from './validation';
-export function PhotoEditor({ initial, services, onClose, onSave }: { initial?: PortfolioRow; services: ServiceRow[]; onClose: () => void; onSave: (id: string, file: Blob | null, caption: string, serviceId: string | null, newService?: PublicationService & { id: string }) => Promise<void> }) {
+export function PhotoEditor({ initial, services, canPublishToFeed = false, onClose, onSave }: { initial?: PortfolioRow; services: ServiceRow[]; canPublishToFeed?: boolean; onClose: () => void; onSave: (id: string, file: Blob | null, caption: string, serviceId: string | null, newService?: PublicationService & { id: string }, feedTitle?: string) => Promise<void> }) {
   const [id] = useState(() => initial?.id ?? crypto.randomUUID());
   const [caption, setCaption] = useState(initial?.caption ?? '');
   const [serviceId, setServiceId] = useState(initial?.service_id ?? '');
   const [newServiceId] = useState(() => crypto.randomUUID());
   const [service, setService] = useState(emptyPublicationService);
   const creatingService = serviceId === 'new';
+  const [publishInFeed, setPublishInFeed] = useState(false);
+  const [feedTitle, setFeedTitle] = useState<string | null>(null);
+  const suggestedTitle = (caption.trim() || (creatingService ? service.name.trim() : services.find(item => item.id === serviceId)?.name) || '').slice(0, 120);
+  const title = (feedTitle ?? suggestedTitle).trim();
+  const shouldPublish = canPublishToFeed && publishInFeed;
   const [file, setFile] = useState<Blob | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
@@ -38,8 +43,9 @@ export function PhotoEditor({ initial, services, onClose, onSave }: { initial?: 
       const issue = publicationServiceError(service);
       if (issue) { setError(issue); return; }
     }
+    if (shouldPublish && title.length < 2) { setError('Informe o título para publicar em Recentes.'); return; }
     busy.current = true; setPending(true); setError(null);
-    try { await onSave(id, file, caption, creatingService ? initial?.service_id ?? null : serviceId || null, creatingService ? { ...service, id: newServiceId } : undefined); onClose(); }
+    try { await onSave(id, file, caption, creatingService ? initial?.service_id ?? null : serviceId || null, creatingService ? { ...service, id: newServiceId } : undefined, shouldPublish ? title : undefined); onClose(); }
     catch (cause) { setError(workError(cause)); } finally { busy.current = false; setPending(false); }
   }
   return <Modal title={detailsOnly ? 'Editar fotografia' : initial ? 'Retomar envio' : 'Adicionar fotografia'} onClose={onClose} locked={pending}>
@@ -52,6 +58,15 @@ export function PhotoEditor({ initial, services, onClose, onSave }: { initial?: 
       <div className="form-field"><label htmlFor="portfolio-caption">Legenda (opcional)</label><textarea id="portfolio-caption" rows={2} maxLength={500} value={caption} onChange={(event) => setCaption(event.target.value)} /></div>
       <div className="form-field"><label htmlFor="portfolio-service">Serviço do trabalho (opcional)</label><select id="portfolio-service" value={serviceId} onChange={(event) => setServiceId(event.target.value)}><option value="">Sem associação</option><option value="new">Criar e publicar um serviço</option>{services.map((service) => <option key={service.id} value={service.id}>{service.name}{service.active ? '' : ' (inativo)'}</option>)}</select></div>
       {creatingService && <PublicationServiceFields value={service} onChange={setService} />}
-    </fieldset>{error && <p role="alert" className="form-error">{error}</p>}<div className="work-actions"><button className="button button--secondary" type="button" disabled={pending} onClick={onClose}>Cancelar</button><button className="button button--primary" disabled={pending || processing}>{pending ? 'Aguarde…' : detailsOnly ? 'Salvar detalhes' : initial && !file ? 'Verificar envio' : 'Publicar'}</button></div></form>
+      {canPublishToFeed && <label className="work-checkbox">
+        <input type="checkbox" checked={publishInFeed} onChange={event => setPublishInFeed(event.target.checked)} />
+        Publicar também em Recentes
+      </label>}
+      {shouldPublish && <div className="form-field">
+        <label htmlFor="portfolio-feed-title">Título da publicação</label>
+        <input id="portfolio-feed-title" maxLength={120} value={feedTitle ?? suggestedTitle}
+          onChange={event => setFeedTitle(event.target.value)} />
+      </div>}
+    </fieldset>{error && <p role="alert" className="form-error">{error}</p>}<div className="work-actions"><button className="button button--secondary" type="button" disabled={pending} onClick={onClose}>Cancelar</button><button className="button button--primary" disabled={pending || processing}>{pending ? 'Aguarde…' : shouldPublish ? 'Publicar' : detailsOnly ? 'Salvar detalhes' : initial && !file ? 'Verificar envio' : 'Publicar'}</button></div></form>
   </Modal>;
 }

@@ -457,6 +457,10 @@ export interface Database {
         };
         Returns: Json;
       };
+      publish_portfolio_to_feed: {
+        Args: { target_business: string; target_photo: string; post_title: string };
+        Returns: undefined;
+      };
       publish_work_service: {
         Args: {
           target_business: string;
