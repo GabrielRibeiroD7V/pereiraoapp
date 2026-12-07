@@ -79,7 +79,7 @@ export function UnifiedSearch() {
     repository?.search({ query, city: queryCity, region: queryRegion, area: queryArea, kind, page: queryPage, providerType: queryType }, signal)
       ?? Promise.resolve([]),
   [repository, query, queryCity, queryRegion, queryArea, kind, queryPage, queryType]);
-  const state = usePublicQuery(JSON.stringify([query, queryCity, queryRegion, queryArea, kind, queryPage, queryType]), load, false, 0, { enabled: ready && !waiting });
+  const state = usePublicQuery(JSON.stringify([query, queryCity, queryRegion, queryArea, kind, queryPage, queryType]), load, false, 30_000, { cacheScope: repository ?? undefined, enabled: ready && !waiting });
   const shown = ready && !waiting && !state.error ? state.data : undefined;
 
   function updateCity(next: string) {

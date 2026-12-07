@@ -1,29 +1,34 @@
-import { useEffect, useState } from "react";
-/** Reconsulta ao retornar, sem armazenar dados nem limpar sessão/cache. */
-export function useReturnRevision() {
-  const [revision, setRevision] = useState(0);
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const refresh = () => {
-      clearTimeout(timer);
-      if (document.visibilityState === "hidden") return;
-      timer = setTimeout(() => {
-        if (document.visibilityState !== "hidden") setRevision((n) => n + 1);
-      }, 150);
-    };
-    window.addEventListener("pereirao:refresh", refresh);
-    window.addEventListener("focus", refresh);
-    window.addEventListener("pageshow", refresh);
-    window.addEventListener("online", refresh);
+import { useSyncExternalStore } from "react";
+
+let revision = 0;
+let timer: ReturnType<typeof setTimeout> | undefined;
+const listeners = new Set<() => void>();
+function refresh() {
+  clearTimeout(timer);
+  if (document.visibilityState === "hidden") return;
+  timer = setTimeout(() => {
+    if (document.visibilityState === "hidden") return;
+    revision++;
+    listeners.forEach(listener => listener());
+  }, 150);
+}
+const events = ["pereirao:refresh", "focus", "pageshow", "online"] as const;
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  if (listeners.size === 1) {
+    events.forEach(event => window.addEventListener(event, refresh));
     document.addEventListener("visibilitychange", refresh);
-    return () => {
+  }
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) {
       clearTimeout(timer);
-      window.removeEventListener("pereirao:refresh", refresh);
-      window.removeEventListener("focus", refresh);
-      window.removeEventListener("pageshow", refresh);
-      window.removeEventListener("online", refresh);
+      events.forEach(event => window.removeEventListener(event, refresh));
       document.removeEventListener("visibilitychange", refresh);
-    };
-  }, []);
-  return revision;
+    }
+  };
+}
+const snapshot = () => revision;
+export function useReturnRevision() {
+  return useSyncExternalStore(subscribe, snapshot, () => 0);
 }

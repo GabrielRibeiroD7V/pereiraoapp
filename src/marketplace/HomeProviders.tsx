@@ -13,7 +13,7 @@ export function HomeProviders() {
     const { items } = await repository.search({ query: '', categoryId: '', cityId: '', type: '' }, 1, signal);
     return items.slice(0, 8);
   }, [repository]);
-  const state = usePublicQuery('home', load);
+  const state = usePublicQuery('home', load, false, 60_000, { cacheScope: repository ?? undefined });
   if (!repository) return <ProviderList providers={[]} />;
   return <><QueryStatus {...state} />{!state.error && state.data && <>
     <ProviderList providers={state.data} carousel />
