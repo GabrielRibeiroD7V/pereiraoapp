@@ -114,6 +114,7 @@ export function ChatComposer({ conversationId, repository, body, setBody, submit
   }
   function startHold(event: PointerEvent<HTMLButtonElement>) {
     if (capture.state !== "idle" || event.button !== 0) return;
+    suppressClick.current = false;
     const element = event.currentTarget;
     const press = { x: event.clientX, y: event.clientY, held: false, timer: setTimeout(() => {
       press.held = true;
@@ -142,7 +143,6 @@ export function ChatComposer({ conversationId, repository, body, setBody, submit
     gesture.current = null;
     if (!press.held) return;
     suppressClick.current = true;
-    setTimeout(() => { suppressClick.current = false; }, 0);
     if (!keep) capture.stop();
   }
 
@@ -198,8 +198,11 @@ export function ChatComposer({ conversationId, repository, body, setBody, submit
       {(showMic || gesture.current?.held) && !draft && (!recording || gesture.current?.held) &&
         <button type="button" className="chat-mic" disabled={pending} aria-label="Gravar mensagem de voz"
           onPointerDown={startHold} onPointerMove={moveHold} onPointerUp={() => endHold()} onPointerCancel={() => { capture.stop(true); endHold(true); }}
-          onClick={() => {
-            if (suppressClick.current) return;
+          onClick={event => {
+            if (event.detail && suppressClick.current) {
+              suppressClick.current = false;
+              return;
+            }
             setError(""); setLocked(false); void capture.start();
           }}><Mic size={21} /></button>}
       {!recording && !showMic && <button type="submit" aria-label={attempted ? "Reenviar" : "Enviar"}
