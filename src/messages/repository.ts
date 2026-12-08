@@ -17,6 +17,7 @@ export interface Conversation {
   peerId?: string;
   peerName?: string;
   peerAvatarUrl?: string | null;
+  contactProfile?: { businessId: string; slug: string; avatarPath: string | null };
   updatedAt: string;
   lastMessage: string;
   unreadCount?: number;
