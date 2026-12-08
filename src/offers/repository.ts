@@ -123,10 +123,10 @@ export function createOffersRepository(
     async remove(business, id) {
       await command(business, id, "delete");
     },
-    async image(path) {
+    async image(path, expiresIn = 60) {
       const r = await client.storage
         .from("business-offers")
-        .createSignedUrl(path, 60);
+        .createSignedUrl(path, expiresIn);
       if (r.error) throw r.error;
       return r.data.signedUrl;
     },
