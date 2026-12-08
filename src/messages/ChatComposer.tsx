@@ -1,4 +1,4 @@
-import { Camera, Lock, Mic, Paperclip, Send, Square, X } from "lucide-react";
+import { Camera, ImagePlus, Lock, Mic, Send, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, PointerEvent } from "react";
 import { optimizeImage } from "../work/images";
@@ -6,7 +6,6 @@ import type { ChatMedia, MessageRepository } from "./repository";
 import { useVoiceCapture, voiceTime } from "./voiceCapture";
 
 type Draft = { kind: ChatMedia["kind"]; files: Blob[]; thumbnails?: Blob[]; id: string };
-const formats = "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif";
 
 function LocalPreview({ blob, audio }: { blob: Blob; audio: boolean }) {
   const [url, setUrl] = useState("");
@@ -168,7 +167,7 @@ export function ChatComposer({ conversationId, repository, body, setBody, submit
       {progress < 1 && <button type="button" aria-label="Cancelar upload" onClick={cancelUpload}><X size={18} /></button>}
     </div>}
     <div className="chat-compose-row">
-      <input hidden ref={gallery} type="file" accept={formats} multiple onChange={event => { void addPhotos(Array.from(event.target.files ?? [])); event.target.value = ""; }} />
+      <input hidden ref={gallery} type="file" aria-label="Selecionar fotos da galeria" accept="image/*" multiple onChange={event => { void addPhotos(Array.from(event.target.files ?? [])); event.target.value = ""; }} />
       <input hidden ref={camera} type="file" accept="image/*" capture="environment" onChange={event => { void addPhotos(Array.from(event.target.files ?? [])); event.target.value = ""; }} />
       {recording ? <>
         <button type="button" aria-label="Cancelar gravação" onClick={() => capture.stop(true)}><X size={20} /></button>
@@ -181,7 +180,7 @@ export function ChatComposer({ conversationId, repository, body, setBody, submit
         {capture.state === "recording" && <button type="button" aria-label="Finalizar gravação" onClick={() => capture.stop()}><Square size={18} /></button>}
       </> : <>
         {draft?.kind !== "voice" && <>
-          <button type="button" className="chat-tool" disabled={!canAttach || pending} aria-label="Anexar fotos" onClick={() => gallery.current?.click()}><Paperclip size={20} /></button>
+          <button type="button" className="chat-tool" disabled={!canAttach || pending} aria-label="Anexar fotos" title="Galeria de fotos" onClick={() => gallery.current?.click()}><ImagePlus size={20} /></button>
           <button type="button" className="chat-tool" disabled={!canAttach || pending} aria-label="Abrir câmera" onClick={() => camera.current?.click()}><Camera size={20} /></button>
           <label className="sr-only" htmlFor="reply-message">{draft ? "Legenda" : "Responder"}</label>
           <textarea id="reply-message" value={body} onChange={event => setBody(event.target.value)} maxLength={2000} rows={1}
@@ -197,7 +196,10 @@ export function ChatComposer({ conversationId, repository, body, setBody, submit
       {/* Keep the pointer target mounted while holding to preserve capture on touch devices. */}
       {(showMic || gesture.current?.held) && !draft && (!recording || gesture.current?.held) &&
         <button type="button" className="chat-mic" disabled={pending} aria-label="Gravar mensagem de voz"
-          onPointerDown={startHold} onPointerMove={moveHold} onPointerUp={() => endHold()} onPointerCancel={() => { capture.stop(true); endHold(true); }}
+          onPointerDown={startHold} onPointerMove={moveHold} onPointerUp={() => endHold()} onPointerCancel={() => {
+            if (gesture.current?.held && capture.state === "recording") capture.stop(true);
+            endHold(true);
+          }}
           onClick={event => {
             if (event.detail && suppressClick.current) {
               suppressClick.current = false;

@@ -22,6 +22,22 @@ function open(path: string, repo = fixture()) {
   return repo;
 }
 describe('mensagens internas e WhatsApp', () => {
+  it('aciona o seletor de imagens com seleção múltipla e mantém a câmera separada', async () => {
+    const repo = fixture();
+    vi.mocked(repo.list).mockResolvedValue((await repo.list()).map(item => ({ ...item, mediaEnabled: true })));
+    repo.sendMedia = vi.fn();
+    open(`/mensagens/${conversationId}`, repo);
+    const attach = await screen.findByRole("button", { name: "Anexar fotos" });
+    const gallery = screen.getByLabelText<HTMLInputElement>("Selecionar fotos da galeria");
+    const camera = gallery.form?.querySelector('input[capture="environment"]');
+    expect(gallery).toHaveAttribute("accept", "image/*");
+    expect(gallery).toHaveAttribute("multiple");
+    expect(gallery).not.toHaveAttribute("capture");
+    expect(camera).toHaveAttribute("accept", "image/*");
+    const openGallery = vi.spyOn(gallery, "click");
+    fireEvent.click(attach);
+    expect(openGallery).toHaveBeenCalledOnce();
+  });
   it('mantém texto disponível e oculta mídia quando o piloto está desligado', async () => {
     const repo = fixture();
     repo.sendMedia = vi.fn();
