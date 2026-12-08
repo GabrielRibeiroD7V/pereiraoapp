@@ -1,10 +1,18 @@
 begin;
+create temp table chat_push_jobs(payload jsonb);
+create or replace function net.http_post(url text,headers jsonb,body jsonb) returns bigint language sql as $$
+  insert into pg_temp.chat_push_jobs(payload) values(body);
+  select 1::bigint;
+$$;
+insert into vault.decrypted_secrets(name,decrypted_secret) values ('pereirao_message_push_webhook','local-test-only');
 insert into auth.users(id,email,email_confirmed_at) values
  ('00000000-0000-4000-8000-00000000f001','media-a@example.invalid',now()),
  ('00000000-0000-4000-8000-00000000f002','media-b@example.invalid',now()),
  ('00000000-0000-4000-8000-00000000f003','media-c@example.invalid',now());
 insert into private.account_conversations(id,member_a,member_b,created_by) values
  ('00000000-0000-4000-8000-00000000f010','00000000-0000-4000-8000-00000000f001','00000000-0000-4000-8000-00000000f002','00000000-0000-4000-8000-00000000f001');
+insert into private.message_push_subscriptions(user_id,endpoint,p256dh,auth) values
+ ('00000000-0000-4000-8000-00000000f002','https://example.invalid/no-network','test-public-key-only','test-auth-only');
 insert into private.account_messages(conversation_id,sender_id,request_id,body,created_at) values
  ('00000000-0000-4000-8000-00000000f010','00000000-0000-4000-8000-00000000f001','00000000-0000-4000-8000-00000000f011','Mensagem anterior',now()-interval '1 minute');
 -- Even a broad matching policy cannot open the media bucket.
@@ -30,6 +38,11 @@ select test.assert_true(public.finish_chat_upload('00000000-0000-4000-8000-00000
 select test.assert_true(public.begin_chat_upload('00000000-0000-4000-8000-00000000f010','00000000-0000-4000-8000-00000000f020','photo',
  '[{"mime":"image/webp","bytes":100},{"mime":"image/webp","bytes":50}]')->>'messageId'=:'mid','retry after lost commit response');
 select test.assert_true((select count(*)=0 from storage.objects where bucket_id='chat-attachments'),'objects hidden even from members using raw Storage');
+reset role;
+select test.assert_true((select count(*)=1 from chat_push_jobs where payload->>'mediaKind'='photo'
+ and payload->>'recipientId'='00000000-0000-4000-8000-00000000f002' and not payload ?| array['body','caption','path','url']),
+ 'one private photo push queued without caption or URL');
+set local role authenticated;
 set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000f002';
 select test.assert_true(public.chat_attachment_path('00000000-0000-4000-8000-00000000f020',1) like '%.webp','recipient may sign committed thumbnail');
 select test.assert_true(public.chat_messages_with_media('00000000-0000-4000-8000-00000000f010')#>>'{items,0,body}'='Mensagem anterior','historical text unchanged');
@@ -64,4 +77,26 @@ select test.assert_true(public.finish_chat_upload('00000000-0000-4000-8000-00000
 set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000f001';
 select test.assert_true(public.chat_messages_with_media(:'legacy_id')#>>'{items,1,media,files,0,duration}'='1','legacy recipient gets voice metadata');
 select test.assert_true(public.chat_attachment_path('00000000-0000-4000-8000-00000000f030',0) like '%.wav','legacy recipient can sign voice');
+set local "realtime.topic"='messages:user:00000000-0000-4000-8000-00000000f001';
+select test.assert_true((select count(*)=1 from realtime.messages where payload->>'messageId'=:'voice_id'
+ and topic='messages:user:00000000-0000-4000-8000-00000000f001'),'voice created and broadcast once to the participant');
+select public.begin_chat_upload(:'legacy_id','00000000-0000-4000-8000-00000000f040','voice','[{"mime":"audio/wav","bytes":16044}]');
+select public.cancel_chat_upload('00000000-0000-4000-8000-00000000f040');
+select test.assert_true(public.chat_upload_file('00000000-0000-4000-8000-00000000f040',0) is null,'cancel invalidates reserved slot');
+reset role;
+update private.chat_uploads set expires_at=clock_timestamp()-interval '16 minutes' where id='00000000-0000-4000-8000-00000000f040';
+insert into storage.objects(bucket_id,name,metadata,user_metadata)
+select 'chat-attachments',f->>'path',jsonb_build_object('size',f->'bytes','mimetype',f->'mime'),'{"duration":1}'
+from private.chat_uploads b cross join lateral jsonb_array_elements(b.files) f where b.id='00000000-0000-4000-8000-00000000f040';
+grant usage on schema test to service_role;
+set local role service_role;
+select test.assert_true((select count(*)=1 from public.expired_chat_uploads() where id='00000000-0000-4000-8000-00000000f040'),'orphan appears after grace period');
+select test.assert_true((select count(*)=0 from public.expired_chat_uploads() where id='00000000-0000-4000-8000-00000000f030'),'committed voice stays out of cleanup');
+select public.mark_chat_upload_cleaned('00000000-0000-4000-8000-00000000f040');
+select test.assert_true((select count(*)=1 from public.expired_chat_uploads() where id='00000000-0000-4000-8000-00000000f040'),'database waits for storage deletion');
+reset role;
+delete from storage.objects where bucket_id='chat-attachments' and name like '%/00000000-0000-4000-8000-00000000f040/%';
+set local role service_role;
+select public.mark_chat_upload_cleaned('00000000-0000-4000-8000-00000000f040');
+select test.assert_true((select count(*)=0 from public.expired_chat_uploads() where id='00000000-0000-4000-8000-00000000f040'),'cleanup is idempotent after object removal');
 rollback;

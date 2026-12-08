@@ -60,6 +60,7 @@ export function VoicePlayer({ media, readUrl }: { media: ChatMedia; readUrl: Rea
   const audio = useRef<HTMLAudioElement>(null);
   const request = useRef<AbortController | null>(null);
   const signedAt = useRef(0);
+  const seekAfterLoad = useRef<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -68,7 +69,12 @@ export function VoicePlayer({ media, readUrl }: { media: ChatMedia; readUrl: Rea
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const player = audio.current;
-    const pause = (event: Event) => { if ((event as CustomEvent).detail !== player) player?.pause(); };
+    const pause = (event: Event) => {
+      if ((event as CustomEvent).detail === player) return;
+      request.current?.abort();
+      setLoading(false);
+      player?.pause();
+    };
     window.addEventListener(pauseOthers, pause);
     return () => {
       window.removeEventListener(pauseOthers, pause);
@@ -90,8 +96,8 @@ export function VoicePlayer({ media, readUrl }: { media: ChatMedia; readUrl: Rea
       if (!player.getAttribute("src") || Date.now() - signedAt.current > 105_000 || player.error) {
         const url = await readUrl(media.id, 0, controller.signal);
         if (controller.signal.aborted) return;
+        seekAfterLoad.current = seconds >= duration ? 0 : seconds;
         player.src = url;
-        player.currentTime = seconds;
         signedAt.current = Date.now();
       }
       player.playbackRate = rate;
@@ -109,8 +115,15 @@ export function VoicePlayer({ media, readUrl }: { media: ChatMedia; readUrl: Rea
       window.dispatchEvent(new CustomEvent(pauseOthers, { detail: event.currentTarget }));
       setPlaying(true);
     }} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
-      onTimeUpdate={event => setSeconds(event.currentTarget.currentTime)}
-      onLoadedMetadata={event => { if (Number.isFinite(event.currentTarget.duration)) setDuration(event.currentTarget.duration); }}
+      onTimeUpdate={event => { if (seekAfterLoad.current === null) setSeconds(event.currentTarget.currentTime); }}
+      onLoadedMetadata={event => {
+        const player = event.currentTarget;
+        if (Number.isFinite(player.duration)) setDuration(player.duration);
+        if (seekAfterLoad.current !== null) {
+          player.currentTime = seekAfterLoad.current;
+          seekAfterLoad.current = null;
+        }
+      }}
       onError={() => { signedAt.current = 0; setFailed(true); setPlaying(false); }} />
     <button type="button" aria-label={playing ? "Pausar áudio" : "Reproduzir áudio"} disabled={loading} onClick={() => void play()}>
       {playing ? <Pause size={20} /> : <Play size={20} />}
@@ -120,7 +133,12 @@ export function VoicePlayer({ media, readUrl }: { media: ChatMedia; readUrl: Rea
         disabled={!duration} onChange={event => {
           const next = Number(event.target.value);
           setSeconds(next);
-          if (audio.current?.getAttribute("src")) audio.current.currentTime = next;
+          const player = audio.current;
+          if (player && player.readyState > 0 && !player.error && Date.now() - signedAt.current < 105_000) {
+            player.currentTime = next;
+          } else if (player && !player.paused) {
+            player.pause();
+          }
         }} />
       <small>{voiceTime(seconds)} / {voiceTime(duration)}</small>
     </div>

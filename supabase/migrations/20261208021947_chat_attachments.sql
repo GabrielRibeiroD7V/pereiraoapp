@@ -75,6 +75,12 @@ begin
     or (select count(*) from private.chat_uploads where sender_id=actor and message_id is null and expires_at>clock_timestamp())>=3 then
     raise exception 'Upload limit' using errcode='23514';
   end if;
+  if (select coalesce(sum((f->>'bytes')::bigint),0)
+      from private.chat_uploads b cross join lateral jsonb_array_elements(b.files) f
+      where b.sender_id=actor and b.created_at>clock_timestamp()-interval '1 day')
+    + (select sum((f->>'bytes')::bigint) from jsonb_array_elements(prepared) f) > 157286400 then
+    raise exception 'Daily upload byte limit' using errcode='23514';
+  end if;
   insert into private.chat_uploads(id,conversation_id,sender_id,kind,files) values(upload_id,target,actor,media_kind,prepared);
   return jsonb_build_object('uploaded','[]'::jsonb);
 end;
@@ -108,7 +114,13 @@ begin
   into verified
   from jsonb_array_elements(batch.files) with ordinality as f(entry,ordinal)
   join storage.objects o on o.bucket_id='chat-attachments' and o.name=entry->>'path'
-    and o.metadata->>'size'=entry->>'bytes' and o.metadata->>'mimetype'=entry->>'mime';
+    and o.metadata->>'size'=entry->>'bytes' and o.metadata->>'mimetype'=entry->>'mime'
+    and case when batch.kind='photo' then
+      jsonb_typeof(o.user_metadata->'width')='number' and jsonb_typeof(o.user_metadata->'height')='number'
+      and (o.user_metadata->>'width')::numeric between 1 and case when (entry->>'thumbnail')::boolean then 320 else 1600 end
+      and (o.user_metadata->>'height')::numeric between 1 and case when (entry->>'thumbnail')::boolean then 320 else 1600 end
+    else jsonb_typeof(o.user_metadata->'duration')='number' and (o.user_metadata->>'duration')::numeric>0
+      and (o.user_metadata->>'duration')::numeric<=300 end;
   if jsonb_array_length(verified) is distinct from jsonb_array_length(batch.files) then
     raise exception 'Attachments not ready' using errcode='23514';
   end if;

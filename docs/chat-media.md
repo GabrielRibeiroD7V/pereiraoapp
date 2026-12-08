@@ -2,11 +2,11 @@
 
 A mídia está disponível em conversas já abertas, tanto no histórico de contas quanto no histórico profissional legado. A primeira mensagem na tela de abertura da conversa continua sendo texto. Fotos de até 10 MB são decodificadas com o pipeline existente, reexportadas em WebP a até 1600 px e recebem miniaturas de até 320 px. A reexportação elimina EXIF. O compositor tem prévia, seleção por galeria ou câmera, legenda e cancelamento. A gravação oferece toque ou pressionar e deslizar para a esquerda para cancelar ou para cima para bloquear. Gravações sempre passam pela prévia.
 
-O navegador tenta gravar AAC/MP4 e testa o formato por MediaRecorder. Quando o contêiner gravado não passa na validação AAC, o cliente tenta decodificá-lo e enviar WAV PCM mono de 8 kHz. O limite é de cinco minutos e 5 MiB. O WAV evita depender de WebM/Opus para reprodução no destinatário. O perfil AAC e a conversão fallback ainda precisam da matriz de testes de dispositivos.
+O navegador prefere gravar AAC/MP4 e testa o formato por MediaRecorder. O validador lê a duração no cabeçalho ou nos fragmentos do MP4, mantendo AAC nativo quando possível. Se o navegador não gerar AAC válido, o cliente tenta decodificar a gravação e enviar WAV PCM mono de 8 kHz. O limite é de cinco minutos e 5 MiB. A disponibilidade do AAC e a conversão fallback dependem do navegador.
 
 ## Privacidade e integridade
 
-- Lotes privados associam participante, conversa, pedido, anexos e mensagem final. São permitidos até 30 lotes por usuário a cada 24 horas e três pendentes. O envio respeita também as verificações e os limites do chat existente.
+- Lotes privados associam participante, conversa, pedido, anexos e mensagem final. São permitidos até 30 lotes e 150 MiB reservados por usuário a cada 24 horas, com até três lotes pendentes simultaneamente. O envio respeita também as verificações e os limites do chat existente.
 - O bucket `chat-attachments` é privado. Políticas restritivas bloqueiam chamadas diretas de clientes, inclusive diante de políticas permissivas de outros buckets. A Edge Function consulta autorização com a sessão do usuário antes de usar a credencial de servidor.
 - A Edge Function limita a leitura do corpo, confere tamanho reservado, MIME, estrutura binária, dimensões de WebP e formato/duração dos contêineres de áudio. Caminhos e extensões são gerados no banco. Arquivos são gravados sem sobrescrita.
 - O banco verifica a presença e os metadados de todos os objetos antes de associar o lote à mensagem. A transação reaproveita o envio e o evento Realtime existentes. O mesmo identificador de lote retorna a mensagem original em uma retentativa.
@@ -19,6 +19,14 @@ Estimativa por 1.000 fotos com original de 200–500 KB e miniatura de 20–60 K
 
 ## Publicação após aprovação
 
-1. Em ambiente de homologação autorizado, aplicar a migração `20261208021947_chat_attachments.sql` e implantar `chat-media` e a atualização de `message-push`. Usar JWTs de teste e verificar upload, autorização, expiração, renovação, Realtime e push com duas contas.
-2. Validar Safari/iPhone, Chrome/Android, os PWAs instalados e o envio cruzado. Testar a câmera física, HEIC e a perda de conexão. A demonstração local usa arquivos e contas de teste e não substitui essa matriz.
-3. Após autorização, promover banco e funções e então publicar o build do app. Programar a limpeza em infraestrutura autorizada com a chave de serviço restrita ao servidor.
+Em homologação, use contas e credenciais exclusivas. A migração contém o destino oficial de push e o cliente de produção restringe a origem do Supabase. Para uma homologação com serviços reais, configure o build e o destino de push para o projeto de teste antes de habilitar segredos, inscrições ou envio. Os testes PostgreSQL substituem os webhooks por uma fila descartável local.
+
+Após aprovação da homologação e autorização para produção:
+
+1. Aplicar a migração `20261208021947_chat_attachments.sql` no projeto oficial.
+2. Implantar `chat-media` com a verificação de JWT do usuário habilitada.
+3. Atualizar `message-push` preservando a configuração de autenticação pelo segredo do webhook.
+4. Confirmar bucket privado, permissões, upload, URLs assinadas, Realtime e entrega de push com contas autorizadas. Rodar a limpeza em modo de conferência e programá-la em infraestrutura segura.
+5. Fazer o merge do PR #191.
+6. Acompanhar o deploy de produção na Vercel e confirmar o commit publicado.
+7. Repetir os testes com as contas autorizadas no app publicado, inclusive áudio, câmera e PWA. Em incidente no cliente, voltar ao build anterior e manter a migração aditiva até avaliar a mídia já enviada.

@@ -101,9 +101,14 @@ export function useVoiceCapture(onReady: (blob: Blob) => void, onError: (message
         await context.close();
         return;
       }
-      const mimeType = ["audio/mp4;codecs=mp4a.40.2", "audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"]
-        .find(type => MediaRecorder.isTypeSupported?.(type));
-      const recorder = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: 32000 });
+      const formats = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/ogg;codecs=opus"];
+      let selected: MediaRecorder | undefined;
+      for (const mimeType of formats) {
+        if (!MediaRecorder.isTypeSupported?.(mimeType)) continue;
+        try { selected = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32000 }); } catch { continue; }
+        break;
+      }
+      const recorder = selected ?? new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
       const analyser = context.createAnalyser();
       analyser.fftSize = 256;
       context.createMediaStreamSource(stream).connect(analyser);
