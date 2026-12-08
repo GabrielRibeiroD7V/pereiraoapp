@@ -1,0 +1,45 @@
+name: Limpeza de mídia órfã do chat
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Remover objetos elegíveis. Desmarcado apenas conta os lotes.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-chat-media-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.PEREIRAO_CHAT_CLEANUP_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    environment: chat-media-maintenance
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Conferir ou remover mídia órfã
+        env:
+          SUPABASE_URL: https://yazdjiwaksamizrbqewq.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.PEREIRAO_CHAT_CLEANUP_SERVICE_ROLE_KEY }}
+          APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
+        run: |
+          if [[ "$APPLY" == "true" ]]; then
+            node scripts/cleanup-chat-uploads.mjs --apply
+          else
+            node scripts/cleanup-chat-uploads.mjs
+          fi

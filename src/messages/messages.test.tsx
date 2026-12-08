@@ -22,6 +22,24 @@ function open(path: string, repo = fixture()) {
   return repo;
 }
 describe('mensagens internas e WhatsApp', () => {
+  it('mantém texto disponível e oculta mídia quando o piloto está desligado', async () => {
+    const repo = fixture();
+    repo.sendMedia = vi.fn();
+    repo.mediaUrl = vi.fn();
+    const page = await repo.messages(conversationId);
+    vi.mocked(repo.messages).mockResolvedValue({ ...page, items: [{
+      id: "voice", body: "Mensagem de voz", senderId: "customer-1", createdAt: "2026-11-22T12:00:00Z",
+      media: { id: "attachment", kind: "voice", caption: "", files: [{ mime: "audio/mp4", bytes: 5000 }] },
+    }] });
+    open(`/mensagens/${conversationId}`, repo);
+    await screen.findByText("Mensagem de voz");
+    expect(screen.queryByRole("button", { name: "Reproduzir áudio" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Anexar fotos" })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Responder"), { target: { value: "Texto disponível" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    await waitFor(() => expect(repo.send).toHaveBeenCalledWith(conversationId, "Texto disponível", expect.any(String)));
+    expect(repo.mediaUrl).not.toHaveBeenCalled();
+  });
   it('oferece ambos os canais e cria conversa autenticada', async () => {
     const repo = open('/prestadores/prestador-simulado');
     const link = await screen.findByRole('link', { name: 'Conversar' });

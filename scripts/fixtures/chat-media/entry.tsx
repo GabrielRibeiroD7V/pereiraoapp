@@ -19,7 +19,7 @@ const repo: MessageRepository = {
   async list() {
     return [{
       id: conversation, kind: "account", businessId: "", businessName: "", businessSlug: "", customerName: "",
-      side: "account", peerName: "Marina · cliente", lastMessage: items.at(-1)!.body, updatedAt: items.at(-1)!.createdAt,
+      side: "account", peerName: "Marina · cliente", lastMessage: items.at(-1)!.body, updatedAt: items.at(-1)!.createdAt, mediaEnabled: true,
     }];
   },
   async messages() { return { items: [...items], customerId: user, hasMore: false }; },

@@ -19,6 +19,17 @@ insert into private.account_messages(conversation_id,sender_id,request_id,body,c
 create policy test_chat_permissive on storage.objects for all to authenticated using (true) with check (true);
 set local role authenticated;
 set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000f001';
+select test.assert_true(public.chat_conversations_with_media()#>>'{0,mediaEnabled}'='false','media starts off');
+select test.expect_error($q$select public.begin_chat_upload('00000000-0000-4000-8000-00000000f010','00000000-0000-4000-8000-00000000f020','voice','[{"mime":"audio/wav","bytes":16044}]')$q$,'42501','off blocks media reservation');
+select test.expect_error($q$update private.chat_media_rollout set mode='all'$q$,'42501','participants cannot change rollout');
+reset role;
+update private.chat_media_rollout set mode='pilot',pilot_users=array['00000000-0000-4000-8000-00000000f001'::uuid];
+set local role authenticated;
+select test.assert_true(public.chat_conversations_with_media()#>>'{0,mediaEnabled}'='false','pilot requires both participants');
+reset role;
+update private.chat_media_rollout set pilot_users=pilot_users||'00000000-0000-4000-8000-00000000f002'::uuid;
+set local role authenticated;
+select test.assert_true(public.chat_conversations_with_media()#>>'{0,mediaEnabled}'='true','pilot allows two authorized participants');
 select public.begin_chat_upload('00000000-0000-4000-8000-00000000f010','00000000-0000-4000-8000-00000000f020','photo',
  '[{"mime":"image/webp","bytes":100},{"mime":"image/webp","bytes":50}]');
 select test.expect_error($q$select public.finish_chat_upload('00000000-0000-4000-8000-00000000f020','legenda')$q$,'23514','missing objects cannot publish');
@@ -65,6 +76,11 @@ set local role authenticated;
 set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000f001';
 select public.open_conversation(:'business_id','Olá, preciso de ajuda') as legacy_id \gset
 set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000f002';
+select test.expect_error(format('select public.begin_chat_upload(%L,%L,%L,%L)',:'legacy_id',
+ '00000000-0000-4000-8000-00000000f030','voice','[{"mime":"audio/wav","bytes":16044}]'),'42501','pilot keeps legacy conversations text-only');
+reset role;
+update private.chat_media_rollout set mode='all';
+set local role authenticated;
 select public.begin_chat_upload(:'legacy_id','00000000-0000-4000-8000-00000000f030','voice','[{"mime":"audio/wav","bytes":16044}]');
 reset role;
 insert into storage.objects(bucket_id,name,metadata,user_metadata)
@@ -99,4 +115,13 @@ delete from storage.objects where bucket_id='chat-attachments' and name like '%/
 set local role service_role;
 select public.mark_chat_upload_cleaned('00000000-0000-4000-8000-00000000f040');
 select test.assert_true((select count(*)=0 from public.expired_chat_uploads() where id='00000000-0000-4000-8000-00000000f040'),'cleanup is idempotent after object removal');
+reset role;
+update private.chat_media_rollout set mode='off';
+set local role authenticated;
+set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000f001';
+select test.assert_true(public.chat_attachment_path('00000000-0000-4000-8000-00000000f030',0) is null,'off stops signing existing files');
+select test.assert_true(public.chat_messages_with_media(:'legacy_id')#>>'{items,1,body}'='Mensagem de voz','off preserves message history');
+select test.assert_true(public.chat_messages_with_media(:'legacy_id')#>'{items,1,media}' is null,'off hides media metadata');
+set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000f002';
+select public.send_account_conversation_message('00000000-0000-4000-8000-00000000f010','Texto continua disponível','00000000-0000-4000-8000-00000000f099');
 rollback;

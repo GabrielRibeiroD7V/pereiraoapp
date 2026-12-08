@@ -20,6 +20,7 @@ export interface Conversation {
   updatedAt: string;
   lastMessage: string;
   unreadCount?: number;
+  mediaEnabled?: boolean;
   lastMedia?: { kind: "photo" | "voice"; count: number; duration?: number };
 }
 export interface ChatMedia {

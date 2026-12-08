@@ -1,7 +1,27 @@
 begin;
+set local lock_timeout='5s';
 
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values ('chat-attachments','chat-attachments',false,5242880,array['image/webp','audio/mp4','audio/wav']);
+
+create table private.chat_media_rollout (
+  singleton boolean primary key default true check (singleton),
+  mode text not null default 'off' check (mode in ('off','pilot','all')),
+  pilot_users uuid[] not null default '{}'
+);
+insert into private.chat_media_rollout default values;
+alter table private.chat_media_rollout enable row level security;
+revoke all on private.chat_media_rollout from public,anon,authenticated;
+
+-- Pilot only covers direct conversations whose two participants opted into testing.
+create function private.chat_media_enabled(target uuid)
+returns boolean language sql stable set search_path='' as $$
+  select coalesce((select r.mode='all' or (r.mode='pilot' and exists(
+    select 1 from private.account_conversations c where c.id=target
+      and c.member_a=any(r.pilot_users) and c.member_b=any(r.pilot_users)
+  )) from private.chat_media_rollout r where r.singleton), false);
+$$;
+revoke all on function private.chat_media_enabled(uuid) from public,anon,authenticated;
 
 -- One immutable upload batch per client request. Paths are assigned by the server.
 create table private.chat_uploads (
@@ -42,7 +62,8 @@ create function public.begin_chat_upload(target uuid, upload_id uuid, media_kind
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare actor uuid:=auth.uid(); batch private.chat_uploads; entry jsonb; prepared jsonb:='[]'; n int:=0; mime text; bytes int;
 begin
-  if not private.chat_can_access(target,actor) then raise exception 'Conversation unavailable' using errcode='42501'; end if;
+  if not private.chat_can_access(target,actor) or not private.chat_media_enabled(target)
+    then raise exception 'Media unavailable' using errcode='42501'; end if;
   if upload_id is null or media_kind is null or media_kind not in ('photo','voice')
     or jsonb_typeof(media_files) is distinct from 'array' then raise exception 'Invalid upload' using errcode='23514'; end if;
   if (media_kind='photo' and (jsonb_array_length(media_files) not between 2 and 10 or jsonb_array_length(media_files)%2<>0))
@@ -90,7 +111,8 @@ create function public.chat_upload_file(upload_id uuid, file_index int)
 returns jsonb language sql stable security definer set search_path='' as $$
   select b.files->file_index from private.chat_uploads b
   where b.id=upload_id and b.sender_id=auth.uid() and b.message_id is null and b.expires_at>statement_timestamp()
-    and file_index between 0 and 9 and private.chat_can_access(b.conversation_id,auth.uid());
+    and file_index between 0 and 9 and private.chat_can_access(b.conversation_id,auth.uid())
+    and private.chat_media_enabled(b.conversation_id);
 $$;
 
 create function public.cancel_chat_upload(upload_id uuid)
@@ -107,6 +129,7 @@ begin
   if not found or batch.sender_id is distinct from auth.uid() or not private.chat_can_access(batch.conversation_id,auth.uid())
     then raise exception 'Upload unavailable' using errcode='42501'; end if;
   if batch.message_id is not null then return batch.message_id; end if;
+  if not private.chat_media_enabled(batch.conversation_id) then raise exception 'Media unavailable' using errcode='42501'; end if;
   if batch.expires_at<=clock_timestamp() or message_caption is null or char_length(message_caption)>2000
     or (batch.kind='voice' and btrim(message_caption)<>'') then raise exception 'Invalid upload' using errcode='23514'; end if;
   select jsonb_agg(entry || jsonb_strip_nulls(jsonb_build_object(
@@ -144,6 +167,7 @@ returns text language sql stable security definer set search_path='' as $$
   select b.files->file_index->>'path' from private.chat_uploads b
   where b.id=upload_id and b.message_id is not null and file_index between 0 and 9
     and private.chat_can_access(b.conversation_id,auth.uid())
+    and private.chat_media_enabled(b.conversation_id)
     and (exists(select 1 from private.account_messages m where m.id=b.message_id and m.conversation_id=b.conversation_id)
       or exists(select 1 from private.conversation_messages m where m.id=b.message_id and m.conversation_id=b.conversation_id));
 $$;
@@ -167,21 +191,24 @@ returns jsonb language sql stable security definer set search_path='' as $$
       'read',coalesce((select peer_read from receipt limit 1)>=(item->>'createdAt')::timestamptz,false)) end order by n)
     from jsonb_array_elements(data->'items') with ordinality as p(item,n)
     left join private.chat_uploads b on b.message_id=(item->>'id')::uuid and b.conversation_id=target_conversation
+      and private.chat_media_enabled(target_conversation)
   ),'[]'::jsonb)) from page;
 $$;
 
 create function public.chat_conversations_with_media()
 returns jsonb language sql stable security definer set search_path='' as $$
-  select coalesce(jsonb_agg(item || case when b.id is null then '{}'::jsonb else jsonb_build_object(
+  select coalesce(jsonb_agg(item || jsonb_build_object('mediaEnabled', rollout.enabled)
+    || case when b.id is null then '{}'::jsonb else jsonb_build_object(
     'lastMedia',jsonb_build_object('kind',b.kind,'count',case when b.kind='photo' then jsonb_array_length(b.files)/2 else 1 end,
       'duration',b.files->0->'duration')) end order by n),'[]')
   from jsonb_array_elements(public.account_conversations_query()) with ordinality as p(item,n)
+  cross join lateral (select private.chat_media_enabled((item->>'id')::uuid) as enabled) rollout
   left join lateral (
     (select m.id from private.account_messages m where m.conversation_id=(item->>'id')::uuid order by m.created_at desc,m.id desc limit 1)
     union all
     (select m.id from private.conversation_messages m where m.conversation_id=(item->>'id')::uuid order by m.created_at desc,m.id desc limit 1)
   ) recent on true
-  left join private.chat_uploads b on b.message_id=recent.id and b.conversation_id=(item->>'id')::uuid;
+  left join private.chat_uploads b on b.message_id=recent.id and b.conversation_id=(item->>'id')::uuid and rollout.enabled;
 $$;
 
 create function public.expired_chat_uploads()

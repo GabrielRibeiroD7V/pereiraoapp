@@ -177,18 +177,19 @@ function Conversation() {
       <ol className="message-list" aria-label="Mensagens da conversa">
         {items.map(item => {
           const mine = item.senderId === session?.user.id;
+          const media = conversation?.mediaEnabled === true ? item.media : undefined;
           return <li key={item.id} className={mine ? "message-list__mine" : ""}>
-            {item.media && repository?.mediaUrl ? <ChatMediaView media={item.media} readUrl={repository.mediaUrl} /> : <p>{item.body}</p>}
+            {media && repository?.mediaUrl ? <ChatMediaView media={media} readUrl={repository.mediaUrl} /> : <p>{item.body}</p>}
             <time dateTime={item.createdAt}>
               {new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(item.createdAt))}
-              {item.media && mine && <MediaReceipt read={item.read} />}
+              {media && mine && <MediaReceipt read={item.read} />}
             </time>
           </li>;
         })}
       </ol>
       <div ref={bottom} />
     </main>
-    {conversation && (repository?.sendMedia
+    {conversation && (conversation.mediaEnabled === true && repository?.sendMedia
       ? <ChatComposer conversationId={conversationId} repository={repository} body={body} setBody={setBody} submitText={submit} pending={pending} refresh={load} />
       : <Composer value={body} setValue={setBody} onSubmit={submit} pending={pending} />)}
   </div>;
