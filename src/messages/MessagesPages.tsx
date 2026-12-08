@@ -10,6 +10,8 @@ import { PublicImage } from "../marketplace/PublicImage";
 import { useMessages, useMessageStatus } from "./MessagesProvider";
 import { messageError } from "./repository";
 import type { ChatMessage, Conversation, MessageTarget } from "./repository";
+import { ChatComposer } from "./ChatComposer";
+import { ChatMediaView, ConversationPreview, MediaReceipt } from "./ChatMediaView";
 import "./messages.scss";
 
 function nameOf(item: Conversation) {
@@ -74,7 +76,7 @@ function MessagesInbox() {
           </div>
           {item.side === "professional" && <small>{item.businessName}</small>}
           <Link className="conversation-list__preview" to={`/mensagens/${item.id}`} aria-label={`Abrir conversa com ${name}`}>
-            {item.lastMessage}
+            <ConversationPreview item={item} />
             {!!item.unreadCount && <span className="conversation-list__badge" aria-label={`${item.unreadCount} mensagens não lidas`}>{item.unreadCount > 99 ? "99+" : item.unreadCount}</span>}
           </Link>
         </div>
@@ -168,8 +170,28 @@ function Conversation() {
   const profile = conversation ? profileOf(conversation) : undefined;
   return <div className="messages-page chat-page">
     <header className="chat-header"><Link to="/mensagens" aria-label="Voltar às conversas"><ArrowLeft aria-hidden="true" /></Link>{conversation && (profile ? <Link to={profile} aria-label="Abrir perfil do interlocutor"><Avatar item={conversation} /></Link> : <Avatar item={conversation} />)}<div><h1 className="sr-only">{conversation ? nameOf(conversation) : "Conversa"}</h1>{profile ? <Link to={profile} aria-label={conversation?.side === "customer" ? "Ver perfil profissional e WhatsApp" : "Ver publicações do perfil"}><strong aria-hidden="true">{conversation ? nameOf(conversation) : "Conversa"}</strong></Link> : <strong>{conversation ? nameOf(conversation) : "Conversa"}</strong>}<span>{conversation?.side === "professional" ? conversation.businessName : "PEREIRÃO"}</span></div></header>
-    <main className="chat-history" aria-live="polite">{loading && <p role="status">Carregando mensagens…</p>}{error && <p role="alert" className="form-error">{error}</p>}{older && <button className="older-messages" disabled={pending} onClick={() => void loadOlder()}>Carregar mensagens anteriores</button>}<ol className="message-list" aria-label="Mensagens da conversa">{items.map(item => { const mine = item.senderId === session?.user.id; return <li key={item.id} className={mine ? "message-list__mine" : ""}><p>{item.body}</p><time dateTime={item.createdAt}>{new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(item.createdAt))}</time></li>; })}</ol><div ref={bottom} /></main>
-    {conversation && <Composer value={body} setValue={setBody} onSubmit={submit} pending={pending} />}
+    <main className="chat-history" aria-live="polite">
+      {loading && <p role="status">Carregando mensagens…</p>}
+      {error && <p role="alert" className="form-error">{error}</p>}
+      {older && <button className="older-messages" disabled={pending} onClick={() => void loadOlder()}>Carregar mensagens anteriores</button>}
+      <ol className="message-list" aria-label="Mensagens da conversa">
+        {items.map(item => {
+          const mine = item.senderId === session?.user.id;
+          const media = conversation?.mediaEnabled === true ? item.media : undefined;
+          return <li key={item.id} className={mine ? "message-list__mine" : ""}>
+            {media && repository?.mediaUrl ? <ChatMediaView media={media} readUrl={repository.mediaUrl} /> : <p>{item.body}</p>}
+            <time dateTime={item.createdAt}>
+              {new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(item.createdAt))}
+              {media && mine && <MediaReceipt read={item.read} />}
+            </time>
+          </li>;
+        })}
+      </ol>
+      <div ref={bottom} />
+    </main>
+    {conversation && (conversation.mediaEnabled === true && repository?.sendMedia
+      ? <ChatComposer conversationId={conversationId} repository={repository} body={body} setBody={setBody} submitText={submit} pending={pending} refresh={load} />
+      : <Composer value={body} setValue={setBody} onSubmit={submit} pending={pending} />)}
   </div>;
 }
 

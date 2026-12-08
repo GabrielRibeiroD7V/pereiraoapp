@@ -79,12 +79,12 @@ async function decodeImage(file: File) {
   }
 }
 
-export async function optimizeImage(file: File, onFallback?: (reason: ImagePreparationNotice) => void): Promise<Blob> {
+export async function optimizeImage(file: File, onFallback?: (reason: ImagePreparationNotice) => void, options?: { maxSide?: number; targetBytes?: number }): Promise<Blob> {
   validateImage(file);
   const image = await decodeImage(file);
   try {
     if (!image.width || !image.height || image.width * image.height > 64_000_000) throw new Error('Esta imagem tem resolução muito alta. Escolha uma versão menor.');
-    const ratio = Math.min(1, 1600 / Math.max(image.width, image.height));
+    const ratio = Math.min(1, (options?.maxSide ?? 1600) / Math.max(image.width, image.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(image.width * ratio)); canvas.height = Math.max(1, Math.round(image.height * ratio));
     try {
@@ -92,16 +92,19 @@ export async function optimizeImage(file: File, onFallback?: (reason: ImagePrepa
       if (!context) throw new Error('Canvas unavailable');
       context.drawImage(image.source, 0, 0, canvas.width, canvas.height);
     } catch { throw new Error('Seu navegador não conseguiu desenhar esta foto. Nenhuma foto foi alterada; escolha outra imagem.'); }
-    return await encodeCanvasWebp(canvas, onFallback);
+    const blob = await encodeCanvasWebp(canvas, onFallback);
+    if (!options?.targetBytes || blob.size <= options.targetBytes) return blob;
+    const reduced = await encodeCanvasWebp(canvas, onFallback, .72);
+    return reduced.size < blob.size ? reduced : blob;
   } finally { image.close(); }
 }
 
-export async function encodeCanvasWebp(canvas: HTMLCanvasElement, onFallback?: (reason: ImagePreparationNotice) => void): Promise<Blob> {
+export async function encodeCanvasWebp(canvas: HTMLCanvasElement, onFallback?: (reason: ImagePreparationNotice) => void, quality = .85): Promise<Blob> {
     let blob: Blob | null = null, reason: ImagePreparationNotice | undefined;
     try {
       blob = await new Promise<Blob | null>((resolve, reject) => {
         const timer = window.setTimeout(() => reject(new Error('Canvas timeout')), 10_000);
-        try { canvas.toBlob(value => { window.clearTimeout(timer); resolve(value); }, 'image/webp', .85); }
+        try { canvas.toBlob(value => { window.clearTimeout(timer); resolve(value); }, 'image/webp', quality); }
         catch (error) { window.clearTimeout(timer); reject(error); }
       });
       if (!blob || !blob.size) reason = 'native-null';
@@ -112,7 +115,7 @@ export async function encodeCanvasWebp(canvas: HTMLCanvasElement, onFallback?: (
       try {
         const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
         blob = await boundedImageTask(
-          import('./webpFallback').then(({ encodeWebpFallback }) => encodeWebpFallback(pixels)),
+          import('./webpFallback').then(({ encodeWebpFallback }) => encodeWebpFallback(pixels, quality * 100)),
           20_000,
           'Tempo limite ao converter a foto.',
         );
