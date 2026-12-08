@@ -19,6 +19,7 @@ function nameOf(item: Conversation) {
 }
 
 function profileOf(item: Conversation) {
+  if (item.contactProfile?.slug) return `/prestadores/${item.contactProfile.slug}`;
   if (item.side === 'account' && item.peerId) return `/pessoas/${item.peerId}`;
   if (item.side === 'customer' && item.businessSlug) return `/prestadores/${item.businessSlug}`;
   if (item.side === 'professional' && item.customerId) return `/pessoas/${item.customerId}`;
@@ -35,6 +36,8 @@ function Avatar({ item, target }: { item?: Conversation; target?: MessageTarget 
   const businessId = target?.id || item?.businessId || "";
   const path = target?.businessAvatarPath || item?.businessAvatarPath;
   const url = target?.avatarUrl || (item?.side === "account" ? item.peerAvatarUrl : item?.customerAvatarUrl);
+  const contact = item?.contactProfile;
+  if (contact?.avatarPath) return <span className="chat-avatar"><PublicImage businessId={contact.businessId} path={contact.avatarPath} alt="" avatar /></span>;
   return <span className="chat-avatar">{business && path ? <PublicImage businessId={businessId} path={path} alt="" avatar /> : <ProfileAvatar src={business ? undefined : url} business={business} />}</span>;
 }
 
@@ -186,7 +189,7 @@ function Conversation() {
   }
   const profile = conversation ? profileOf(conversation) : undefined;
   return <div className="messages-page chat-page">
-    <header className="chat-header"><Link to="/mensagens" aria-label="Voltar às conversas"><ArrowLeft aria-hidden="true" /></Link>{conversation && (profile ? <Link to={profile} aria-label="Abrir perfil do interlocutor"><Avatar item={conversation} /></Link> : <Avatar item={conversation} />)}<div><h1 className="sr-only">{conversation ? nameOf(conversation) : "Conversa"}</h1>{profile ? <Link to={profile} aria-label={conversation?.side === "customer" ? "Ver perfil profissional e WhatsApp" : "Ver publicações do perfil"}><strong aria-hidden="true">{conversation ? nameOf(conversation) : "Conversa"}</strong></Link> : <strong>{conversation ? nameOf(conversation) : "Conversa"}</strong>}<span>{conversation?.side === "professional" ? conversation.businessName : "PEREIRÃO"}</span></div></header>
+    <header className="chat-header"><Link to="/mensagens" aria-label="Voltar às conversas"><ArrowLeft aria-hidden="true" /></Link>{conversation && (profile ? <Link to={profile} aria-label="Abrir perfil do interlocutor"><Avatar item={conversation} /></Link> : <Avatar item={conversation} />)}<div><h1 className="sr-only">{conversation ? nameOf(conversation) : "Conversa"}</h1>{profile ? <Link to={profile} aria-label={profile.startsWith("/prestadores/") ? "Ver perfil profissional e WhatsApp" : "Ver publicações do perfil"}><strong aria-hidden="true">{conversation ? nameOf(conversation) : "Conversa"}</strong></Link> : <strong>{conversation ? nameOf(conversation) : "Conversa"}</strong>}<span>{conversation?.side === "professional" ? conversation.businessName : "PEREIRÃO"}</span></div></header>
     <main ref={historyPane} className="chat-history" aria-live="polite" onScroll={({ currentTarget: pane }) => {
       nearLatest.current = pane.scrollHeight - pane.clientHeight - pane.scrollTop < 32;
     }}>

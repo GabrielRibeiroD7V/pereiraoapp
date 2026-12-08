@@ -22,6 +22,15 @@ function open(path: string, repo = fixture()) {
   return repo;
 }
 describe('mensagens internas e WhatsApp', () => {
+  it('abre o perfil profissional quando ele fornece a foto de uma conversa direta', async () => {
+    const repo = fixture();
+    vi.mocked(repo.list).mockResolvedValue((await repo.list()).map(item => ({
+      ...item, side: 'account', peerName: 'Profissional', contactProfile: { businessId, slug: 'perfil-publico', avatarPath: 'foto.webp' },
+    })));
+    open(`/mensagens/${conversationId}`, repo);
+    expect(await screen.findByRole('link', { name: 'Abrir perfil do interlocutor' })).toHaveAttribute('href', '/prestadores/perfil-publico');
+    expect(screen.getByRole('link', { name: 'Ver perfil profissional e WhatsApp' })).toHaveAttribute('href', '/prestadores/perfil-publico');
+  });
   it('aciona o seletor de imagens com seleção múltipla e mantém a câmera separada', async () => {
     const repo = fixture();
     vi.mocked(repo.list).mockResolvedValue((await repo.list()).map(item => ({ ...item, mediaEnabled: true })));
