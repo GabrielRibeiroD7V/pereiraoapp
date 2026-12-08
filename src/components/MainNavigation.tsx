@@ -22,6 +22,17 @@ export function MainNavigation() {
       {items.map(({ to, label, Icon, iconOnly }) => {
         const active = managementPage ? to === routes.management : selected === to || (to !== routes.home && selected.startsWith(`${to}/`));
         return <Link key={to} to={to} aria-current={active ? 'page' : undefined}
+          onClick={(event) => {
+            // A reselect on the tab root is a scroll action, not a navigation.
+            // Nested routes retain their existing return-to-tab behavior.
+            if (pathname !== to || event.defaultPrevented || event.button !== 0 ||
+              event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            const behavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+            window.scrollTo({ top: 0, behavior });
+            const main = document.getElementById('main-content');
+            if (main && main.scrollTop > 0) main.scrollTo({ top: 0, behavior });
+          }}
           className={`main-nav__link${iconOnly ? ' main-nav__link--icon-only' : ''}${active ? ' main-nav__link--active' : ''}`}>
           <Icon size={iconOnly ? 27 : 22} strokeWidth={1.8} aria-hidden="true" />
           {to===routes.conversations&&unreadCount>0&&<span className="main-nav__badge" aria-label={`${unreadCount} ${unreadCount===1?'mensagem não lida':'mensagens não lidas'}`}>{unreadCount>99?'99+':unreadCount}</span>}
