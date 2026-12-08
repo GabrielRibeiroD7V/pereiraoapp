@@ -92,7 +92,7 @@ export interface OffersRepository {
   search(filters: OfferFilters, signal?: AbortSignal): Promise<SearchResult[]>;
   save(business: string, id: string, input: OfferInput): Promise<Offer>;
   remove(business: string, id: string): Promise<void>;
-  image(path: string): Promise<string>;
+  image(path: string, expiresIn?: number): Promise<string>;
   upload(
     business: string,
     id: string,
