@@ -169,7 +169,7 @@ try {
   run(executable('psql'), [...args,'-f',resolve('supabase/migrations',deduplicatedSearch)],true);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/deduplicate_search_service_cards.sql')]);
   run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261206142100_publish_portfolio_to_feed.sql')],true);
-  run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261206150000_show_portfolio_in_recent_feed.sql')],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations/20261206162602_show_portfolio_in_recent_feed.sql')],true);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/publish_portfolio_to_feed.sql')]);
   const publicLocation = readdirSync('supabase/migrations').find(file => file.endsWith('_professional_public_location.sql'));
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/professional_public_location_before.sql')],true);

@@ -23,6 +23,8 @@ Em homologação, use contas e credenciais exclusivas. A migração contém o de
 
 ### Ordem da publicação
 
+Na auditoria, as 58 migrações aplicadas coincidiram com o repositório após alinhar o nome local de `show_portfolio_in_recent_feed` à versão `20261206162602` registrada no Supabase. O SQL era idêntico byte a byte. A única versão a aplicar é a do chat.
+
 1. Após autorização, confirmar o SHA aprovado, a base atual e a única migração pendente. No plano Free, obter um backup lógico em armazenamento privado e verificar o arquivo e o procedimento de restauração em ambiente isolado. Registrar separadamente o plano de recuperação dos objetos do Storage. Preservar a definição vigente de `private.queue_message_push` e o bundle de `message-push` v42, que corresponde aos três arquivos da `main` de referência `10c5425`. O deploy Vercel `dpl_EaZ8cWsZHZnMrvgo5ho1pVsaD7C6` serve esse SHA no domínio oficial e é elegível para rollback. Revalidar esses alvos imediatamente antes de executar.
 2. Aplicar exclusivamente `20261208021947_chat_attachments.sql` no Supabase oficial. Confirmar registro da versão e modo `off`. A migração é transacional e aborta se um lock demorar mais de cinco segundos.
 3. Implantar `chat-media` com verificação de JWT habilitada.
