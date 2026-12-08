@@ -151,7 +151,7 @@ export function createPublicMarketplace(client: SupabaseClient<Database>): Publi
     async getImageUrl(id, path) {
       const bucket = imageBucket(id, path);
       if (!bucket) throw new Error('Invalid image path');
-      const { data, error } = await client.storage.from(bucket).createSignedUrl(path, 60);
+      const { data, error } = await client.storage.from(bucket).createSignedUrl(path, 300);
       if (error) throw error;
       const parsed = new URL(data.signedUrl);
       if (parsed.origin !== 'https://yazdjiwaksamizrbqewq.supabase.co' || parsed.username || parsed.password || parsed.hash || parsed.pathname !== `/storage/v1/object/sign/${bucket}/${path}`) throw new Error('Invalid image response');
