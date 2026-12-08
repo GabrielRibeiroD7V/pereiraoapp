@@ -2,7 +2,7 @@ begin;
 set local lock_timeout = '5s';
 
 -- Um filtro regional usa as cidades atendidas, inclusive os atendimentos fora da sede.
-create function public.search_discovery(
+create or replace function public.search_discovery(
   p_query text, p_city text, p_region text, p_area text,
   p_kind text, p_page integer, p_provider_type text
 ) returns jsonb language plpgsql stable security definer set search_path = '' as $$
