@@ -15,7 +15,7 @@ export function PushInvitation(){
   const [dismissed,setDismissed]=useState<{userId:string;visit:number}|null>(null);
   const installing=!pwa.installed&&(pwa.canInstall||pwa.ios||pwa.android||pwa.installing||pwa.installError);
   const dismissedThisVisit=dismissed?.userId===push.userId&&dismissed.visit===visit;
-  if(!opportunity||!pwa.online||installing||dismissedThisVisit||['enabled','unsupported','install-required','setup-required','loading'].includes(push.state))return null;
+  if((push.state==='error'&&!push.failedAction)||!opportunity||!pwa.online||installing||dismissedThisVisit||['enabled','unsupported','install-required','setup-required','loading'].includes(push.state))return null;
   return <section className="pwa-install push-invitation" aria-label="Ativar notificações do PEREIRÃO">
     <button type="button" className="pwa-install-close icon-button" aria-label="Adiar convite de notificações" disabled={push.pending} onClick={()=>setDismissed({userId:push.userId,visit})}><X size={17} aria-hidden="true"/></button>
     <Bell className="push-invitation__icon" size={28} aria-hidden="true"/>
@@ -25,15 +25,15 @@ export function PushInvitation(){
 export function PushControl({compact=false}:{compact?:boolean}){
   const push=usePush();
   if(push.state==='loading')return compact?null:<p role="status">Verificando notificações…</p>;
-  if(push.state==='setup-required')return compact?null:<><p>A ativação está temporariamente indisponível enquanto a atualização de segurança é concluída.</p><button type="button" className="text-link" onClick={push.refresh}>Verificar disponibilidade</button></>;
+  if(push.state==='setup-required')return compact?null:<><p>A ativação está temporariamente indisponível enquanto a atualização de segurança é concluída.</p><button type="button" className="button button--secondary" onClick={push.refresh}>Verificar disponibilidade</button></>;
   if(push.state==='unsupported')return compact?null:<p>Este navegador não oferece notificações Push. Use um navegador compatível.</p>;
   if(push.state==='install-required')return compact?null:<><p>No iPhone ou iPad, abra o PEREIRÃO pelo ícone adicionado à Tela de Início para ativar as notificações.</p><InstallAppAccess/></>;
   if(!push.userId)return <Link className="button button--secondary" to={login}>Entrar para ativar notificações</Link>;
-  if(push.state==='enabled')return <div className="push-controls"><p role="status"><Bell size={17} aria-hidden="true"/> {push.pending?'Desativando notificações…':'Notificações ativadas neste dispositivo.'}</p>{!compact&&<><button type="button" className="text-link" disabled={push.pending} onClick={()=>void push.disable()}>{push.pending?'Desativando…':'Desativar neste dispositivo'}</button><button type="button" className="text-link" disabled={push.pending} onClick={push.refresh}>Verificar novamente</button></>}</div>;
-  if(push.state==='error'&&!push.failedAction)return <><p role="alert">Não foi possível confirmar o vínculo com o servidor. Confira a conexão e sua sessão.</p><button type="button" className="text-link" onClick={push.refresh}>Verificar novamente</button></>;
-  if(push.state==='error'&&push.failedAction==='disable')return <div className="push-controls"><p role="alert">Não foi possível confirmar a desativação. As notificações podem continuar até concluir.</p><button type="button" className="text-link" disabled={push.pending} onClick={()=>void push.disable()}>Tentar desativar novamente</button></div>;
+  if(push.state==='enabled')return <div className="push-controls"><p role="status"><Bell size={17} aria-hidden="true"/> {push.pending?'Desativando notificações…':'Notificações ativadas neste dispositivo.'}</p>{!compact&&<><button type="button" className="button button--secondary" disabled={push.pending} onClick={()=>void push.disable()}>{push.pending?'Desativando…':'Desativar neste dispositivo'}</button><button type="button" className="button button--secondary" disabled={push.pending} onClick={push.refresh}>Verificar novamente</button></>}</div>;
+  if(push.state==='error'&&!push.failedAction)return <><p role="alert">Não foi possível confirmar o vínculo com o servidor. Confira a conexão e sua sessão.</p><button type="button" className="button button--secondary" onClick={push.refresh}>Verificar novamente</button></>;
+  if(push.state==='error'&&push.failedAction==='disable')return <div className="push-controls"><p role="alert">Não foi possível confirmar a desativação. As notificações podem continuar até concluir.</p><button type="button" className="button button--secondary" disabled={push.pending} onClick={()=>void push.disable()}>Tentar desativar novamente</button></div>;
   return <div className="push-controls">
-    {push.state==='denied'?<><p>As notificações estão bloqueadas. Permita o PEREIRÃO nos ajustes de notificações do aparelho ou nas permissões deste site no navegador. Depois volte aqui.</p>{compact?<Link className="text-link" to={settings}>Ver configurações</Link>:<button type="button" className="text-link" onClick={push.refresh}>Verificar permissão novamente</button>}</>:<>
+    {push.state==='denied'?<><p>As notificações estão bloqueadas. Permita o PEREIRÃO nos ajustes de notificações do aparelho ou nas permissões deste site no navegador. Depois volte aqui.</p>{compact?<Link className="button button--secondary" to={settings}>Ver configurações</Link>:<button type="button" className="button button--secondary" onClick={push.refresh}>Verificar permissão novamente</button>}</>:<>
       {push.state==='error'&&<p role="alert">Não foi possível confirmar as notificações. Confira a conexão e tente novamente.</p>}
       <button type="button" className="button button--secondary" disabled={push.pending} onClick={()=>void push.enable()}><Bell size={17} aria-hidden="true"/>{push.pending?'Ativando…':push.state==='error'?'Tentar ativar novamente':'Ativar notificações'}</button>
     </>}
