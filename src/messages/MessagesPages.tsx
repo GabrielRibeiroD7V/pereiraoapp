@@ -111,7 +111,8 @@ function Conversation() {
   const { conversationId = "" } = useParams(), repository = useMessages(), { session } = useAuth(), { revision, refresh } = useMessageStatus();
   const resume = useReturnRevision();
   const [conversation, setConversation] = useState<Conversation | null>(null), [items, setItems] = useState<ChatMessage[]>([]), [older, setOlder] = useState(false), [loading, setLoading] = useState(true), [pending, setPending] = useState(false), [body, setBody] = useState(""), [error, setError] = useState("");
-  const busy = useRef(false), request = useRef<{body:string;id:string}|null>(null), bottom = useRef<HTMLDivElement>(null), loadRevision = useRef(0);
+  const busy = useRef(false), request = useRef<{body:string;id:string}|null>(null), historyPane = useRef<HTMLElement>(null), loadRevision = useRef(0);
+  const nearLatest = useRef(true);
   // Only confirmed pages enter this cache; optimistic request IDs never survive reconciliation.
   const history=useRef<{items:ChatMessage[];hasMore:boolean}>({items:[],hasMore:false}),paging=useRef(false);
   const load = useCallback(async () => {
@@ -143,7 +144,23 @@ function Conversation() {
     return () => { loadRevision.current++; window.clearInterval(timer); };
   }, [load, session?.user.id, revision, resume]);
   const lastMessageId=items.at(-1)?.id;
-  useEffect(() => { if (typeof bottom.current?.scrollIntoView === "function") bottom.current.scrollIntoView({ block: "end" }); }, [lastMessageId]);
+  useEffect(() => {
+    const pane = historyPane.current;
+    if (pane) {
+      nearLatest.current = true;
+      pane.scrollTop = pane.scrollHeight;
+    }
+  }, [lastMessageId]);
+  useEffect(() => {
+    const pane = historyPane.current;
+    if (!pane || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const composing = pane.parentElement?.querySelector(".chat-composer:focus-within");
+      if (nearLatest.current || composing) pane.scrollTop = pane.scrollHeight;
+    });
+    observer.observe(pane);
+    return () => observer.disconnect();
+  }, []);
   async function loadOlder() {
     const cursor=history.current.items[0]?.id;
     if (!repository || !cursor || pending || paging.current) return;
@@ -170,7 +187,9 @@ function Conversation() {
   const profile = conversation ? profileOf(conversation) : undefined;
   return <div className="messages-page chat-page">
     <header className="chat-header"><Link to="/mensagens" aria-label="Voltar às conversas"><ArrowLeft aria-hidden="true" /></Link>{conversation && (profile ? <Link to={profile} aria-label="Abrir perfil do interlocutor"><Avatar item={conversation} /></Link> : <Avatar item={conversation} />)}<div><h1 className="sr-only">{conversation ? nameOf(conversation) : "Conversa"}</h1>{profile ? <Link to={profile} aria-label={conversation?.side === "customer" ? "Ver perfil profissional e WhatsApp" : "Ver publicações do perfil"}><strong aria-hidden="true">{conversation ? nameOf(conversation) : "Conversa"}</strong></Link> : <strong>{conversation ? nameOf(conversation) : "Conversa"}</strong>}<span>{conversation?.side === "professional" ? conversation.businessName : "PEREIRÃO"}</span></div></header>
-    <main className="chat-history" aria-live="polite">
+    <main ref={historyPane} className="chat-history" aria-live="polite" onScroll={({ currentTarget: pane }) => {
+      nearLatest.current = pane.scrollHeight - pane.clientHeight - pane.scrollTop < 32;
+    }}>
       {loading && <p role="status">Carregando mensagens…</p>}
       {error && <p role="alert" className="form-error">{error}</p>}
       {older && <button className="older-messages" disabled={pending} onClick={() => void loadOlder()}>Carregar mensagens anteriores</button>}
@@ -187,7 +206,6 @@ function Conversation() {
           </li>;
         })}
       </ol>
-      <div ref={bottom} />
     </main>
     {conversation && (conversation.mediaEnabled === true && repository?.sendMedia
       ? <ChatComposer conversationId={conversationId} repository={repository} body={body} setBody={setBody} submitText={submit} pending={pending} refresh={load} />
