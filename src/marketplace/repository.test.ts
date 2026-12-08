@@ -85,11 +85,11 @@ describe('marketplace com SDK real e HTTP interceptado', () => {
     }
     expect(calls.find(call=>call.url.pathname.endsWith('/work_posts'))?.url.searchParams.get('status')).toBe('eq.published');
   });
-  it('assina somente caminhos canônicos por 60s e não gera URL pública', async () => {
+  it('assina somente caminhos canônicos por 300s e não gera URL pública', async () => {
     const path = `${p.id}/portfolio/${photoFixtureId}.webp`;
     const { repository, calls } = setup({ signedURL: `/object/sign/business-portfolio/${path}?token=synthetic` });
     expect(await repository.getImageUrl(p.id, path)).toContain('/storage/v1/object/sign/business-portfolio/');
-    expect(calls[0]?.body).toEqual({ expiresIn: 60 });
+    expect(calls[0]?.body).toEqual({ expiresIn: 300 });
     await expect(repository.getImageUrl(p.id, '../secret')).rejects.toThrow(); expect(calls).toHaveLength(1);
   });
   it.each(['guaira-pr', 'terra-roxa-pr', 'navirai-ms'])('cidade atendida %s não restringe pela sede do negócio', async cityId => {
