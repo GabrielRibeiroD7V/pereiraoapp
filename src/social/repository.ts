@@ -32,7 +32,7 @@ export function createSocialRepository(
       throw { code: "22023" };
     const r = await client.storage
       .from(photo.bucket)
-      .createSignedUrl(photo.path, 60);
+      .createSignedUrl(photo.path, 300);
     if (r.error) throw r.error;
     const url = new URL(r.data.signedUrl);
     if (
