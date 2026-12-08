@@ -45,6 +45,47 @@
 .chat-composer textarea { flex:1; min-height:2.7rem; max-height:7rem; padding:.72rem .9rem; border:1px solid var(--color-border); border-radius:1.4rem; background:#f5f7fb; color:var(--color-navy); font:inherit; resize:none; }
 .chat-composer button { display:grid; place-items:center; flex:0 0 2.7rem; width:2.7rem; height:2.7rem; border:0; border-radius:50%; background:#2f68d0; color:#fff; }
 .chat-composer button:disabled { opacity:.42; }
+.chat-composer--media { display:grid; gap:.4rem; }
+.chat-compose-row { display:flex; align-items:flex-end; gap:.3rem; min-width:0; }
+.chat-compose-row textarea { min-width:0; font-size:max(16px, 1em); }
+.chat-compose-row .chat-tool { color:#2f68d0; background:#f2f6fd; }
+.chat-mic { touch-action:none; user-select:none; -webkit-touch-callout:none; }
+.chat-compose-status { grid-column:1/-1; margin:0; font-size:.82rem; }
+.chat-draft { display:flex; align-items:center; gap:.4rem; max-width:100%; overflow-x:auto; }
+.chat-draft > div { position:relative; flex-shrink:0; }
+.chat-draft img { display:block; width:3.25rem; height:3.25rem; border-radius:.5rem; object-fit:cover; }
+.chat-draft > div > button { position:absolute; right:0; top:0; width:1.55rem; height:1.55rem; }
+.chat-draft audio { width:min(60vw, 17rem); }
+.chat-upload { display:flex; align-items:center; gap:.45rem; font-size:.8rem; }
+.chat-upload progress { width:37%; }
+.chat-capture-status { display:flex; align-items:center; gap:.4rem; align-self:center; }
+.chat-record-dot { width:.55rem; height:.55rem; background:#c33044; border-radius:50%; }
+.chat-wave { display:flex; align-items:center; align-self:center; min-width:0; flex:1; height:1.8rem; gap:2px; overflow:hidden; }
+.chat-wave i { width:3px; flex:0 0 3px; border-radius:4px; background:#2f68d0; }
+.chat-list-media { display:inline-flex; align-items:center; gap:.3rem; }
+.chat-photo-grid { display:flex; flex-wrap:wrap; gap:4px; width:min(57vw, 16rem); }
+.chat-photo { flex:1 1 30%; min-width:28%; max-height:13rem; overflow:hidden; border-radius:.55rem; background:#ecf1fb; color:#254f9e; }
+.chat-photo:only-child { flex-basis:100%; max-height:18rem; }
+.chat-photo > span { display:grid; height:100%; place-items:center; }
+.chat-photo button,.chat-photo-full button { display:block; width:100%; height:100%; padding:0; border:0; background:none; color:inherit; }
+.chat-photo img { display:block; width:100%; height:100%; object-fit:cover; }
+.chat-gallery { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:1rem; border:0; background:#0a1424; color:white; }
+.chat-gallery[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:.5rem; }
+.chat-gallery header,.chat-gallery footer { display:flex; align-items:center; justify-content:space-between; }
+.chat-gallery header { padding-top:env(safe-area-inset-top); }
+.chat-gallery footer { padding-bottom:env(safe-area-inset-bottom); }
+.chat-gallery header button,.chat-gallery footer button { padding:.55rem; background:transparent; color:inherit; border:0; }
+.chat-gallery button:disabled { opacity:.35; }
+.chat-photo-full { min-height:0; overflow:auto; }
+.chat-photo-full img { display:block; width:100%; height:100%; object-fit:contain; }
+.chat-photo-full .chat-photo-zoomed { width:180%; height:180%; }
+.chat-voice { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; width:min(56vw, 15rem); }
+.chat-voice > div { flex:1; min-width:0; }
+.chat-voice input { display:block; width:100%; accent-color:currentColor; }
+.chat-voice small { font-variant-numeric:tabular-nums; }
+.chat-voice button { border:0; background:transparent; color:inherit; padding:.2rem; }
+.chat-voice span { font-size:.75rem; }
+.message-list time svg { margin-inline-start:.25rem; vertical-align:middle; }
 .new-chat-page .chat-history { display:grid; }
 .main-nav__link { position:relative; }
 .main-nav__badge { position:absolute; top:.3rem; right:max(.125rem,calc(50% - 2.1rem)); display:grid; place-items:center; min-width:1.22rem; height:1.22rem; padding:0 .28rem; border:2px solid #fff; border-radius:999px; background:#e12c3b; color:#fff; font-size:.64rem; font-weight:800; line-height:1; }

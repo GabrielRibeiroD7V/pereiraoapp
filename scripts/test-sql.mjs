@@ -30,6 +30,7 @@ try {
   const args = ['-X', '-qAt', '-h', socket, '-p', '54329', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1'];
   run(executable('psql'), [...args, '-f', resolve('supabase/tests/bootstrap.sql')], true);
   for (const file of readdirSync('supabase/migrations').filter((file) => file.endsWith('.sql')).sort()) {
+    if (file.endsWith('_chat_attachments.sql')) continue;
     if (file.endsWith('_professional_public_location.sql')) continue;
     if (file.endsWith('_pools_category.sql') || file.endsWith('_publish_work_services.sql') || file.endsWith('_publish_portfolio_to_feed.sql') || file.endsWith('_show_portfolio_in_recent_feed.sql')) continue;
     if (file.endsWith('_self_service_account_deletion.sql') || file.endsWith('_border_service_cities.sql') || file.endsWith('_automotive_bodywork_category.sql')) continue;
@@ -174,6 +175,9 @@ try {
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/professional_public_location_before.sql')],true);
   run(executable('psql'), [...args,'-f',resolve('supabase/migrations',publicLocation)],true);
   run(executable('psql'), [...args,'-f',resolve('supabase/tests/professional_public_location.sql')]);
+  const chatAttachments = readdirSync('supabase/migrations').find(file => file.endsWith('_chat_attachments.sql'));
+  run(executable('psql'), [...args,'-f',resolve('supabase/migrations',chatAttachments)],true);
+  run(executable('psql'), [...args,'-f',resolve('supabase/tests/chat_attachments.sql')]);
   console.log('SQL e RLS: testes concluídos em PostgreSQL isolado; nenhum projeto remoto foi acessado.');
 } finally {
   if (started) run(executable('pg_ctl'), ['-D', join(root, 'data'), '-m', 'immediate', '-w', 'stop'], true);

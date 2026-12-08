@@ -1,6 +1,7 @@
 import {sessionIdentity} from '../push/device';
 import {createPushAccess} from '../push/repository';
 import { supabase } from "../lib/supabase";
+import { chatMediaAccess } from "./mediaTransport";
 
 export interface Conversation {
   id: string;
@@ -19,12 +20,21 @@ export interface Conversation {
   updatedAt: string;
   lastMessage: string;
   unreadCount?: number;
+  lastMedia?: { kind: "photo" | "voice"; count: number; duration?: number };
+}
+export interface ChatMedia {
+  id: string;
+  kind: "photo" | "voice";
+  caption: string;
+  files: { mime: string; bytes: number; duration?: number; width?: number; height?: number }[];
 }
 export interface ChatMessage {
   id: string;
   body: string;
   senderId: string;
   createdAt: string;
+  media?: ChatMedia;
+  read?: boolean;
 }
 export interface MessagePage {
   items: ChatMessage[];
@@ -53,6 +63,9 @@ export interface MessageRepository {
   messages(id: string, before?: string): Promise<MessagePage>;
   open(businessId: string, body: string): Promise<string>;
   send(id: string, body: string, requestId?: string): Promise<void>;
+  sendMedia?(id: string, uploadId: string, kind: ChatMedia["kind"], files: Blob[], caption: string, signal: AbortSignal, progress: (ratio: number) => void): Promise<void>;
+  cancelMedia?(uploadId: string): Promise<void>;
+  mediaUrl?(id: string, slot: number, signal: AbortSignal): Promise<string>;
   openAccount?(
     target: { author?: string; work?: string },
     body: string,
@@ -75,15 +88,15 @@ const rpc = client?.rpc.bind(client) as unknown as
 export const messagesRepository: MessageRepository | null = client
   ? {
       async list() {
-        const { data, error } = await client.rpc("account_conversations_query");
+        const result = await rpc!("chat_conversations_with_media");
+        const { data, error } = result.error?.code === "PGRST202" ? await client.rpc("account_conversations_query") : result;
         if (error) throw error;
         return data as unknown as Conversation[];
       },
       async messages(id, before) {
-        const { data, error } = await client.rpc(
-          "account_conversation_messages",
-          { target_conversation: id, before_message: before ?? null },
-        );
+        const args = { target_conversation: id, before_message: before ?? null };
+        const result = await rpc!("chat_messages_with_media", args);
+        const { data, error } = result.error?.code === "PGRST202" ? await client.rpc("account_conversation_messages", args) : result;
         if (error) throw error;
         return data as unknown as MessagePage;
       },
@@ -160,6 +173,7 @@ export const messagesRepository: MessageRepository | null = client
         if (error) throw error;
         return data as MessageTarget | null;
       },
+      ...chatMediaAccess(rpc!, async () => (await client.auth.getSession()).data.session?.access_token),
       ...createPushAccess(rpc!,async()=>sessionIdentity((await client.auth.getSession()).data.session?.access_token)),
     }
   : null;
