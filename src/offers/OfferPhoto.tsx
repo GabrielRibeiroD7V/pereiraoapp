@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { usePublicQuery } from '../marketplace/usePublicQuery';
 import { useOffers } from './OffersProvider';
@@ -9,11 +9,12 @@ export function OfferPhoto({ path, privateView = false, alt = 'Foto do item' }: 
   alt?: string;
 }) {
   const repository = useOffers(privateView);
+  const retried = useRef<string | null>(null);
   const { session } = useAuth();
   const scope = privateView ? session?.user.id : 'public';
-  const load = useCallback(() => repository && scope ? repository.image(path) : Promise.resolve(''), [repository, path, scope]);
-  const state = usePublicQuery(`offer-photo:${scope}:${path}`, load, false, privateView ? 0 : 45_000, { cacheScope: privateView ? undefined : repository ?? undefined });
+  const load = useCallback(() => repository && scope ? repository.image(path, privateView ? 60 : 300) : Promise.resolve(''), [repository, path, scope, privateView]);
+  const state = usePublicQuery(`offer-photo:${scope}:${path}`, load, false, privateView ? 0 : 240_000, { cacheScope: privateView ? undefined : repository ?? undefined });
   return state.data && !state.error ? <img className="offer-photo" src={state.data} alt={alt}
-    loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+    loading="lazy" decoding="async" onError={() => { const key = `${scope}:${path}`; if (retried.current !== key) { retried.current = key; state.retry(); } }} referrerPolicy="no-referrer" />
     : <p className="field-help">{state.error ? 'Foto indisponível' : 'Carregando foto…'}</p>;
 }
