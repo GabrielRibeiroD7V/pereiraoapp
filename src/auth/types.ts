@@ -15,6 +15,9 @@ export interface AuthGateway {
   updatePassword(password: string): Promise<void>;
   deleteAccount?(password: string): Promise<void>;
   signOut(): Promise<void>;
-  completeCallback(code: string): Promise<void>;
+  completeCallback(code: string, options?: { recovery: boolean; flowId?: string }): Promise<void>;
+  confirmRecovery?(tokenHash: string): Promise<void>;
+  hasRecoverySession?(session: AuthSession | null): boolean;
+  endRecoverySession?(): Promise<void>;
   confirmSignup?(tokenHash: string): Promise<void>;
 }

@@ -12,7 +12,7 @@ O Auth permanece no Supabase, com confirmação obrigatória. O SMTP padrão é 
 
 1. Definir um domínio controlado pelo PEREIRÃO e um provedor SMTP transacional. Verificar o domínio no provedor e publicar os registros DNS exigidos (SPF/DKIM e, quando recomendado, DMARC).
 2. No painel Supabase do projeto correto, configurar Auth → SMTP com remetente da marca, host, porta e credenciais do provedor. Não alterar as credenciais em código ou expor valores em logs.
-3. Manter Confirm email ativado. Em Auth → Email Templates, aplicar `docs/auth-email/confirm-signup.html` e `docs/auth-email/reset-password.html`, ajustando os assuntos para “Confirme seu e-mail | PEREIRÃO” e “Redefina sua senha | PEREIRÃO”. Os templates usam o `{{ .ConfirmationURL }}` do Supabase e não coletam tokens no app.
+3. Manter Confirm email ativado. Em Auth → Email Templates, seguir a ordem de publicação e os testes dos [templates de autenticação](auth-email-templates.md).
 4. Conferir Site URL e allowlist **exata** do callback `https://pereirao.vercel.app/auth/retorno`. Testar cadastro novo, recebimento, clique, login e recuperação em duas caixas de e-mail sob controle legítimo; verificar spam e erros de entrega no provedor. O aplicativo mantém mensagem neutra para recuperação de conta.
 5. Ajustar limites e alertas de envio segundo os recursos do provedor. Não aumentar indiscriminadamente nem desativar a confirmação para contornar o bloqueio.
 

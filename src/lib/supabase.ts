@@ -48,6 +48,14 @@ export const supabase = validPublicConfig(url, key) ? createClient<Database>(url
   },
 }) : null;
 
+// A sessão criada pelo link de recuperação não substitui uma sessão de uso normal.
+export function createRecoveryClient() {
+  return validPublicConfig(url, key) ? createClient<Database>(url!, key!, {
+    global: { fetch: boundedFetch },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'pereirao-password-recovery' },
+  }) : null;
+}
+
 // Marketplace sempre consulta como visitante, inclusive com proprietário logado.
 // Não lê, copia ou persiste a sessão do cliente acima.
 export const publicSupabase = validPublicConfig(url, key) ? createClient<Database>(url!, key!, {

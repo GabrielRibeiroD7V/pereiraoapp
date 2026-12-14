@@ -19,6 +19,7 @@ beforeEach(() => localStorage.clear());
 function mockGateway(initial: AuthSession | null = null) {
   let listener: AuthListener | null = null;
   let current = initial;
+  let recovery = false;
   const emit = (value: AuthSession | null) => { current = value; listener?.(value); };
   const unsubscribe = vi.fn();
   const gateway: AuthGateway = {
@@ -29,7 +30,9 @@ function mockGateway(initial: AuthSession | null = null) {
     requestReset: vi.fn(async () => {}),
     updatePassword: vi.fn(async () => {}),
     signOut: vi.fn(async () => emit(null)),
-    completeCallback: vi.fn(async () => emit(session)),
+    completeCallback: vi.fn(async (_code, options) => { recovery = !!options?.recovery; emit(session); }),
+    confirmRecovery: vi.fn(async () => { recovery = true; emit(session); }),
+    hasRecoverySession: (value) => recovery && value?.user.id === session.user.id,
   };
   return { gateway, emit, unsubscribe };
 }
@@ -217,6 +220,52 @@ describe('autenticação e rotas', () => {
     expect(gateway.signOut).toHaveBeenCalled();
   });
 
+  it('aguarda um clique e deduplica a validação do link em um navegador sem estado anterior', async () => {
+    const { gateway, emit } = mockGateway();
+    let finish!: () => void;
+    gateway.confirmRecovery = vi.fn(() => new Promise<void>((resolve) => {
+      finish = () => { emit(session); resolve(); };
+    }));
+    gateway.hasRecoverySession = (value) => value?.user.id === session.user.id;
+    const view = open('/auth/retorno?flow=recovery#token_hash=synthetic&type=recovery', gateway);
+    const button = await screen.findByRole('button', { name: 'Continuar para redefinir senha' });
+    expect(gateway.confirmRecovery).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(gateway.confirmRecovery).toHaveBeenCalledExactlyOnceWith('synthetic');
+    expect(gateway.completeCallback).not.toHaveBeenCalled();
+    await act(async () => finish());
+    expect(await screen.findByLabelText('Nova senha', { exact: true })).toBeInTheDocument();
+    expect(screen.getByLabelText('URL de teste')).not.toHaveTextContent('synthetic');
+    view.unmount();
+    const restarted = mockGateway(session);
+    open('/redefinir-senha', restarted.gateway);
+    expect(await screen.findByRole('link', { name: 'Solicitar novo link' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Nova senha', { exact: true })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['otp_expired', /expirou, já foi usado ou foi substituído/],
+    ['validation_failed', /inválido/],
+    ['unexpected_failure', /Verifique sua conexão/],
+  ] as const)('oferece novo pedido quando a validação falha com %s', async (code, message) => {
+    const { gateway } = mockGateway();
+    gateway.confirmRecovery = vi.fn().mockRejectedValue({ code });
+    open('/auth/retorno?flow=recovery#token_hash=synthetic&type=recovery', gateway);
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuar para redefinir senha' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(screen.getByRole('link', { name: 'Solicitar novo link' })).toBeInTheDocument();
+    expect(gateway.updatePassword).not.toHaveBeenCalled();
+  });
+
+  it('explica a limitação de navegador nos links PKCE anteriores', async () => {
+    const { gateway } = mockGateway();
+    gateway.completeCallback = vi.fn().mockRejectedValue({ code: 'pkce_code_verifier_not_found' });
+    open('/auth/retorno?flow=recovery&code=legacy', gateway);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/navegador em que você pediu a recuperação/);
+    expect(screen.getByRole('link', { name: 'Solicitar novo link' })).toBeInTheDocument();
+  });
+
   it('link inválido informa o erro sem aceitar um destino externo', async () => {
     const { gateway } = mockGateway();
     gateway.completeCallback = vi.fn().mockRejectedValue({ code: 'flow_state_expired' });
@@ -270,11 +319,65 @@ describe('cliente e gateway Supabase', () => {
     await gateway.signUp('test@example.invalid', 'test-only', 'Teste', '/conta/profissional/cadastro');
     expect(signUp).toHaveBeenLastCalledWith(expect.objectContaining({ options: { emailRedirectTo: 'https://preview.example.invalid/auth/retorno', data: { display_name: 'Teste' } } }));
     expect(readAuthReturn()).toBe('/conta/profissional/cadastro');
-    await gateway.requestReset('test@example.invalid');
+    await gateway.requestReset(' TEST@EXAMPLE.INVALID ');
     expect(reset).toHaveBeenCalledWith('test@example.invalid', { redirectTo: 'https://preview.example.invalid/auth/retorno?flow=recovery' });
     await Promise.all([gateway.completeCallback('test-code'), gateway.completeCallback('test-code')]);
     expect(exchange).toHaveBeenCalledOnce();
     signUp.mockRestore(); reset.mockRestore(); exchange.mockRestore();
+  });
+
+  it('envia apenas uma solicitação simultânea e propaga limites sem prometer entrega', async () => {
+    const client = createClient<Database>('https://example.supabase.co', 'sb_publishable_test', {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'reset-request-test' },
+    });
+    const gateway = createAuthGateway(client, () => 'https://app.pereirao.app.br');
+    let finish!: () => void;
+    const reset = vi.spyOn(client.auth, 'resetPasswordForEmail').mockImplementationOnce(() => new Promise((resolve) => {
+      finish = () => resolve({ data: {}, error: null });
+    }));
+    const first = gateway.requestReset('first@example.invalid');
+    await expect(gateway.requestReset('second@example.invalid')).rejects.toMatchObject({ code: 'reset_in_progress' });
+    expect(reset).toHaveBeenCalledOnce();
+    finish();
+    await first;
+    const rateLimit = { code: 'over_email_send_rate_limit', status: 429 };
+    reset.mockRejectedValueOnce(rateLimit);
+    await expect(gateway.requestReset('second@example.invalid')).rejects.toEqual(rateLimit);
+    expect(authErrorMessage(rateLimit)).toMatch(/Aguarde/);
+    reset.mockResolvedValueOnce({ data: {}, error: null });
+    await expect(gateway.requestReset('second@example.invalid')).resolves.toBeUndefined();
+    expect(reset).toHaveBeenCalledTimes(3);
+  });
+
+  it('isola o token de recuperação e o update da sessão principal', async () => {
+    const create = (storageKey: string) => createClient<Database>('https://example.supabase.co', 'sb_publishable_test', {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey },
+    });
+    const primary = create('primary-auth-test');
+    const recovery = create('recovery-auth-test');
+    const gateway = createAuthGateway(primary, () => 'https://app.pereirao.app.br', () => recovery);
+    const sdkSession: Session = { access_token: `header.${btoa(JSON.stringify({ session_id: 'recovery-id' }))}.signature`,
+      refresh_token: 'test-only', expires_in: 3600, token_type: 'bearer',
+      user: { id: 'test-user', aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' } };
+    const verify = vi.spyOn(recovery.auth, 'verifyOtp').mockResolvedValue({ data: { session: sdkSession, user: sdkSession.user }, error: null });
+    const current = vi.spyOn(recovery.auth, 'getSession').mockResolvedValue({ data: { session: sdkSession }, error: null });
+    const update = vi.spyOn(recovery.auth, 'updateUser').mockResolvedValue({ data: { user: sdkSession.user }, error: null });
+    const end = vi.spyOn(recovery.auth, 'signOut').mockResolvedValue({ error: null });
+    const primaryUpdate = vi.spyOn(primary.auth, 'updateUser');
+    const primaryEnd = vi.spyOn(primary.auth, 'signOut');
+    await expect(gateway.updatePassword('synthetic-password')).rejects.toMatchObject({ code: 'recovery_session_missing' });
+    await gateway.confirmRecovery!('synthetic-token');
+    expect(verify).toHaveBeenCalledExactlyOnceWith({ token_hash: 'synthetic-token', type: 'recovery' });
+    expect(gateway.hasRecoverySession!(null)).toBe(true);
+    current.mockResolvedValueOnce({ data: { session: null }, error: null });
+    await expect(gateway.updatePassword('synthetic-password')).rejects.toMatchObject({ code: 'recovery_session_missing' });
+    await gateway.updatePassword('synthetic-password');
+    expect(update).toHaveBeenCalledExactlyOnceWith({ password: 'synthetic-password' });
+    expect(gateway.hasRecoverySession!(null)).toBe(false);
+    await gateway.endRecoverySession!();
+    expect(end).toHaveBeenCalledExactlyOnceWith({ scope: 'local' });
+    expect(primaryUpdate).not.toHaveBeenCalled();
+    expect(primaryEnd).not.toHaveBeenCalled();
   });
 
   it('não apresenta mensagens técnicas desconhecidas', () => {

@@ -338,6 +338,7 @@ function AppRoutes() {
           element={<AuthPage key="recovery" mode="recovery" />}
         />
         <Route path="/auth/retorno" element={<AuthCallbackPage />} />
+        <Route path="/redefinir-senha" element={<AuthPage key="password" mode="password" />} />
         <Route element={<RequireAuth />}>
           <Route path="/conta/profissional/:businessId/perfil/ofertas/:source/:offerId" element={<OfferPage key={pathname} privateView/>}/>
           <Route path="/conta/profissional/:businessId/previa/ofertas/:source/:offerId" element={<OfferPage key={pathname} privateView readOnly/>}/>
@@ -370,10 +371,6 @@ function AppRoutes() {
           <Route path="/conta/configuracoes" element={<AccountSettingsPage />} />
           <Route path="/conta/configuracoes/notificacoes" element={<NotificationSettingsPage />} />
           <Route path="/conta/seguranca" element={<AccountSecurityPage />} />
-          <Route
-            path="/redefinir-senha"
-            element={<AuthPage key="password" mode="password" />}
-          />
           <Route
             path="/conta/profissional"
             element={<ProfessionalSpacePage />}

@@ -33,27 +33,22 @@ describe('e-mails de autenticação do PEREIRÃO', () => {
     }
     expect(anchor?.getAttribute('href')).toBe(signup
       ? '{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email'
-      : '{{ .ConfirmationURL }}');
+      : '{{ .RedirectTo }}#token_hash={{ .TokenHash }}&type=recovery');
     expect(anchor?.textContent).toBe(action);
-    expect(html.match(/{{[^{}]+}}/g)).toEqual(signup ? ['{{ .RedirectTo }}', '{{ .TokenHash }}', '{{ .RedirectTo }}', '{{ .TokenHash }}'] : ['{{ .ConfirmationURL }}']);
+    expect(html.match(/{{[^{}]+}}/g)).toEqual(signup ? ['{{ .RedirectTo }}', '{{ .TokenHash }}', '{{ .RedirectTo }}', '{{ .TokenHash }}'] : ['{{ .RedirectTo }}', '{{ .TokenHash }}']);
     expect(email.body.textContent).not.toMatch(/Supabase|ConfirmationURL/i);
     expect(email.querySelector('script, form, iframe, link[rel=stylesheet]')).toBeNull();
 
     // Só renderiza um exemplo sintético, sem fazer a chamada de verificação.
     const redirect = callbackUrl(app, type === 'recovery');
     expect(redirect).toBe(`${app}${callback}`);
-    const url = new URL('https://example.supabase.co/auth/v1/verify');
-    url.searchParams.set('type', type);
-    url.searchParams.set('redirect_to', redirect);
-    const example = signup
-      ? html.replaceAll('{{ .RedirectTo }}', redirect).replaceAll('{{ .TokenHash }}', 'test-hash')
-      : html.replace('{{ .ConfirmationURL }}', url.href.replaceAll('&', '&amp;'));
+    const example = html.replaceAll('{{ .RedirectTo }}', redirect).replaceAll('{{ .TokenHash }}', 'test-hash');
     const rendered = new DOMParser().parseFromString(
       example,
       'text/html',
     );
     for (const link of rendered.querySelectorAll('a')) {
-      expect(link.getAttribute('href')).toBe(signup ? redirect + '?token_hash=test-hash&type=email' : url.href);
+      expect(link.getAttribute('href')).toBe(signup ? redirect + '?token_hash=test-hash&type=email' : redirect + '#token_hash=test-hash&type=recovery');
     }
   });
 });
