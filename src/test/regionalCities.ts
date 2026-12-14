@@ -9,3 +9,9 @@ export const regionalCityFixture: CityOption[] = [
   { id: 'guaira-pr', name: 'Guaíra', stateCode: 'PR' },
   { id: 'terra-roxa-pr', name: 'Terra Roxa', stateCode: 'PR' },
 ];
+
+export const oesteParanaFixture: CityOption[] = [
+  { id: 'cruzeiro-do-oeste-pr', name: 'Cruzeiro do Oeste', stateCode: 'PR' },
+  { id: 'lovat-pr', name: 'Lovat', stateCode: 'PR' },
+  { id: 'tuneiras-do-oeste-pr', name: 'Tuneiras do Oeste', stateCode: 'PR' },
+];

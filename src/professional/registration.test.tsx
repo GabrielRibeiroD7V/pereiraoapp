@@ -11,7 +11,7 @@ import type { ProfessionalCatalog, ProfessionalRepository, RegistrationInput } f
 import { emptyRegistration, normalizeRegistration, validateRegistration, createRegistrationSlug } from './validation';
 import { readCheckpoint, writeCheckpoint } from './checkpoint';
 import type { RegistrationBackup } from './registrationBackup';
-import { regionalCityFixture } from '../test/regionalCities';
+import { oesteParanaFixture, regionalCityFixture } from '../test/regionalCities';
 import { categoryCatalog16 } from '../test/categoryCatalog';
 import { createWorkFixtures } from '../test/workFixtures';
 import type { WorkRepository } from '../work/types';
@@ -251,6 +251,29 @@ describe('cadastro progressivo e espaço profissional', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
     await waitFor(() => expect(repo.saveDraft).toHaveBeenCalledWith(bid, expect.objectContaining({ type, cityId: 'terra-roxa-pr', areaCityIds: ['terra-roxa-pr', 'mundo-novo-ms', 'guaira-pr', 'eldorado-ms'] })));
     expect(repo.createDraft).toHaveBeenCalledOnce();
+  });
+
+  it('publica com Lovat como origem e as outras novas localidades como áreas de atendimento', async () => {
+    const repo = repository();
+    repo.getCatalog = vi.fn(async () => ({
+      ...catalog, cities: [...regionalCityFixture, ...oesteParanaFixture]
+        .map(city => ({ id: city.id, name: city.name, state_code: city.stateCode })),
+    }));
+    open(repo); await details(false);
+    fireEvent.change(screen.getByLabelText('Estado', { exact: true }), { target: { value: 'PR' } });
+    fireEvent.change(screen.getByLabelText('Cidade', { exact: true }), { target: { value: 'lovat-pr' } });
+    for (const city of oesteParanaFixture.filter(city => city.id !== 'lovat-pr')) {
+      fireEvent.change(screen.getByLabelText('Estado atendido'), { target: { value: 'PR' } });
+      fireEvent.change(screen.getByLabelText('Adicionar cidade atendida'), { target: { value: city.id } });
+    }
+    await finalStep();
+    const review = screen.getByRole('region', { name: 'Revisão do cadastro' });
+    for (const city of oesteParanaFixture) expect(review).toHaveTextContent(city.name + '/PR');
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar meu perfil' }));
+    await waitFor(() => expect(repo.saveDraft).toHaveBeenCalledWith(bid, expect.objectContaining({
+      cityId: 'lovat-pr', areaCityIds: expect.arrayContaining(oesteParanaFixture.map(city => city.id)),
+    })));
+    expect(repo.publication).toHaveBeenCalledWith(bid, 'publish', 'draft');
   });
 
   it('edição preserva a origem e as áreas existentes sem voltar automaticamente a Mundo Novo', async () => {

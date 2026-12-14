@@ -2,12 +2,22 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { App } from '../app/App';
-import { regionalCityFixture } from '../test/regionalCities';
+import { oesteParanaFixture, regionalCityFixture } from '../test/regionalCities';
 import { marketplaceFixture, photoFixtureId, publicProviderFixture as p } from '../test/marketplaceFixtures';
 import type { PublicPage, PublicProvider } from './types';
 function Location() { const location = useLocation(), navigate = useNavigate(); return <><output aria-label="URL atual">{location.pathname}{location.search}</output><button onClick={() => navigate(-1)}>Histórico voltar</button><button onClick={() => navigate(1)}>Histórico avançar</button></>; }
 function open(path: string, repository = marketplaceFixture()) { render(<MemoryRouter initialEntries={[path]}><App marketplaceRepository={repository} /><Location /></MemoryRouter>); return repository; }
 describe('navegação do marketplace sem login', () => {
+  it.each(oesteParanaFixture)('exibe $name no filtro e preserva a cidade após reabrir a busca', async ({ id, name }) => {
+    const repository = marketplaceFixture(), search = vi.spyOn(repository, 'search');
+    repository.getCities = async () => oesteParanaFixture.map(city => ({ id: city.id, name: city.name, state: city.stateCode }));
+    open('/buscar?cidade=' + id, repository);
+    const option = await screen.findByRole('option', { name: name + '/PR' });
+    expect(option).toHaveValue(id);
+    expect(screen.getByLabelText('Cidade atendida', { exact: true })).toHaveValue(id);
+    await waitFor(() => expect(search).toHaveBeenLastCalledWith(expect.objectContaining({ cityId: id }), 1, expect.any(AbortSignal)));
+  });
+
   it('preserva todos os filtros e a paginação na URL e reinicia página ao pesquisar', async () => {
     const repository = marketplaceFixture(), search = vi.spyOn(repository, 'search');
     open('/buscar?q=instalacao&categoria=climatizacao&cidade=mundo-novo-ms&tipo=empresa', repository);
