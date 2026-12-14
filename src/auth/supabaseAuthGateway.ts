@@ -20,11 +20,30 @@ export function callbackUrl(origin: string, recovery = false) {
   return url.href;
 }
 
-export function createAuthGateway(client: SupabaseClient<Database>, origin: () => string): AuthGateway {
+export function createAuthGateway(client: SupabaseClient<Database>, origin: () => string,
+  makeRecoveryClient: () => SupabaseClient<Database> | null = () => client): AuthGateway {
   let sessionSnapshot:Session|null=null;
   let confirmation: { tokenHash: string; pending: Promise<void> } | null = null;
-  let callback: { code: string; pending: Promise<void> } | null = null;
-  return {
+  let callback: { code: string; recovery: boolean; flowId?: string; pending: Promise<void> } | null = null;
+  let recoveryGrant: { sessionId: string; userId: string; expiresAt: number; client: SupabaseClient<Database>; updated: boolean } | null = null;
+  let requestingReset = false;
+
+  function authorizeRecovery(session: Session | null, recoveryClient: SupabaseClient<Database>) {
+    const sessionId = sessionIdentity(session?.access_token);
+    if (!session || !sessionId) throw { code: 'recovery_session_missing' };
+    recoveryGrant = { sessionId, userId: session.user.id, expiresAt: Date.now() + 15 * 60_000, client: recoveryClient, updated: false };
+  }
+
+  function matchesRecoverySession(grant: NonNullable<typeof recoveryGrant>, session: AuthSession | null) {
+    return session?.user.id === grant.userId && session.pushSessionId === grant.sessionId;
+  }
+
+  function hasRecoverySession(session: AuthSession | null) {
+    return !!recoveryGrant && !recoveryGrant.updated && Date.now() < recoveryGrant.expiresAt &&
+      (recoveryGrant.client !== client || matchesRecoverySession(recoveryGrant, session));
+  }
+
+  const gateway: AuthGateway = {
     async getProfile() {
       const { data: identity, error: authError } = await client.auth.getUser();
       if (authError || !identity.user) throw authError ?? { code: 'invalid_credentials' };
@@ -64,13 +83,39 @@ export function createAuthGateway(client: SupabaseClient<Database>, origin: () =
       return { confirmationRequired: !data.session };
     },
     async requestReset(email, next) {
-      rememberAuthReturn(next);
-      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: callbackUrl(origin(), true) });
-      if (error) throw error;
+      if (requestingReset) throw { code: 'reset_in_progress' };
+      requestingReset = true;
+      try {
+        const { error } = await client.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: callbackUrl(origin(), true) });
+        if (error && error.code !== 'user_not_found') throw error;
+        rememberAuthReturn(next);
+      } finally {
+        requestingReset = false;
+      }
     },
+    hasRecoverySession,
     async updatePassword(password) {
-      const { error } = await client.auth.updateUser({ password });
+      const grant = recoveryGrant;
+      if (!grant || grant.updated || Date.now() >= grant.expiresAt) throw { code: 'recovery_session_missing' };
+      const { data, error: sessionError } = await grant.client.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (grant !== recoveryGrant || !matchesRecoverySession(grant, mapSession(data.session))) throw { code: 'recovery_session_missing' };
+      const { error } = await grant.client.auth.updateUser({ password });
       if (error) throw error;
+      grant.updated = true;
+    },
+    async endRecoverySession() {
+      const grant = recoveryGrant;
+      if (!grant?.updated) return;
+      if (grant.client === client) {
+        const { data, error } = await client.auth.getSession();
+        if (error) throw error;
+        if (matchesRecoverySession(grant, mapSession(data.session))) await gateway.signOut();
+      } else {
+        const { error } = await grant.client.auth.signOut({ scope: 'local' });
+        if (error) throw error;
+      }
+      if (recoveryGrant === grant) recoveryGrant = null;
     },
     async deleteAccount(password) {
       const { error } = await client.functions.invoke('delete-account', { body: { password } });
@@ -99,15 +144,27 @@ export function createAuthGateway(client: SupabaseClient<Database>, origin: () =
       confirmation = { tokenHash, pending };
       return pending;
     },
-    completeCallback(code) {
+    async confirmRecovery(tokenHash) {
+      recoveryGrant = null;
+      const recoveryClient = makeRecoveryClient();
+      if (!recoveryClient) throw { code: 'recovery_session_missing' };
+      const { data, error } = await recoveryClient.auth.verifyOtp({ type: 'recovery', token_hash: tokenHash });
+      if (error) throw error;
+      authorizeRecovery(data.session, recoveryClient);
+    },
+    completeCallback(code, { recovery = false, flowId } = { recovery: false }) {
       // Uma troca por código, inclusive com efeitos duplicados do StrictMode.
-      if (callback?.code === code) return callback.pending;
+      if (callback?.code === code && callback.recovery === recovery && callback.flowId === flowId) return callback.pending;
       const pending = (async () => {
-        const { error } = await client.auth.exchangeCodeForSession(code);
+        if (recovery) recoveryGrant = null;
+        const { data, error } = await client.auth.exchangeCodeForSession(code, flowId ? { flowId } : undefined);
         if (error) throw error;
+        if (recovery && (!('redirectType' in data) || data.redirectType !== 'recovery')) throw { code: 'invalid_recovery_link' };
+        if (recovery) authorizeRecovery(data.session, client);
       })();
-      callback = { code, pending };
+      callback = { code, recovery, flowId, pending };
       return pending;
     },
   };
+  return gateway;
 }

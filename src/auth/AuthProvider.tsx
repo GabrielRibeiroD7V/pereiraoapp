@@ -1,11 +1,11 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { supabase } from '../lib/supabase';
+import { createRecoveryClient, supabase } from '../lib/supabase';
 import { createAuthGateway } from './supabaseAuthGateway';
 import { authErrorMessage } from './errors';
 import type { AuthGateway, AuthSession } from './types';
 
-export const defaultAuthGateway = supabase ? createAuthGateway(supabase, () => window.location.origin) : null;
+export const defaultAuthGateway = supabase ? createAuthGateway(supabase, () => window.location.origin, createRecoveryClient) : null;
 interface AuthContextValue {
   gateway: AuthGateway | null;
   session: AuthSession | null;
